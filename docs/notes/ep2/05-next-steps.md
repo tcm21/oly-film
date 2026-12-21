@@ -123,6 +123,17 @@ Most useful first. Explained in the test files under `tests/`.
   the panel closed. Not looked into. Not known whether test 65's plugin did the same. One thing to check first: while
   the panel is up, the display hook repaints it on nearly every frame before the stock job writes the layer addresses
   (test 68's log), which may make that write late.
+- **Plan (Dec 21, the author): the Fn panel can still open while a directional menu is open** (the ISO, AF, WB or Drive
+  pick, opened with a direction key on the shooting screen). The panel should not open then. Not looked into. Steps:
+  1. Reproduce on the camera for each of the four menus (ISO, AF, WB, Drive) and note whether the panel opens over the
+     menu, replaces it, or both stay up, and what the stock menu does after the panel closes.
+  2. Find how the plugin's Fn press handler decides to open the panel, and what it can read to tell that a directional
+     menu is up (a stock state flag or the menu's task, from the Ghidra project; the press handler is at 0x6F3E0B27).
+  3. Make the handler ignore Fn (pass it through, or swallow it) while any of the four menus is open; test in the
+     simulator, then on the camera with a card test for all four menus, and check that Fn still opens the panel on the
+     normal shooting screen.
+  4. Check the same for other menus drawn over the shooting screen (for example the Super Control Panel), and that the
+     panel closing does not leave a menu half drawn.
 - Fn panel flicker on a change (test 62): fixed and flashed (test 69), only very rarely now
   ([04](04-camera-tests.md)). Never draw with interrupts off (test 67 froze).
 - The look tag flickered in test 67 (the build that froze). Not reported on in test 68.
