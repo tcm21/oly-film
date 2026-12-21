@@ -68,6 +68,8 @@ route is too slow (6 to 10 s a shot against a 3 s target) and stays a diagnostic
 stage. Open:
 
 - Noise Filter on, high ISO, Super Fine at ISO 3200, and `graincap=off` are untried.
+  Test card written Dec 21, not run: `flashtest/ep2/72-grain-open` (Noise Filter Off/Low/Standard/High, Velvia with and
+  without grain at ISO 3200, Super Fine with `graincap=off`); measure with `tools/graincheck.py`.
 - Velvia at 2/3 and ISO 3200 is at quantizer 10. If it looks blocky in use, cap the high-contrast looks lower.
 
 ## 5. Look editor, conversions and card looks
