@@ -83,7 +83,8 @@ Explained in [14-lut-editor](../common/14-lut-editor.md), [16-card-looks](16-car
 - The XZ-1 Natural look is a card file only and not in `looks/index.json`. To ship it flashed: add it to
   `looks/index.json`, rebuild, and run a camera test.
 - The camera's 6-colour saturation and hue stage ([14](../common/14-lut-editor.md)) is traced statically only (Dec 16) and
-  not tested; a card test of it was declined (Dec 17). Not the same as the single saturation step (local+0x21, read
+  not tested; a card test of it was declined (Dec 17) as too much work
+  for the gain (the author, confirmed Dec 21; do not propose it again unasked). Not the same as the single saturation step (local+0x21, read
   point traced Dec 21 in section 3), which has no camera evidence either.
 - A real film cube has not been fitted (fitting was tried only on exported cubes).
 - Highlight, Shadow and toning in a card look (`FILMFX.LKS`, optional fields 8 and 9) passed camera test 64 (Dec 20),
