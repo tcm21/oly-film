@@ -19,8 +19,8 @@
  * ucTcp (local +0x2B) 0 and gradation (+0x1F) not +-1, outside the Art and scene codes; with ucTcp
  * nonzero it returns a fixed curve (6f308e88 or 6f308c88, by local +0x29), and the same pair is what
  * a contrast-0 index gives with ucTcp 0. On the camera
- * (test 10) P/Natural/Gradation Normal has ucTcp 0 and the look's contrast applies. Where saturation (+0x21) is read is not
- * traced. No halation, no white balance tint.
+ * (test 10) P/Natural/Gradation Normal has ucTcp 0 and the look's contrast applies. Saturation (+0x21) is read by FUN_6f1ffa4c and FUN_6f1ffa85 (Cb and Cr gains), called inside both
+ * builders (traced Dec 21). No halation, no white balance tint.
  *
  * Highlight and Shadow: after the stock build, the camera's tone curve (block +0xE0) goes through
  * the look's (tonecurve.c), at the look's strength, and the block points at the result, for live

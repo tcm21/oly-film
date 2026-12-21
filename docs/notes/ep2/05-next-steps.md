@@ -48,8 +48,16 @@ Explained in [oly-film/README.md](../../../README.md) (Warmth) and [12-phase2](1
   `[20, -40]` exported to both: xmp fit R +19 B -40, cube fit R +20 B -40, error 0.03 and 0.00). Not tried on a
   Lightroom edit from outside, where a colour shift may be fitted as warmth or as the matrix.
 - The ten recipe looks given warmth in test 43 have not been judged in a scene of your own.
-- Saturation is written by filmlook, but where the camera reads it is not traced.
-- The alternative (rows that do not sum to 4096) depends on the firmware's normaliser, which is not traced.
+- Saturation (traced Dec 21, static): the camera reads local+0x21, the field filmlook replaces, in `FUN_6f1ffa4c` (Cb
+  gain) and `FUN_6f1ffa85` (Cr gain), called from both builders `filmlook` wraps (6F1FD473 in `FUN_6f1fd3a7`,
+  6F1FE8EB in `FUN_6f1fe82f`) and from `FUN_6f2024dc` (6F20254D). Gain = `*table[DAT_6f310330[local+0x25] + local+0x21]`
+  x 0x90 (Cb) or x 0xB6 (Cr), >> 8, unless local+0x2A is set (then IMG_PARAM's emode +0x20 / +0x22). The 0x6038AE88 and
+  0x6038AEB4 pointer arrays are filled at run time, so the table values are not static. Not seen on the camera yet (a
+  card test is still declined, below); the replace-and-restore of the local block is the same as for contrast.
+- The normaliser (`FUN_6f1ff5c5`, traced Dec 21): it keeps each row's two off-diagonals (m1 and m7 rounded down to even)
+  and sets the diagonal to 0x80 minus them, so rows always sum to 0x80 whatever `ashMat` holds. Rows that do not sum to
+  4096 (1.0) are therefore impossible through IMG_PARAM; only a write into the curve block (+0x38..+0x49) after the build
+  could do it, and it would skip the normaliser. Not wanted so far.
 
 ## 4. Grain
 
@@ -69,7 +77,7 @@ Explained in [14-lut-editor](../common/14-lut-editor.md), [16-card-looks](16-car
 - The editor's warmth sliders have not been checked against a camera photo.
 - The XZ-1 Natural look is a card file only and not in `looks/index.json`. To ship it flashed: add it to
   `looks/index.json`, rebuild, and run a camera test.
-- The camera's saturation and hue stage is traced but not tested (a card test was declined, Dec 17).
+- The camera's saturation and hue stage is traced (read point above) but not tested (a card test was declined, Dec 17).
 - A real film cube has not been fitted (fitting was tried only on exported cubes).
 - Highlight, Shadow and toning in a card look (`FILMFX.LKS`, optional fields 8 and 9) passed camera test 64 (Dec 20),
   flashed and from the card ([04](04-camera-tests.md)). Not yet checked on the camera: a look saved from the editor
