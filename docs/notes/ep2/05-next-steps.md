@@ -130,6 +130,11 @@ Most useful first. Explained in the test files under `tests/`.
   Panel (the panel does not open over it), the panel opened first (the menu then does not open). Steps:
   1. ~~Reproduce on the camera~~ done. The wanted behaviour is not stated yet: ignore Fn while a menu is open (assumed), or
      close the menu and then open the panel.
+  1a. Wanted: ignore Fn while a menu is open (the author, Dec 22). The plugin's `fl_menu_up` (screen pixels, or no live view
+     build for 0.7 s) does not see these menus, and no state flag is known; the UI words read 0 ([15](15-in-camera-editor.md)).
+     Probe card written Dec 22, not run: `flashtest/ep2/74-fn-menu-probe` (log on, no photos): the existing per-Fn log lines
+     (opaque, edges, last build) for each menu against the plain screen. If they differ, the fix is a check in `fl_menu_up`;
+     if not, search Ghidra for the menu's state, or track the direction keys in the key hook.
   2. Find how the plugin's Fn press handler decides to open the panel, and what it can read to tell that a directional
      menu is up (a stock state flag or the menu's task, from the Ghidra project). The Super Control Panel already blocks
      the panel, so find what that check reads and whether the four menus can use the same one.
