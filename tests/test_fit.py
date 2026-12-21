@@ -29,6 +29,7 @@ FAKE = camera.Camera([_curve(i) for i in range(camera.CURVE_N)])
 MATRIX = (3700, 600, -204, 150, 3800, 146, -300, 500, 3896)
 
 
+@pytest.mark.slow
 def test_a_look_comes_back_from_its_own_cube():
     look = fit.look_of(MATRIX, 1, 0)
     got = fit.fit(FAKE, export.cube(FAKE, look), BOUND)
@@ -38,6 +39,7 @@ def test_a_look_comes_back_from_its_own_cube():
                               camera.compose(MATRIX, camera.CAM))).max() <= 1
 
 
+@pytest.mark.slow
 def test_a_warmed_grey_is_fitted_with_warmth():
     # a matrix alone leaves greys as they are (its rows sum to 1): the warmth takes the cast
     warm = cube.Cube(np.clip(cube.grid(17) + [0.04, 0.0, -0.04], 0, 1))
@@ -48,6 +50,7 @@ def test_a_warmed_grey_is_fitted_with_warmth():
         assert sum(got.matrix[3 * r:3 * r + 3]) == 4096
 
 
+@pytest.mark.slow
 def test_a_warmth_comes_back_from_its_own_cube():
     look = fit.look_of(MATRIX, 0, 0, warmth=(40, -30))
     got = fit.fit(FAKE, export.cube(FAKE, look), BOUND)
@@ -55,6 +58,7 @@ def test_a_warmth_comes_back_from_its_own_cube():
     assert max(abs(a - b) for a, b in zip(got.warmth, (40, -30))) <= 5
 
 
+@pytest.mark.slow
 def test_a_curve_comes_back_from_its_own_cube():
     look = fit.look_of(MATRIX, 0, 0, curve={"highlight": 1.5, "shadow": -2.0})
     got = fit.fit(FAKE, export.cube(FAKE, look), BOUND)
@@ -62,6 +66,7 @@ def test_a_curve_comes_back_from_its_own_cube():
     assert abs(got.curve.get("highlight", 0) - 1.5) <= 0.1 and abs(got.curve.get("shadow", 0) + 2.0) <= 0.1
 
 
+@pytest.mark.slow
 def test_toning_comes_back_from_its_own_cube():
     toning = (30, -20, 10, -40, 25, 15)
     look = fit.look_of(MATRIX, 0, 0, toning=toning)
@@ -70,6 +75,7 @@ def test_toning_comes_back_from_its_own_cube():
     assert max(abs(a - b) for a, b in zip(got.toning, toning)) <= 5
 
 
+@pytest.mark.slow
 def test_a_fit_with_warmth_curve_and_toning_is_a_look_the_card_takes():
     flashed = looks.load()
     look = fit.look_of(MATRIX, 1, 0, warmth=(40, -30), curve={"highlight": 1.5, "shadow": -2.0},
@@ -84,6 +90,7 @@ def test_a_fit_with_warmth_curve_and_toning_is_a_look_the_card_takes():
                                                                   entry.toning)
 
 
+@pytest.mark.slow
 def test_the_matrix_stays_within_what_the_camera_has_taken():
     wild = np.array([[2.5, -1.5, 0.0], [0.0, 1.0, 0.0], [-1.5, 0.0, 2.5]])
     table = FAKE.render(FAKE.linear(cube.grid(17)) @ wild.T)
@@ -91,6 +98,7 @@ def test_the_matrix_stays_within_what_the_camera_has_taken():
     assert max(map(abs, camera.compose(got.matrix, camera.CAM))) <= BOUND < fit.FL_LIMIT
 
 
+@pytest.mark.slow
 def test_a_black_and_white_cube_gets_one_row_three_times():
     look = fit.look_of((1475, 2211, 410) * 3, 0, 0)
     got = fit.fit(FAKE, export.cube(FAKE, look), BOUND)
@@ -115,6 +123,7 @@ def stock_camera():
     return camera.Camera.from_stock(stock_image())
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("ident", LOOKS)
 def test_every_look_comes_back_from_its_exported_cube(stock_camera, ident):
     # with its warmth, Highlight and Shadow and toning, as the editor and the card hold them
@@ -125,6 +134,7 @@ def test_every_look_comes_back_from_its_exported_cube(stock_camera, ident):
     assert got.mean < 0.05
 
 
+@pytest.mark.slow
 def test_the_command_writes_a_look_file_and_its_cube(tmp_path, monkeypatch, stock_camera):
     table = export.cube(stock_camera, LOOKS["Gold200"]).table  # no title: the file names it
     cube.write(tmp_path / "My Film.cube", cube.Cube(table))

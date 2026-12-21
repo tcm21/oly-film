@@ -20,7 +20,7 @@ Built (Dec 19); on the camera (test 54) the picker and the develop work.
 - **Preview on the dialog (asked by the author, Dec 19):** the photo should change to the picked look while choosing.
   Not looked into (15).
 - Layout A is for the author to judge on the camera.
-- `osdtext_raw_dialog`, the pixel test that failed (test 48), is now used by rawprobe only.
+- `osdtext_raw_dialog`, the pixel test that failed (test 48), is still used by the plugin (`osdname.c`, with `osdtext_raw_title`) and by rawprobe.
 
 ## 1a. The look in EXIF
 

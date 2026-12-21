@@ -94,6 +94,7 @@ def test_an_unknown_colour_space_is_refused():
         xmp.to_srgb(TURNED, 9, 1)
 
 
+@pytest.mark.slow
 def test_the_command_writes_profiles_that_fit_back(tmp_path, monkeypatch, capsys):
     stock_image()
     model = camera.Camera.from_stock(STOCK.read_bytes())

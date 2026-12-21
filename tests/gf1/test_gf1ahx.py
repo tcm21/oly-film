@@ -9,7 +9,8 @@ from test_gf1 import STOCK, needs_stock, stock
 from lumixfw import ahx as gf1ahx
 from lumixfw import patch as gf1
 
-pytestmark = needs_stock
+# one process: the recovery file (`recovery`) takes seconds to make and most of them use it
+pytestmark = [needs_stock, pytest.mark.xdist_group("gf1ahx")]
 
 
 def _digits(a: int, b: int) -> int:  # FUN_400c87c6

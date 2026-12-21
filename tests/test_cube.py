@@ -93,6 +93,7 @@ def test_the_cube_has_the_looks_highlight_and_shadow():
     assert got[12, 12, 12].mean() < plain[12, 12, 12].mean()  # Highlight -3.5: a lighter grey comes down
 
 
+@pytest.mark.slow
 def test_exported_cubes_match_the_camera(tmp_path):
     """The photos of Dec 15 through the written .cube files (see test_camera.py)."""
     if not PHOTOS.is_dir():

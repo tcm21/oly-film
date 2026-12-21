@@ -17,7 +17,8 @@ from conftest import SIM, TOOLCHAIN, needs_toolchain
 
 from olyfw import fwapi, plugin
 
-pytestmark = needs_toolchain
+# one process: the simulator run (the `dumps` fixture) is long and shared by all of them
+pytestmark = [needs_toolchain, pytest.mark.sim, pytest.mark.xdist_group("ep2sim")]
 
 MOCK_BODY = 0x6EB00000
 

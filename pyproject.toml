@@ -10,10 +10,16 @@ dependencies = []
 model = ["numpy>=2", "pillow>=11", "scipy>=1.14"]
 # gf1usb on a real camera; libusb-package brings the libusb library
 usb = ["pyusb>=1.3", "libusb-package>=1.0.26"]
-dev = ["pytest>=8", { include-group = "model" }]
+dev = ["pytest>=8", "pytest-xdist>=3.6", { include-group = "model" }]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# 8 processes: two sessions testing at once still fit 16 cores
+addopts = "-n 8 --dist loadgroup"
+markers = [
+    "slow: fits a look, or compares the model with the camera's photos (needed after a change in looklab/ or looks/)",
+    "sim: the runtime and film-look plugin in the simulator (needed after a change in plugin/, sdk/, cameras/, olyfw/ or looks/)",
+]
 
 [project.scripts]
 olyfw = "olyfw.__main__:main"

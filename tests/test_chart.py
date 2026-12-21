@@ -80,6 +80,7 @@ def test_other_pictures_are_refused(tmp_path):
             chart.read(tmp_path / f"{name}.png")
 
 
+@pytest.mark.slow
 def test_an_exported_chart_fits_to_the_look_it_was_given(tmp_path, monkeypatch, capsys):
     stock_image()
     model = camera.Camera.from_stock(STOCK.read_bytes())

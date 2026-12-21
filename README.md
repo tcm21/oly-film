@@ -318,6 +318,18 @@ Adobe's own profiles expect a RAW on their base profile, so fitting one to the c
 uv run pytest -rs
 ```
 
+It runs in 8 processes (`-n 0` for one, for a debugger or a single test). While working, run what the change can break;
+run everything before a commit, and before an image or plugin goes to the camera:
+
+| Change in | Run |
+|---|---|
+| `lumixfw/` | `uv run pytest -rs -m "not slow and not sim"` |
+| `plugin/`, `sdk/`, `cameras/`, `olyfw/` | `uv run pytest -rs -m "not slow"` (in WSL) |
+| `looklab/` | `uv run pytest -rs -m "not sim"` |
+| `looks/` (the plugin's table is made from it), or several of these | `uv run pytest -rs` (in WSL) |
+
+`slow` tests fit looks or compare with the camera's photos; `sim` is `test_ep2_sim.py`.
+
 The simulator tests need the toolchain with its GDB simulator (`mn10300-elf-run`) natively, so on
 Windows they skip. To run everything there, use WSL, with its own virtual environment so that the
 Windows `.venv` stays usable (from the repository, needs uv in the distro):

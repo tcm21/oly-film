@@ -94,6 +94,7 @@ def test_photos_without_their_stock_shot_are_refused():
         photos.group(shots, list(LOOKS.values()))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("folder", [PHOTOS, PHOTOS2], ids=["first", "second"])
 def test_model_matches_the_camera(folder):
     """The photos of Dec 15: $EP2_PHOTOS or flashtest/ep2/cameramodel, and flashtest/ep2/cameramodel2,

@@ -6,6 +6,11 @@ which). The stock image is read from $EP2_STOCK, or from beside the repository."
 
 import hashlib
 import os
+
+# before numpy loads: its threads fight over the fits' small matrices (8 times the CPU, and slower)
+for _name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_name, "1")
+
 import subprocess
 from functools import cache
 from pathlib import Path

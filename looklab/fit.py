@@ -90,6 +90,7 @@ def fit(camera: Camera, cube: Cube, bound: int, cam=CAM) -> Fit:
     keep = np.abs(stock - x).max(1) <= 1 / 255
     x, linear, stock = x[keep], linear[keep], stock[keep]
     want = cube.apply(x)
+    want_lab = oklab(want)
     mono = bool(np.ptp(cube.apply(grid(FIT_SIZE)), axis=-1).max() < 1.5 / 255)
     cam_q7 = np.reshape(cam, (3, 3)).astype(float)
     cam_inv = np.linalg.inv(cam_q7)
@@ -113,7 +114,7 @@ def fit(camera: Camera, cube: Cube, bound: int, cam=CAM) -> Fit:
             if not mono:  # as export.render: the model's no-look error is taken out
                 got = np.clip(x + got - stock, 0, 1)
             over = np.maximum(np.abs(_matrix(p[:nm], mono) @ cam_q7) - bound, 0).ravel()
-            return np.concatenate([((oklab(got) - oklab(want)) * 100).ravel() / np.sqrt(len(x)),
+            return np.concatenate([((oklab(got) - want_lab) * 100).ravel() / np.sqrt(len(x)),
                                    _PENALTY * over])
 
         start = np.concatenate([[0.3, 0.6] if mono else np.zeros(6), np.zeros(4 + 6)])
