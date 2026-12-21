@@ -120,7 +120,7 @@ Cold Static) get the matrix and tone fields only.
    **Saturation +1** (`ep2-film` `3652a0c`): PC154934, the PC154929 RAW developed with FILM LOOK OFF and saturation +1,
    is the stock shot with Cb and Cr x 1.09 (the same at every chroma, brightness unchanged; error 0.11 against 0.29,
    on the shot the factor was taken from). With it Aerochrome is 0.38, so most of its error has another cause (not
-   found; its matrix is by far the strongest). -2, -1 and +2 are not measured in the model; the camera test of Dec 21 (04, saturation steps) gives chroma x0.81, 0.90, 1.10, 1.21 for -2, -1, +1, +2 against 0 (SATURATION in `looklab/camera.py` still has 0 and +1 only). The model assumes the saturation the plugin writes
+   found; its matrix is by far the strongest). -2, -1 and +2 were measured on the camera on Dec 21 (04, saturation steps): chroma x0.81, 0.90, 1.21 against a look with 0; `SATURATION` in `looklab/camera.py` has all five steps. The model assumes the saturation the plugin writes
    reaches the camera; Aerochrome's photo fits better with it than without (0.38 against 0.41), which is weak evidence.
 
    Limits:

@@ -39,9 +39,10 @@ GAMMA = 6  # curves 10 and 14 are the same table, curve 2 nearly so
 CONTRAST = {-2: 37, -1: 38, 0: 27, 1: 39, 2: 40}
 # Cb, Cr: from a one-off fit of the RAW files to the stock JPEGs; the JPEG pairs constrain them weakly
 CHROMA_GAIN = (1.03, 1.11)
-# what the saturation setting multiplies both gains by; only +1 was measured (one stock shot
-# developed again with it, Dec 15). The other steps are not modelled.
-SATURATION = {0: 1.0, 1: 1.09}
+# what the saturation setting multiplies both gains by. +1: one stock shot developed again with it
+# (Dec 15). -2, -1 and +2: card looks with that saturation against a look with 0, whole-frame chroma
+# (camera test of Dec 21, `04-camera-tests.md`: 0.81, 0.90, 1.10, 1.21; +1 keeps the stock-shot value).
+SATURATION = {-2: 0.81, -1: 0.90, 0: 1.0, 1: 1.09, 2: 1.21}
 # The camera's P / Natural matrix (Q7, rows sum to 128) as recorded in the photos of Dec 15. It
 # moves a little with the white balance.
 CAM = (166, -26, -12, -16, 168, -24, -1, -36, 165)

@@ -79,8 +79,8 @@ def test_black_and_white_cubes_are_grey(ident):
 
 def test_notes_say_what_a_cube_leaves_out():
     assert len(export.notes(LOOKS["Gold200"])) == 3  # the two general lines and the WB shift
-    more = dataclasses.replace(LOOKS["Gold200"], picture={"saturation": 2})
-    assert "saturation +2 is not modelled" in " ".join(export.notes(more))
+    more = dataclasses.replace(LOOKS["Gold200"], picture={"saturation": 3})
+    assert "saturation +3 is not modelled" in " ".join(export.notes(more))
     assert "saturation" not in " ".join(export.notes(LOOKS["Aerochrome"]))
     assert "fitted colour maps" in " ".join(export.notes(LOOKS["RoseMatte"]))
 

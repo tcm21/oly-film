@@ -197,7 +197,7 @@ This needs the plugin of camera test 39 or later.
 `looklab/camera.py` predicts, from a stock JPEG, the JPEG the camera gives with a look on: the
 gamma curve, the look's toning, the contrast curve on brightness, the
 look's Highlight and Shadow, the composed colour matrix
-and the Cb / Cr gains, with saturation +1 as a further gain (other saturation steps are not measured).
+and the Cb / Cr gains, with the saturation step as a further gain (-2 to +2, measured Dec 21: x0.81, 0.90, 1.00, 1.09, 1.21).
 The curves are read from the stock image. It is the base for `.cube` export and fitting. To check
 it, shoot RAW+JPEG with FILM LOOK OFF, develop each RAW again in RAW Data Edit with looks on, copy
 the JPEGs into one folder and run:
@@ -265,7 +265,7 @@ files as `looklab cube` and `looklab xmp`.
 look, to steer towards.
 
 - Photos must be E-P2 JPEGs as the camera wrote them, taken with FILM LOOK off; the preview is at strength 100%.
-- Sharpness, the noise filter, grain and saturation steps other than 0 and +1 are not shown.
+- Sharpness, the noise filter, and grain are not shown.
 
 **The eight slots.** The bottom of the sidebar has a picker for the eight FILM LOOK slots: each takes a flashed look
 or one of your look files (`out/edits`, `out/fits`). "Write FILMFX.CFG" writes `out/slots/FILMFX.CFG` (the options of
