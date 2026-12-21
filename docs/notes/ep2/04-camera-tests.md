@@ -713,3 +713,37 @@ all behaved the same.
 - Control: Fn on the normal shooting screen works. A double press and a 2 s hold gave nothing odd. A menu left to time out, then Fn: normal.
 - Panel open first, then a direction key: the panel keeps priority and the menu does not open.
 - Super Control Panel open, then Fn: the panel did not open.
+
+## Grain open items (card test 72, shot Dec 22, no flash)
+
+Image `4fe6ca4b…` as it was, card `FILMFX.CFG` only (`flashtest/ep2/72-grain-open`, pictures in `result/`). Indoor wall
+scene, M, 1/50, Natural, FILM STRENGTH 100%, JPEG; f5 at ISO 1600, f7.1 at 3200, f10 at 6400. All 18 shots are in the
+planned order (`PC225256` to `266`, `269` to `275`), with look and grain confirmed by the EXIF text. The Noise Filter
+setting is not in it: the order Off, Low, Standard, High is inferred from the falling noise of the grain-OFF shots. The
+scene held across the card swap (wall mean 192 and 193 for Portra and 208 to 210 for Velvia; dark patch 30 to 31).
+
+Measured with `tools/graincheck.py`, wall box 0.10,0.10,0.40,0.40, dark box 0.575,0.30,0.625,0.45 (the coat). Luma noise
+does not compare with tests 35 and 36 (other patch); quantizers do (Standard, full at 1600: 5 / 8, as test 36).
+
+| Shot | Wall Y | Dark Y | q | Edge | MB |
+|---|---|---|---|---|---|
+| 1600 LF NF Off, grain off / High | 2.6 / 3.1 | 7.8 / 10.7 | 3 / 4 | 1.05 / 1.05 | 6.0 / 6.1 |
+| 1600 LF NF Low, off / High | 1.8 / 3.4 | 5.3 / 10.9 | 2 / 5 | 1.08 / 1.06 | 5.6 / 5.8 |
+| 1600 LF NF Standard, off / High | 1.5 / 3.3 | 3.9 / 10.7 | 2 / 5 | 1.08 / 1.05 | 5.1 / 5.9 |
+| 1600 LF NF High, off / High | 0.8 / 2.4 | 2.5 / 8.4 | 2 / 3 | 1.25 / 1.06 | 4.1 / 5.9 |
+| 3200 LF Velvia off / 2/3 / High (capped) | 2.7 / 5.1 / 5.0 | 4.4 / 11.4 / 11.2 | 3 / 10 / 10 | 1.09 / 1.15 / 1.15 | 5.6 / 4.9 / 4.9 |
+| 3200 SF Portra off / High, no cap | 1.7 / 4.8 | 5.0 / 15.5 | 1 / 2 | 1.01 / 1.00 | 7.6 / 8.8 |
+| 3200 LF Portra High, no cap | 4.5 | 15.6 | 9 | 1.13 | 5.1 |
+| 3200 SF Velvia off / 2/3 / High, no cap | 2.7 / 4.9 / 5.4 | 4.3 / 11.4 / 13.9 | 1 / 3 / 4 | 1.01 / 1.01 / 1.00 | 8.2 / 8.5 / 8.3 |
+| 6400 SF Portra High, no cap | 5.8 | 16.6 | 3 | 1.00 | 8.4 |
+
+- **Every Noise Filter setting shows grain and stays clean** at ISO 1600 (quantizer 5 or less). The 1.25 edge ratio at NF
+  High, grain off, is a near-flat wall (Y 0.8), where the ratio says little.
+- **NF High keeps some filtering at full grain:** noise is lower (dark patch 8.4 against 10.7 to 10.9). Not traced; the
+  layers were read at Standard (test 34).
+- **Velvia's quantizer 10 is from the grain:** 3 with grain off. The cap works (High equals 2/3).
+- **`graincap=off` was read** (Velvia High differs from 2/3, unlike with the cap on).
+- **Super Fine is clean** at full grain at 3200 and 6400 (quantizer 4 or less, edge 1.00).
+- **Large Fine, full, uncapped, Portra:** quantizer 9, about what Velvia gets with the cap (10). No blocks seen in 3x
+  crops of either.
+- **Speed:** the author felt some shots were slower, not which. The files cannot tell: their time is the capture time.
