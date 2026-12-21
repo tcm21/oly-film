@@ -84,6 +84,8 @@ The normal update keeps the settings and 0x760000 to 0x7DFFFF; `GF1.AHX` does no
 
 ## From the GF1 service manual (the author's PDF, read Dec 19)
 
+The PDF is kept outside the repositories, at `research/gf1/panasonic-dmc-gf1-service-manual.pdf` (from the project root). Do not commit it.
+
 - It does not mention `GF1.AHX` or any way to recover the firmware. A dead MAIN P.C.B. is replaced as a unit (p. 9); no schematic of it is given.
 - Service mode: DISPLAY + AF/AE LOCK with the lever on SINGLE at power-on, battery and SD card in (p. 14, 35). It ends when the camera is switched off.
 - **A flash backup exists.** Before a board is replaced, the "FLASH-ROM data" is to be backed up from the camera and written to the new board
