@@ -65,7 +65,7 @@ Still open:
 
 Explained in [oly-film/README.md](../../../README.md) and the grain tests in [04](04-camera-tests.md). The CPU grain
 route is too slow (6 to 10 s a shot against a 3 s target) and stays a diagnostic. The shipped route is the noise filter
-stage. Open:
+stage.
 
 Card test 72 (Dec 22, [04](04-camera-tests.md)) covered every Noise Filter setting, Super Fine with `graincap=off` and
 Velvia at 3200: all passed. Open:
