@@ -52,7 +52,7 @@ Explained in [oly-film/README.md](../../../README.md) (Warmth) and [12-phase2](1
   `[20, -40]` exported to both: xmp fit R +19 B -40, cube fit R +20 B -40, error 0.03 and 0.00). Not tried on a
   Lightroom edit from outside, where a colour shift may be fitted as warmth or as the matrix.
 - The ten recipe looks given warmth in test 43 were shot in a room scene on Dec 21 (04); the numbers follow the warmth
-  values. Not judged yet: the author's keep / tone down, and a scene with sky, sea or foliage.
+  values. The author judged them all fine (Dec 21). Only a scene with sky, sea or foliage is untried.
 - Saturation (traced Dec 21, static): the camera reads local+0x21, the field filmlook replaces, in `FUN_6f1ffa4c` (Cb
   gain) and `FUN_6f1ffa85` (Cr gain), called from both builders `filmlook` wraps (6F1FD473 in `FUN_6f1fd3a7`,
   6F1FE8EB in `FUN_6f1fe82f`) and from `FUN_6f2024dc` (6F20254D). Gain = `*table[DAT_6f310330[local+0x25] + local+0x21]`

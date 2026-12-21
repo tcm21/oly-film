@@ -677,5 +677,4 @@ and script `tools/warmcheck.py`. One room scene (door, coats, bag), manual WB, J
   1.057 / 0.884, Reggie Superia 1.036 / 0.870, Ultramax 1.013 / 0.825, Classic Neg 1.050 / 0.915, Vision3 250D 0.998 /
   0.898, CineStill 0.963 / 0.915, Ektachrome 0.942 / 0.892, Pro 400H 0.976 / 0.936. The order follows the warmth values
   (Gold and Ultramax the lowest B/G, the three cool looks the lowest R/G). The matrices differ per look, so this is not
-  warmth alone. The scene changed a little after the card swap (the last three are from set2). Keep / tone down is the
-  author's call: not given yet.
+  warmth alone. The scene changed a little after the card swap (the last three are from set2). The author judged them (Dec 21): all fine, none to tone down.
