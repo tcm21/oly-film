@@ -70,9 +70,9 @@ stage. Open:
 Card test 72 (Dec 22, [04](04-camera-tests.md)) covered every Noise Filter setting, Super Fine with `graincap=off` and
 Velvia at 3200: all passed. Open:
 
-- The ISO cap follows neither the quality mode nor the look. Super Fine is clean uncapped; Large Fine Velvia at the
-  capped 2/3 is at quantizer 10 (from the grain), Portra uncapped at 9. Options, to decide: lift the cap in Super Fine,
-  cap high-contrast looks lower, or leave it (no blocks seen).
+- The ISO cap stays as it is (the author, Dec 22; do not propose it again unasked). It follows neither the quality mode
+  nor the look: Super Fine is clean uncapped, Large Fine Velvia at the capped 2/3 is at quantizer 10 (from the grain),
+  Portra uncapped at 9, no blocks seen. `filmlook.graincap=off` lifts it, for Super Fine.
 - NF High keeps some filtering at full grain. Not traced.
 - Some shots felt slower (not identified). Untimed; to check, time Super Fine grain OFF against HIGH with a stopwatch.
 
