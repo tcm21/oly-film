@@ -43,3 +43,7 @@ struct osdname_screen {
 };
 /* True if a menu is on screen. False also when it cannot be told. Safe in the Fn hook. */
 bool osdname_menu(struct osdname_screen *s);
+/* True if the last flip was to the first buffer, which is when a directional menu (ISO, AF, WB,
+   Drive) is up (camera test 74, from one run: not a menu flag). Used only by the Fn hook, which
+   ignores Fn then. Not for the panel's own checks: its own drawing flips the buffers. */
+bool osdname_dirmenu(void);

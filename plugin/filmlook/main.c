@@ -919,7 +919,7 @@ static int fl_fn(void)
 	if (fl_fn_setting != FL_FN_OFF || fl_mode_locked())
 		return r;
 	fl_fn_age = fl_build_age() / 1000u;
-	fl_fn_menu = fl_menu_up(&fl_fn_screen);
+	fl_fn_menu = fl_menu_up(&fl_fn_screen) || osdname_dirmenu();
 	fl_fn_ui = oly_rd32(FL_UI_WORD);
 	fl_fn_ui_half = oly_rd16(FL_UI_HALF);
 	if (!fl_fn_menu && fl_panel && panel_ready()) {

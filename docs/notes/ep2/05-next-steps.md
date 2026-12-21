@@ -139,6 +139,11 @@ Most useful first. Explained in the test files under `tests/`.
      Probe card written Dec 22, not run: `flashtest/ep2/74-fn-menu-probe` (log on, no photos): the existing per-Fn log lines
      (opaque, edges, last build) for each menu against the plain screen. If they differ, the fix is a check in `fl_menu_up`;
      if not, search Ghidra for the menu's state, or track the direction keys in the key hook.
+  1b. Probe run Dec 22 ([04](04-camera-tests.md), test 74): with a directional menu up the last OSD flip is to the first
+     buffer (0xAF010000), on the plain screen (also with the histogram or the level gauge) to the second (0xAF064600): 6 of 6
+     and 3 of 3. Built Dec 22 (`osdname_dirmenu`, used by the Fn hook only; simulator checks added; 513 tests pass): plugin
+     4bddf0d1, image d1b0c1dd. Flash test written, not run: `flashtest/ep2/75-fn-menu-fix`. The check is a flip parity, not a
+     menu flag, so the risk is Fn doing nothing on a plain screen; the test hunts for that. Not in `[known.*]` until it passes.
   2. Find how the plugin's Fn press handler decides to open the panel, and what it can read to tell that a directional
      menu is up (a stock state flag or the menu's task, from the Ghidra project). The Super Control Panel already blocks
      the panel, so find what that check reads and whether the four menus can use the same one.

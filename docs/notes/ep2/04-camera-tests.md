@@ -747,3 +747,10 @@ does not compare with tests 35 and 36 (other patch); quantizers do (Standard, fu
 - **Large Fine, full, uncapped, Portra:** quantizer 9, about what Velvia gets with the cap (10). No blocks seen in 3x
   crops of either.
 - **Speed:** the author felt some shots were slower, not which. The files cannot tell: their time is the capture time.
+
+## Fn over a directional menu, probe (test 74, Dec 22, no flash)
+
+`flashtest/ep2/74-fn-menu-probe`, debug log on, no photos, 19 Fn releases. `menu`, `edges`, `last build` and the UI words did not
+tell the cases apart, and `opaque` did not (the histogram alone reads 100). The OSD buffer on screen at the release did: ISO,
+AF, Drive and WB menus, and the ISO menu with the histogram and with the level gauge, all 0xAF010000; the plain screen, twice,
+and the plain screen with the histogram, 0xAF064600. Used for the fix (flash test 75, not run).

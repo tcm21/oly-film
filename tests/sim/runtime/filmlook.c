@@ -774,10 +774,14 @@ int sim_osdflip(void)
    opaque across the name's rows (a menu) or clear (live view). */
 void sim_screen(int menu)
 {
+	/* 0: the plain shooting screen, which the camera has on the second buffer (camera test 74);
+	   1: a menu over all the screen; 2: a directional menu (ISO, AF, WB, Drive), on the first buffer */
+	unsigned int b = menu ? 0 : 1;
+
 	*(volatile uint32_t *)OSD_FLIP_SLOT = (uint32_t)osdflip_entry;
-	osd_shown = osd_buf[0];
+	osd_shown = osd_buf[b];
 	for (unsigned int i = OSD_Y * OSD_PITCH; i < (OSD_Y + OSDTEXT_H) * OSD_PITCH; i++)
-		osd_layer(0)[i] = menu ? 0x11 : 0;
+		osd_layer(b)[i] = menu == 1 ? 0x11 : 0;
 }
 
 /* The panel's text as last asked for: the two lines (either may be NULL after a hide). */

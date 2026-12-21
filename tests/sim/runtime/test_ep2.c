@@ -1070,6 +1070,8 @@ static void sim_filmlook_menu(void)
 	void sim_screen(int menu); /* filmlook.c */
 	sim_screen(1);
 	SIM_CHECK(SIM_C_FILM, sim_fn_release() == 77 && sim_menu_value == 2);
+	sim_screen(2);	/* a directional menu: Fn leaves the look alone */
+	SIM_CHECK(SIM_C_FILM, sim_fn_release() == 77 && sim_menu_value == 2);
 	sim_screen(0);
 	SIM_CHECK(SIM_C_FILM, sim_fn_release() == 77 && sim_menu_value == 3);
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_fn_release) == 0);
@@ -1408,6 +1410,11 @@ static void sim_panel(void)
 	SIM_CHECK(SIM_C_PANEL, sim_line(0, NULL));
 	/* in a menu it does neither */
 	sim_screen(1);
+	SIM_CHECK(SIM_C_PANEL, sim_fn_release() == 77 && sim_menu_value == 1);
+	panel_tick();
+	SIM_CHECK(SIM_C_PANEL, sim_line(0, NULL));
+	/* nor in a directional menu (ISO, AF, WB, Drive), which the pixels do not show */
+	sim_screen(2);
 	SIM_CHECK(SIM_C_PANEL, sim_fn_release() == 77 && sim_menu_value == 1);
 	panel_tick();
 	SIM_CHECK(SIM_C_PANEL, sim_line(0, NULL));
