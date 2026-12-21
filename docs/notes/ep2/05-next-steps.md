@@ -35,35 +35,31 @@ shot's look (needs the photo's text read back from RAM).
 
 ## 3. Strength and warmth
 
-Explained in [oly-film/README.md](../../../README.md) (Warmth) and [12-phase2](12-phase2-film-simulation.md). Open:
+Explained in [oly-film/README.md](../../../README.md) (Warmth) and [12-phase2](12-phase2-film-simulation.md). Checked on the
+camera and by static trace on Dec 21 ([04](04-camera-tests.md): strength and warmth session, saturation steps). Done:
 
-- Menu steps: tried Dec 21 (04, strength and warmth session): steady and near linear; the 20% and 10% steps are within
-  0.6% of OFF.
-- The two other callers of the gain code (`FUN_6f1fed89`) are traced as far as the call sites (Dec 21,
-  `research/ep2/ghidra/out/wb_calls2.txt`, `wb_calls3.txt`): both read IMG_PARAM (A1) as the hooked builders do.
-  `FUN_6f1fea0d` is called only from `FUN_6f1fcc87` (6F1FCCA3), which works on another block (0x603F6ECC, not the curve
-  block 0x603F55BC); the site at 6F1FCF58 is in code Ghidra has no function for. Which pass or mode reaches them is not
-  found. Test 43 matched the model in JPEG and live view, so they are not needed there. Open: whether either runs on
-  RAW Data Edit. RAW Data Edit with the shift works (Dec 21: same R/G and B/G as a live shot within about 0.5%); whether either of the two
-  callers runs there is moot. The maker note shows the unscaled gains (confirmed Dec 21 with `tools/warmcheck.py` on test 43's eleven photos: all read
-  424 / 356 / 256 / 258 whatever the look, while R/G and B/G of the frames differ). Nothing reads them back so far.
-  The shoot sheet for items A to C is `flashtest/ep2/70-warmth-session/README.txt` (not committed).
-- Fit of a warmth (Dec 21, host): `looklab fit` gives the warmth back from an `.xmp` as well as a `.cube` (Portra 400
-  `[20, -40]` exported to both: xmp fit R +19 B -40, cube fit R +20 B -40, error 0.03 and 0.00). Not tried on a
-  Lightroom edit from outside, where a colour shift may be fitted as warmth or as the matrix.
-- The ten recipe looks given warmth in test 43 were shot in a room scene on Dec 21 (04); the numbers follow the warmth
-  values. The author judged them all fine (Dec 21). Only a scene with sky, sea or foliage is untried.
-- Saturation (traced Dec 21, static): the camera reads local+0x21, the field filmlook replaces, in `FUN_6f1ffa4c` (Cb
-  gain) and `FUN_6f1ffa85` (Cr gain), called from both builders `filmlook` wraps (6F1FD473 in `FUN_6f1fd3a7`,
-  6F1FE8EB in `FUN_6f1fe82f`) and from `FUN_6f2024dc` (6F20254D). Gain = `*table[DAT_6f310330[local+0x25] + local+0x21]`
-  x 0x90 (Cb) or x 0xB6 (Cr), >> 8, unless local+0x2A is set (then IMG_PARAM's emode +0x20 / +0x22). The 0x6038AE88 and
-  0x6038AEB4 pointer arrays are filled at run time, so the table values are not static. Seen on the camera on Dec 21 (the
-  saturation steps card test, [04](04-camera-tests.md)): card looks with saturation -2 to +2 give chroma x0.80, 0.89, 0.99, 1.08, 1.20
-  against OFF, steady and without a brightness change.
-- The normaliser (`FUN_6f1ff5c5`, traced Dec 21): it keeps each row's two off-diagonals (m1 and m7 rounded down to even)
-  and sets the diagonal to 0x80 minus them, so rows always sum to 0x80 whatever `ashMat` holds. Rows that do not sum to
-  4096 (1.0) are therefore impossible through IMG_PARAM; only a write into the curve block (+0x38..+0x49) after the build
-  could do it, and it would skip the normaliser. Not wanted so far.
+- **Strength steps** are steady and near linear; the 20% and 10% steps are within 0.6% of OFF.
+- **RAW Data Edit with the shift** works: the same R/G and B/G as a live shot within about 0.5%.
+- **The maker note** shows the unscaled gains (424 / 356 / 256 / 258 in every photo); nothing reads them back.
+- **The ten warmed looks** were shot in a room scene and the author judged them all fine.
+- **`looklab fit`** gives a warmth back from an `.xmp` as well as a `.cube` (Portra 400 `[20, -40]`: R +19 B -40 and R +20 B -40).
+- **Saturation**: the camera reads local+0x21 (the field `filmlook` replaces) in `FUN_6f1ffa4c` (Cb) and `FUN_6f1ffa85` (Cr),
+  inside both builders `filmlook` wraps. Card looks with saturation -2 to +2 give chroma x0.81, 0.90, 1.0, 1.09, 1.21 (`SATURATION`
+  in `looklab/camera.py` has all five since e15273a).
+- **The matrix normaliser** (`FUN_6f1ff5c5`) sets each diagonal to 0x80 minus the off-diagonals, so rows always sum to 1.0
+  through IMG_PARAM. Rows that do not are only possible by a write into the curve block after the build; not wanted.
+
+Still open:
+
+- The other two callers of the gain code (`FUN_6f1fed89`, sites 6F1FEB14 in `FUN_6f1fea0d` and 6F1FCF58) are traced to the call
+  sites only (`research/ep2/ghidra/out/wb_calls2.txt`, `wb_calls3.txt`). `FUN_6f1fea0d` runs from `FUN_6f1fcc87` on another block
+  (0x603F6ECC); 6F1FCF58 is in code Ghidra has no function for. Not needed so far, since JPEG, live view and RAW Data Edit
+  all match the model.
+- A Lightroom edit made outside this project has not been fitted: a colour shift may come back as warmth or as the matrix.
+- A scene with sky, sea or foliage is untried for the warmed looks.
+- Live view with a saturation other than 0 was not reported (the saturation steps test).
+- The editor's warmth sliders and its preview of saturation -2, -1 and +2 have not been compared with a camera photo
+  (section 5).
 
 ## 4. Grain
 
