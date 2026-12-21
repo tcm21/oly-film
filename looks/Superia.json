@@ -1,0 +1,14 @@
+{
+  "label": "Superia 400",
+  "tag": "SUP",
+  "menu": "SUPERIA",
+  "matrix": [
+    [4946, -1478, 628],
+    [-306, 4488, -86],
+    [531, 465, 3100]
+  ],
+  "picture": {"contrast": 0},
+  "wb_shift": [-1, 1],
+  "warmth": [-10, 10],
+  "grain": {"level": 2}
+}

@@ -1,0 +1,161 @@
+# Firmware functions callable from plugins (XZ-1 v1.5 main-code-01 run addresses). NOT TRIED ON THE
+# CAMERA. Only what the runtime and the hello plugin use. Each address was found from the E-P2's by a
+# masked byte match (tools/xmatch.py) or read at the updater's call sites (docs/notes/xz1/README.md); the
+# register lists and frames are those of the functions' own RETs and of their call sites.
+
+[dbg_puts]
+address = 0x6ED064C8
+saves = ["a2"]
+frame = 0x8
+evidence = "high"
+returns = "void"
+args = ["a const char *s"]
+note = "exact match of the E-P2's 0x6F1BBEFC; the updater calls it [a2],8 with the message in A0"
+
+[sprintf]
+address = 0x6EE36D7F
+saves = []
+frame = 0xC
+evidence = "medium"
+returns = "void"
+args = ["a char *buf", "a const char *fmt", "..."]
+note = "exact match of the E-P2's 0x6F2B7AB4 (27 bytes, ret [],12); fmt at (4,SP); call sites not counted"
+
+[OlyTaskSleep]
+address = 0x6EC9052C
+saves = ["d2"]
+frame = 0x8
+evidence = "high"
+returns = "int"
+args = ["d int ticks"]
+note = "exact match of the E-P2's 0x6F190511; ret [d2],8; D0 = ticks"
+
+[OlyTaskCreate]
+address = 0x6EC906B6
+saves = []
+frame = 0x1C
+evidence = "medium"
+returns = "int"
+args = [
+    "d int mode",
+    "d int exinf",
+    "a fw_task_entry entry",
+    "a void *stack_base",
+    "d int priority",
+    "d unsigned stack_size",
+]
+note = "exact match of the E-P2's wrapper 0x6F19056E (31 bytes): D0 mode (2 = create and start), D1 exinf, A0 entry, A1 stack base (not 0), (4,SP) u16 priority, (8,SP) stack size; ret [],28. Priority range of the XZ-1 not checked"
+
+[psw_get]
+address = 0x6EC90A27
+saves = []
+frame = 0x0
+evidence = "high"
+returns = "unsigned"
+args = []
+note = "mov psw,d0; retf [],0 right after irq_mask_restore, as on the E-P2"
+
+[irq_disable_all]
+address = 0x6EC909F7
+saves = []
+frame = 0x0
+evidence = "high"
+returns = "void"
+args = []
+note = "exact match of the E-P2's 0x6F190927; and 0xF7FF,psw; nop; retf"
+
+[irq_mask]
+address = 0x6EC909FF
+saves = []
+frame = 0x0
+evidence = "high"
+returns = "unsigned"
+args = ["d unsigned level"]
+note = "exact match of the E-P2's 0x6F19092F; the reset code calls it [],0"
+
+[irq_mask_restore]
+address = 0x6EC90A20
+saves = []
+frame = 0x0
+evidence = "high"
+returns = "void"
+args = ["d unsigned psw"]
+note = "exact match of the E-P2's 0x6F190950; mov d0,psw; retf [],0"
+
+[dcache_purge_all]
+address = 0x6ECA2DE5
+saves = ["d2"]
+frame = 0x8
+evidence = "high"
+returns = "void"
+args = []
+note = "exact match of the E-P2's 0x6F2A3E45; the reset code brackets it with irq_mask / irq_mask_restore. Not IRQ-safe by itself: oly_dcache_flush brackets it"
+
+[fat_load_file]
+address = 0x6ED340F8
+saves = ["d2", "a2", "a3"]
+frame = 0x6C
+evidence = "high"
+returns = "unsigned"
+args = ["a void *req"]
+note = "ret [d2,a2,a3],0x6c; all 4 CALLs use it (the E-P2's frame is 0x58). Finds and reads a whole file; request fields as the E-P2's (+0 u16 drive, +4 dir (0 = root), +8 11-char 8.3 name, +0xC buffer (uncached), +0x10 max size, +0x20 out size, +0x28 best name value); the card updater builds the same request"
+
+[fat_save_file]
+address = 0x6ED74758
+saves = []
+frame = 0x4
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *req"]
+note = "the dispatcher of the shell's `memdump` (FUN_6ed7f3f5): request +4 u16 op (0 = write a whole file), +6 u16 drive, +8 dir (fat_drive_info(drive)+0x1C), +0xC path, +0x10 name, +0x14 data (uncached), +0x18 sectors, +0x1C length, +0x24 timestamp; the shell zeroes a 0x80-byte block first and sets +0x30 = 0 as well. The E-P2's 0x6F22C785 has the same 33-byte shape"
+
+[fat_dir_op]
+address = 0x6ED72FD6
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x14
+evidence = "low"
+returns = "unsigned"
+args = ["a void *req"]
+note = "fat_load_file's own call [d2,d3,a2,a3],0x14, the E-P2's fat_dir_op shape. Op 2 = delete is NOT verified on the XZ-1: oly_fremove is unchecked"
+
+[fat_drive_info]
+address = 0x6ED6D93E
+saves = ["d2", "d3"]
+frame = 0xC
+evidence = "medium"
+returns = "void *"
+args = ["d unsigned drive"]
+note = "ret [d3,d2],0xc; returns the drive's table entry 0x608AB038 + 0x5C * drive in A0 (the E-P2's 0x60415C3C + 0x50 * drive); the save request's dir comes from +0x1C of it (the E-P2's +0x18)"
+
+[key_state]
+address = 0x6EDE5E4E
+saves = ["d2", "d3"]
+frame = 0xC
+evidence = "medium"
+returns = "unsigned"
+args = ["d unsigned code"]
+note = "the callee of the 4 call sites that load 0x2020400 (the E-P2's check_usb_connect key) into D0; [d2,d3],0xc as the E-P2's. Not checked further"
+
+[data.timer_now]
+address = 0x99200050
+type = "u32 MMIO"
+evidence = "medium"
+note = "the same MMIO address as the E-P2's free-running timer; one reference in the XZ-1 code. Not measured"
+
+[data.fat_mounted]
+address = 0x608AB180
+type = "u16"
+evidence = "low"
+note = "INFERRED: cleared per drive (u16[3]) by the FAT init FUN_6ed6d707 next to the handler tables, as the E-P2's 0x60415CF8; never seen read as 'mounted'"
+
+[data.wake_reason]
+address = 0x6069C586
+type = "u16"
+evidence = "medium"
+note = "the wake-reason index (FUN_6eca2394 returns it); the key table at 0x6EE44100 maps it, index 3 = 0x400 'UsbC' as on the E-P2. Not measured on the camera"
+
+[data.key_table]
+address = 0x6EE44100
+type = "u32[]"
+evidence = "medium"
+note = "the table FUN_6ed0bdde reads with the wake-reason index; first 11 entries equal the E-P2's 0x6F2E94A8"

@@ -1,0 +1,12 @@
+{
+  "label": "Bleach Bypass",
+  "tag": "BLCH",
+  "menu": "BLEACH",
+  "matrix": [
+    [2677, 1675, -256],
+    [679, 3560, -143],
+    [610, 1735, 1751]
+  ],
+  "picture": {"contrast": 2},
+  "grain": {"level": 2}
+}

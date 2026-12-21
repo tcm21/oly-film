@@ -1,0 +1,36 @@
+# The FLASH loader: loader.S assembled and linked with loader.ld (mn10300-elf binutils 2.47). At boot it copies the plugin from the firmware image itself (block 0 run address 0x6F4F0000,
+# file offset in the block 0x36EBE0) to RAM and starts it; a FILMDEV.BIN on the card root is loaded
+# instead, for development. Pinned bytes, so flashing never depends on the local assembler. Taken from
+# fovea sdk/arch/ep2/loader/flash.toml (MIT, Josef Gajdusek; see NOTICE.md). Ran on the camera in
+# tests 13 and 14 (Dec 13, 2026).
+# Addresses are run addresses (block 0 loads at 0x6F181420). original_sha256 is the sha256 of the
+# stock 1.3 bytes the replacement covers, checked before patching.
+
+[[edit]]
+block = "main-code-01"
+address = 0x6F1BB417
+original_sha256 = "119eee89c8ce3819bd7f1a4b2c166bb09c9375165fb9566d0eb7663b7461fa31"  # stock bytes under the 7-byte replacement
+replacement = "dd b7 76 38 00 f0 20"
+
+[[edit]]
+block = "main-code-01"
+address = 0x6F542ACE
+original_sha256 = "d3314306cf5dd4ad1b22461529fc42b991da52c607f6dedba20ca7f4715d0d54"  # stock bytes under the 369-byte replacement
+replacement = """
+fc cc 00 e0 03 00 2d 03 01 fc dc 00 00 4f af fc dd 00 ec 3c 80 dd 36 c7
+c7 ff a0 4c 80 0b f8 93 04 2c 00 40 42 08 80 02 04 fc dc 0e 2b 54 6f fc
+dd 00 e0 52 6f dd 6b da c4 ff 00 1c 00 df f0 20 cf f0 f8 fe c0 fc dc f8
+5c 41 60 f0 60 a0 00 c9 0d 80 64 dd f0 d9 c4 ff 80 08 ca eb 2c f4 01 dd
+e4 d9 c4 ff 80 08 3e 22 10 98 00 85 0b 60 50 29 ff c9 fc fc cc 24 2c 54
+6f f8 12 08 fc cc 00 00 4f af f8 12 0c fc cc 00 e0 03 00 f8 12 10 98 dd
+22 a2 ca ff b0 58 a0 00 c8 0a fc cf 00 e0 03 00 ca 05 f8 0e 20 80 01 dd
+ba dd c4 ff 00 00 82 dd c8 12 d6 ff 80 08 88 dd cb dd c4 ff 00 00 fc dc
+00 00 4f 6f 70 fc c8 46 4e 4c 32 c9 69 f8 00 14 fc c8 45 2d 50 32 c9 5e
+f8 00 18 a0 00 c9 57 f8 00 04 fc c8 00 00 4f 6f c9 4c f8 04 08 ad c5 46
+a5 1c c4 42 f8 ed 03 c9 3d f8 00 0c a4 c6 37 a0 1c c4 33 fc dd 1c 00 4f
+6f fc cc 00 00 4f 6f e4 f1 e3 00 bd c6 07 75 e4 51 ca fa f8 04 10 a4 c9
+15 f8 04 08 f8 00 0c f1 60 fc cc 00 00 4f 6f f0 f0 00 ca 04 80 02 fc dc
+30 2c 54 6f dd 6a 93 c7 ff a0 18 dd 1c d9 c4 ff 00 08 2c e8 03 dd f6 d8
+c4 ff 80 08 ca f6 46 49 4c 4d 44 45 56 20 42 49 4e 00 5b 6f 6c 79 66 77
+5d 20 73 74 61 74 75 73 00
+"""

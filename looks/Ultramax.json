@@ -1,0 +1,14 @@
+{
+  "label": "Ultramax 400",
+  "tag": "UMAX",
+  "menu": "ULTRA",
+  "matrix": [
+    [4148, 282, -334],
+    [40, 4056, 0],
+    [-553, -428, 5077]
+  ],
+  "picture": {"contrast": 1},
+  "wb_shift": [1, -2],
+  "warmth": [10, -20],
+  "grain": {"level": 2}
+}

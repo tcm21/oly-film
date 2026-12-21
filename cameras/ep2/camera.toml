@@ -1,0 +1,27 @@
+# Olympus PEN E-P2, firmware 1.3. Everything the image builder needs to know about this camera.
+# Plugin address and room come from arch/target.toml; the loader edits from loader/flash.toml.
+id = "ep2"
+name = "Olympus PEN E-P2"
+model_code = "070"                     # E070????BIN on the card
+update_file = "DCOLYMP/E0709999.BIN"   # where the built image goes on the card
+plugin = "filmlook"                    # default plugin directory under plugin/
+
+[stock]
+file = "OLY_E_070_1302_0000_0000.BIN"
+folder = "firmware/ep2-1.3"            # under the project root, not in this repo
+sha256 = "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7"
+size = 24576064
+
+[firmware]
+base = 0x6F181420                      # run address of block 0 (main-code-01)
+plugin_load = 0x6F4F0000               # the plugin's run address
+plugin_region = 0x3E000                # and the room it has there
+
+# sha256 of builds that passed on the camera, by the camera test that ran them.
+[known.plugin]
+sha256 = "4fc6fb709c3e697d169f68f806e5661f3729574356e6dc6d7afe977e090577ae"
+test = "test 69"
+
+[known.image]
+sha256 = "4fe6ca4b8cfd8fc4a11f38c3cc75028413fb5aef6852166621a75ceca97ff30f"
+test = "test 69"

@@ -1,0 +1,9 @@
+# Olympus XZ-1 (TruePic V) v1.5 with the flashed loader (cameras/xz1/loader/flash.toml). NOT TRIED ON THE
+# CAMERA. Every value comes from the XZ-1 firmware (docs/notes/xz1/README.md).
+model = "XZ-1"                       # FILMFX.BIN header model field, checked by the loader (<= 8 ASCII chars)
+cflags = "cflags"                      # beside this file
+elf_machine = 89                       # EM_MN10300
+load = 0x6F4C0000                      # the blank run 0x6F4B5E0C-0x6F663000 after the last section USTART1 copies.
+                                       # CANDIDATE: no code loads an address from it and the reset code copies
+                                       # nothing there, but it has not been canary-tested on the camera.
+max_size = 0x3E000                     # 0x6F4C0000-0x6F4FE000; the loader stack (0x4000) sits above it, top 0x6F502000.

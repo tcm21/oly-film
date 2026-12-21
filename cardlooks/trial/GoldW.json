@@ -1,0 +1,14 @@
+{
+  "label": "Gold 200 W",
+  "tag": "G2W",
+  "menu": "GOLDW",
+  "matrix": [
+    [3276, 1461, -641],
+    [188, 3596, 312],
+    [-1052, -17, 5165]
+  ],
+  "picture": {"contrast": 0},
+  "wb_shift": [3, -5],
+  "grain": {"level": 1},
+  "warmth": [30, -50]
+}

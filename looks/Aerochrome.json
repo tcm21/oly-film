@@ -1,0 +1,12 @@
+{
+  "label": "Aerochrome",
+  "tag": "AERO",
+  "menu": "AERO",
+  "matrix": [
+    [4096, 2867, -2867],
+    [3482, 614, 0],
+    [0, 2867, 1229]
+  ],
+  "picture": {"contrast": 1, "saturation": 1},
+  "grain": {"level": 2}
+}

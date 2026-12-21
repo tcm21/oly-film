@@ -1,0 +1,12 @@
+{
+  "label": "Acros Red",
+  "tag": "ACRR",
+  "menu": "ACROS R",
+  "matrix": [
+    [2457, 1516, 123],
+    [2457, 1516, 123],
+    [2457, 1516, 123]
+  ],
+  "picture": {"contrast": 1},
+  "grain": {"level": 1}
+}

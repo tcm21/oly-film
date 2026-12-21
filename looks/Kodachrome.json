@@ -1,0 +1,16 @@
+{
+  "label": "Kodachrome 64",
+  "tag": "K64",
+  "menu": "K64",
+  "matrix": [
+    [5206, -179, -931],
+    [284, 4340, -528],
+    [234, 816, 3046]
+  ],
+  "picture": {"contrast": 1},
+  "wb_shift": [2, -4],
+  "warmth": [20, -40],
+  "grain": {"level": 1},
+  "color_chrome": {"effect": 2, "fx_blue": "in_matrix"},
+  "toning": {"highlight": [8, -1, -15]}
+}

@@ -1,0 +1,12 @@
+{
+  "label": "HP5 Plus",
+  "tag": "HP5",
+  "menu": "HP5",
+  "matrix": [
+    [1229, 2416, 451],
+    [1229, 2416, 451],
+    [1229, 2416, 451]
+  ],
+  "picture": {"contrast": 0},
+  "grain": {"level": 2}
+}

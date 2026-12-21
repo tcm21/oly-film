@@ -1,0 +1,16 @@
+{
+  "label": "Ektachrome",
+  "tag": "E100",
+  "menu": "E100",
+  "matrix": [
+    [4722, -1026, 400],
+    [168, 4557, -629],
+    [288, 71, 3737]
+  ],
+  "picture": {"contrast": 1},
+  "wb_shift": [-1, 1],
+  "warmth": [-10, 10],
+  "grain": {"level": 1},
+  "color_chrome": {"effect": 1, "fx_blue": "in_matrix"},
+  "toning": {"shadow": [-8, 2, 12]}
+}

@@ -1,0 +1,20 @@
+# Olympus XZ-1, firmware 1.5. Phase 0 only: nothing here has been tried on the camera. A missing key
+# means "not found yet" (the plugin address and room need a free RAM area, see README.md).
+id = "xz1"
+name = "Olympus XZ-1"
+model_code = "071"                     # E071????BIN is in the main code (seen Dec 17, 2026)
+update_file = "DCOLYMP/E0719999.BIN"   # by analogy with the E-P2's E0709999.BIN; accepted on the camera (stock reflash, Dec 17, 2026)
+plugin = "hello"                       # the film-look plugin is not ported to the XZ-1 yet
+
+[stock]
+file = "OLY_E_071_1502_0000_0000.BIN"
+folder = "firmware/xz1-1.5"            # under the project root, not in this repo
+sha256 = "7fff51c3f192de48c9ff7790037e2af2638cd836a4ca9a09f164dad95d7c4278"
+size = 55509056
+
+[firmware]
+base = 0x6EC81420                      # run address of block 0; 3,586 string-pointer hits (tools/basefind.py)
+# Candidates from the static analysis (docs/notes/xz1/README.md): the blank run after the last section USTART1 copies.
+# Not canary-tested on the camera; the loader's own sizes follow the E-P2's.
+plugin_load = 0x6F4C0000
+plugin_region = 0x3E000

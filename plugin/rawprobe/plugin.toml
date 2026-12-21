@@ -1,0 +1,4 @@
+# Probe for picking a look on RAW Data Edit's dialog and for the look's name in EXIF
+# (docs/notes/ep2/15-in-camera-editor.md, 18-look-in-exif.md). Load it from the card as FILMDEV.BIN: it
+# then replaces the flashed filmlook plugin until the file is deleted.
+hooks = ["queue_send", "img_curve_build89", "img_curve_build", "exif_serialize"]

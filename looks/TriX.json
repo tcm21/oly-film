@@ -1,0 +1,12 @@
+{
+  "label": "Tri-X 400",
+  "tag": "TRIX",
+  "menu": "TRI-X",
+  "matrix": [
+    [1475, 2211, 410],
+    [1475, 2211, 410],
+    [1475, 2211, 410]
+  ],
+  "picture": {"contrast": 2},
+  "grain": {"level": 3}
+}

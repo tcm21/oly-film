@@ -1,0 +1,12 @@
+{
+  "label": "Ortho",
+  "tag": "ORTH",
+  "menu": "ORTHO",
+  "matrix": [
+    [0, 2540, 1556],
+    [0, 2540, 1556],
+    [0, 2540, 1556]
+  ],
+  "picture": {"contrast": 1},
+  "grain": {"level": 2}
+}

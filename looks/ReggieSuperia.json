@@ -1,0 +1,16 @@
+{
+  "label": "Reggie Superia",
+  "tag": "RSUP",
+  "menu": "R.SUPER",
+  "matrix": [
+    [4593, 142, -639],
+    [160, 4054, -118],
+    [268, 440, 3388]
+  ],
+  "picture": {"contrast": 0, "sharpness": -2, "saturation": 0, "noise_filter": "off"},
+  "curve": {"highlight": -1.0, "shadow": 0.5},
+  "wb_shift": [1, -3],
+  "warmth": [10, -30],
+  "grain": {"level": 3, "size": "coarse"},
+  "color_chrome": {"effect": 2, "fx_blue": 2}
+}

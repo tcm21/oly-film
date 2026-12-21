@@ -1,0 +1,14 @@
+{
+  "label": "Portra 400",
+  "tag": "P400",
+  "menu": "PORTRA",
+  "matrix": [
+    [3543, 1366, -813],
+    [234, 3600, 262],
+    [-687, 888, 3895]
+  ],
+  "picture": {"contrast": -1, "sharpness": -1},
+  "wb_shift": [2, -4],
+  "warmth": [20, -40],
+  "grain": {"level": 1}
+}

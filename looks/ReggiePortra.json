@@ -1,0 +1,16 @@
+{
+  "label": "Reggie Portra",
+  "tag": "RPOR",
+  "menu": "R.PORT",
+  "matrix": [
+    [3917, 813, -634],
+    [170, 3669, 257],
+    [99, 716, 3281]
+  ],
+  "picture": {"contrast": 0, "sharpness": -2, "saturation": 0, "noise_filter": "off"},
+  "curve": {"highlight": -1.0, "shadow": 0.0},
+  "wb_shift": [2, -4],
+  "warmth": [20, -40],
+  "grain": {"level": 1, "size": "fine"},
+  "color_chrome": {"effect": 2, "fx_blue": 1}
+}

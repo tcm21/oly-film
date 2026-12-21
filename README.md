@@ -1,0 +1,385 @@
+# oly-film
+
+Film looks for Olympus cameras, flashed into the camera's firmware. Done so far: the PEN E-P2 on firmware 1.3
+(the rest of this page). Started: the XZ-1 (`cameras/xz1/`, firmware 1.5). Status of both: [docs/notes/README.md](docs/notes/README.md).
+
+## Warning: use at your own risk
+
+This project changes a camera's firmware. A bad flash, a power loss during a flash, a bug in this code or a mistake
+in following the notes can leave the camera unusable ("bricked"), and it may void the camera's warranty. The code
+and notes are provided as they are, without any warranty (see `LICENSE`). **The author takes no responsibility for any
+damage to your camera, memory cards, photos or anything else, including a bricked camera.** Back up what you need,
+read the notes first (start with [docs/notes/README.md](docs/notes/README.md) and the card flash procedure in
+[docs/notes/common/03-card-flash-procedure.md](docs/notes/common/03-card-flash-procedure.md)), and flash only if you accept
+that risk. The code has run on a camera only on the PEN E-P2 with firmware 1.3. On the XZ-1 only its own stock image was reflashed, and the Lumix GF1 parts have never run on a camera.
+
+This is an independent project, not made, approved or supported by Olympus, OM Digital Solutions or Panasonic.
+Their firmware images are not included and must not be redistributed.
+
+## Layout
+
+- `cameras/<id>/`: one folder per camera. `camera.toml` holds the model code, the stock image's name, size and
+  sha256, the run base of the main code, the plugin's address and room, and the hashes that passed on the camera
+  (`[known.plugin]`, `[known.image]`). `loader/` has the FLASH loader edits, `arch/` the plugin runtime. The E-P2's
+  menu-row code is still in `olyfw/menurow.py` (it moves under `cameras/ep2/` when a second camera needs one).
+- `olyfw/`: the image builder (`uv run olyfw --camera ep2 build ...`; `ep2fw` is the old name of the command).
+  `looklab/`: the looks, `.cube` / XMP export and the editor (old name `ep2look`). `plugin/`, `sdk/`: the plugins
+  and their runtime (so far E-P2 only). `looks/`, `card/`, `tests/`, `docs/`.
+- Panasonic GF1 work is kept apart from the Olympus code: see the next section.
+- `docs/notes/`: the project notes: status of each camera, the camera-test log, how each feature works, what failed and what is open (start with [docs/notes/README.md](docs/notes/README.md)).
+- Not in this repository: the stock firmware images (Olympus's files, never committed; put them under `../firmware/<camera>-<version>/`, see the build section), and the author's own research folders (Ghidra project, test cards, analysis scripts). Notes that mention `flashtest/`, `research/` or `tools/` mean those.
+
+New camera: add `cameras/<id>/camera.toml`, then the loader edits and `arch/`. `olyfw build --camera <id>` refuses a
+camera that has no image builder yet.
+
+## Panasonic Lumix GF1
+
+An experiment, not an Olympus camera: the E-P2 and XZ-1 camera tests and hashes do not cover it. Code in `lumixfw/`, tests in `tests/gf1/`, analysis scripts in `../tools/gf1/`, notes in `docs/notes/gf1/`.
+
+- `lumixfw/patch.py` (`uv run gf1fw`): byte patcher for the Panasonic GF1 1.22 update file, a separate format. Never run on a
+  camera; see `docs/notes/gf1/README.md`.
+- `looklab/gf1.py`, which stays in `looklab/` because it uses the looks and the E-P2 camera model (`uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>`): a look's tone, without its
+  colour, as a GF1 film mode's curves, in a text file for `gf1fw patch --edits`. Do not commit those files: they are computed from
+  the cameras' own curves. Same limits.
+- `lumixfw/ahx.py` (`uv run gf1ahx`): GF1 recovery file from the stock file or a backup. Same limits.
+- `lumixfw/usbread.py` (`uv run --group usb gf1usb`): read-only backup of a GF1's flash over USB. Tested on a model of the camera only;
+  see `docs/notes/gf1/10-recovery.md`.
+
+## The E-P2
+
+Film looks for the Olympus PEN E-P2 on firmware 1.3. Everything is flashed into the camera's
+firmware, so nothing needs to be on the SD card. A FILMFX.CFG on the card picks the looks and sets a few options (such as `filmlook.name`),
+and a FILMFX.LKS replaces looks with your own (camera test 39).
+
+![The same scene with the look off and four looks, each made by the camera](docs/images/looks-same-scene.jpg)
+
+*One scene, shot once as RAW+JPEG with FILM LOOK off, then developed in the camera with RAW Data Edit: stock, Portra 400, Velvia 50, Tri-X 400 and Kodak Gold.*
+
+- **Plugin** (`plugin/filmlook/`): hooks the camera's tone curve and colour matrix and applies one of
+  25 film looks to live view and JPEGs. With Fn FUNCTION set to OFF, the Fn button opens the look panel.
+  It does nothing in the menus, at any level, or on the super control panel (tests 23, 27, 28). In ART and SCN, where
+  the menu greys the film rows, there is no look and no grain, and Fn does nothing (test 38).
+- **Highlight and Shadow** (camera test 53 passed from the card, test 56 flashed): a look's `"curve"` moves the camera's tone curve,
+  in live view and JPEGs, at the look's strength. Highlight + lifts the upper tones, Shadow + darkens the lower ones;
+  black and white stay. Looks with one: CineStill 800T, Vision3 250D, Reggie Portra, Reggie Superia.
+  `filmlook.tonecurve=off` in FILMFX.CFG leaves the camera's curve. A look from the card has none.
+- **Split toning** (camera test 58 passed from the card, test 62 flashed): a look's `"toning"` tints the shadows or highlights, in live view
+  and JPEGs, at the look's strength. Looks with one: Ektachrome, Kodachrome, Velvia. `filmlook.toning=off` in FILMFX.CFG
+  turns it off. A look from the card has none, so saving one of these three as your own look drops its tint; the
+  editor's preview shows no tint.
+- **Look panel** (`panel.c`): three lines over live view: the look, the strength (OFF, 10 to 100%) and the grain (OFF,
+  LOW, STANDARD, HIGH). They are the three menu rows' settings, so changing one leaves the other two, and the camera
+  keeps them over power-off. UP and DOWN pick a line, LEFT and RIGHT change it, OK or Fn closes. While it is open the
+  camera does not get the arrows or OK. `filmlook.panel=off` brings back a step through the looks per press. Passed
+  flashed with per-slot values (test 28); the settings version passed camera test 38.
+- **Look tag** (Dec 18; passed on the camera flashed, camera test 47): the look's short name stays at the bottom left of the
+  shooting screens, left of the shutter speed. None with the look or its strength at OFF, in ART and SCN, under the look
+  panel, or on screens that are not shooting screens (`docs/notes/ep2/17-look-tag.md` has the rules). `filmlook.tag=off` in
+  FILMFX.CFG removes it.
+- **Grain** (camera test 35 from the card, test 36 flashed): for JPEG stills the camera's noise filter keeps less of its brightness filtering,
+  so the grain is the sensor's own noise, with colour noise still removed. More of it at higher ISO, little at ISO 200;
+  live view and the review picture show none. LOW, STANDARD and HIGH are 1/3, 2/3 and all of the filtering given up. From ISO 3200 HIGH is held at
+  STANDARD, where the camera compresses hard (`filmlook.graincap=off` lifts that, meant for Super Fine). It goes with a
+  look: with FILM LOOK at OFF there is no grain.
+- **Look name on screen** (with `filmlook.panel=off`): an Fn step shows the look's name over live view for 1.5 seconds (`filmlook.name=off` in
+  FILMFX.CFG turns it off). Passed on the camera (test 20), with a very rare flicker;
+  in playback it can stay up to 1.5 seconds.
+- **Menu rows** in Shooting Menu 1 (camera test 37): FILM LOOK (OFF and eight look slots; FILMFX.CFG
+  chooses which look sits in each slot), FILM STRENGTH (100% to 10%, OFF) and FILM GRAIN (OFF, LOW, STANDARD, HIGH).
+  After a RESET they are OFF, 100% and OFF. All three are greyed in ART and SCN. Up to test 36 the FILM LOOK row was in
+  Custom Menu A (tests 11 to 14).
+- **Warmth** (camera test 40 passed from the card): a look's `"warmth": [R, B]` (per mille, -300 to 300) scales the camera's red and
+  blue white balance gains while the look is on, at the look's strength; `[38, 40]` is what G-M G-2 does. `filmlook.wbr` and
+  `filmlook.wbb` in FILMFX.CFG add to it. A card look carries it as an optional last field (`...|127,0,0|38,40`). The 12 flashed looks that had a recipe `wb_shift` have ten times it as `warmth` (Portra 400 `[20, -40]` and Kodak Gold `[30, -50]` were chosen on the camera in test 42, the other ten not yet seen on it); the rest have none, and `wb_shift` is only the recipe's stored value. passed from the card (test 41); flashed, the warmth of every look matches the model (test 43, Dec 18). See `docs/ep2-port.md`, Hook points.
+- **Look name in the photo** (camera test 49 passed from the card, test 50 flashed): each photo's ImageDescription, the caption field,
+  gets the look, strength and grain it was made with (`Portra 400 100% Grain Low`; grain is Off, Low, Med or High), also
+  on a RAW Data Edit. With the look OFF, and in ART and SCN, it keeps the camera's `OLYMPUS DIGITAL CAMERA`.
+  `filmlook.exif=off` in FILMFX.CFG leaves the field to the camera.
+- **Look pick on RAW Data Edit** (camera test 55 passed from the card, test 56 flashed): on its Execute / Cancel dialog LEFT and RIGHT
+  step CURRENT (the default: the settings as they are), Off and the eight looks, named left of the buttons with the
+  strength and grain. The pick is for developing: the look setting is not changed, and live view drops the pick. The
+  dialog is recognised from the screen: its layout and "RAW" in its title (`docs/notes/ep2/15-in-camera-editor.md`). The plugin
+  keeps LEFT and RIGHT from the camera there (stock LEFT goes back).
+- **No card writes**: the plugin only reads the card, so it cannot write while the camera saves a photo, which likely broke
+  one in test 25. FILMFX.CFG is read at every boot and stays. Builds up to camera test 62 used the name `FOVEA` for these card files
+  (`.CFG`, `.LKS`, `FOVEADEV.BIN`): those are not read any more, so rename them.
+  `filmlook.debuglog=on` writes FILMFX.LOG for camera tests, with that risk.
+- **FLASH loader**: at boot it copies the plugin from the firmware image to RAM and starts it.
+
+The camera's own Art Filters are left as Olympus made them.
+
+On the camera (rear screen, photographed):
+
+| | |
+|---|---|
+| ![Shooting Menu 1 with the three film rows](docs/images/camera-menu-rows.jpg) | ![The FILM LOOK pick list](docs/images/camera-film-look-popup.jpg) |
+| *The three menu rows: FILM LOOK, FILM STRENGTH and FILM GRAIN.* | *The FILM LOOK list: OFF and the look slots.* |
+| ![The look tag at the bottom left of the shooting screen](docs/images/camera-look-tag.jpg) | ![The look panel over live view](docs/images/camera-look-panel.jpg) |
+| *The look tag (GOLD) at the bottom left of the shooting screen.* | *The look panel on Fn: the look, its strength and the grain.* |
+| ![RAW Data Edit with a look picked](docs/images/camera-raw-data-edit-pick.jpg) | ![RAW Data Edit on CURRENT](docs/images/camera-raw-data-edit-current.jpg) |
+| *RAW Data Edit: LEFT and RIGHT pick a look (here Vision3 250D) for developing the RAW.* | *CURRENT develops with the settings as they are (here Kodak Gold).* |
+| ![The film rows greyed out in SCN](docs/images/camera-scn-greyed.jpg) | |
+| *In SCN (and ART) the film rows are greyed out and no look is applied.* | |
+
+Status: the current camera image and its test are in [docs/notes/README.md](docs/notes/README.md); each test's result is in
+[docs/notes/ep2/04-camera-tests.md](docs/notes/ep2/04-camera-tests.md). The `[known.*]` hashes in `cameras/ep2/camera.toml` are
+the last ones that passed on the camera.
+
+## Build
+
+You need [uv](https://docs.astral.sh/uv/) (or Python 3.12 or newer), the `mn10300-elf` cross toolchain
+(GCC 16.2 and binutils, as used for test 14) and the stock E-P2 1.3 image
+`OLY_E_070_1302_0000_0000.BIN` (sha256 `c2b0adb1…c6c51df7`). Neither the stock image nor any image
+built from it belongs in this repository.
+
+```
+uv run olyfw build --stock path/to/OLY_E_070_1302_0000_0000.BIN
+```
+
+Works on Linux and Windows. It writes:
+
+- `out/card/DCOLYMP/E0709999.BIN`: the firmware to flash
+- `out/card/FILMFX.CFG`: the slot settings
+- `out/plugin/FILMFX.BIN`: the plugin alone. Copied to the card root as `FILMDEV.BIN`, it replaces the
+  flashed plugin, for development.
+
+Then it prints each result's sha256 and says whether it is identical to the last camera-tested
+build. `uv run olyfw check out/card/DCOLYMP/E0709999.BIN --stock <stock>` walks the built menu
+tables and lists every changed byte range.
+
+Toolchain lookup: `$EP2_TOOLCHAIN` (the install prefix, holding `bin/mn10300-elf-gcc`), then `PATH`,
+then `/opt/mn10300-elf`. On Windows without a native toolchain, the plugin is built inside WSL:
+the default distro, or `$EP2_WSL_DISTRO`. That distro needs `python3` 3.11 or newer and the toolchain.
+The image step always runs on the host.
+
+## Looks
+
+Each look is one JSON file in `looks/`: the values the camera gets (colour matrix, picture mode
+fields, Highlight and Shadow, toning) and the ones only stored for later (white balance shift, grain,
+halation and so on). `looks/index.json` gives their order, which is their number in the camera. `looklab/looks.py`
+describes the fields. After changing a look, write the plugin's table from the files:
+
+```
+uv run looklab header
+```
+
+The plugin uses the matrix, the label, the menu name, the warmth, Highlight and Shadow, the toning and the picture
+fields but the noise filter.
+A change to `looks/` needs a rebuild, a flash and a camera test. The card file below does not.
+
+## Your own looks from the card
+
+```
+uv run looklab card Gold200=out/fits/MyFilm.json [REPLACE=LOOKFILE ...]
+```
+
+writes `out/FILMFX.LKS`; copy it to the card root. Each entry replaces one flashed look (not OFF) with the
+look file named, whose file name is the new look's id (at most 14 letters, digits and `_`, and not the id
+of another look). The new look takes the old one's place in every menu slot that held it. A FILMFX.CFG line
+may name the new id; one naming the replaced id is no longer known, and its slot takes its default.
+
+- The label (14) and menu name (7) may use A-Z, 0-9, space and `- . < > % /`.
+- After the picture fields come three optional fields, each there only when a later one is: warmth
+  (`|38,40`), Highlight and Shadow in tenths of a step (`|-35,5`, -40..40) and toning, shadow then highlight R, G, B
+  per mille (`|-10,0,20,30,-5,0`, -100..100). A look without them writes the lines it wrote before. The plugin of camera test 64 (passed Dec 20) reads Highlight, Shadow and toning from the card. The
+  plugin of test 63 and before refuses a line of 8 or more fields, and drops that look.
+- A matrix that reaches further than the flashed looks' is refused, and so is one the camera composes to the same
+  matrix as another look's: photos could not be told apart.
+- The camera reads the file at power-on, so switch off and on after a change. Delete it to get the
+  flashed looks back.
+- A wrong entry is dropped without a word: the menu still shows the old name.
+- To compare photos taken with card looks: `looklab check PHOTOS --stock ... --card out/FILMFX.LKS`.
+
+This needs the plugin of camera test 39 or later.
+
+## Camera model
+
+`looklab/camera.py` predicts, from a stock JPEG, the JPEG the camera gives with a look on: the
+gamma curve, the look's toning, the contrast curve on brightness, the
+look's Highlight and Shadow, the composed colour matrix
+and the Cb / Cr gains, with saturation +1 as a further gain (other saturation steps are not measured).
+The curves are read from the stock image. It is the base for `.cube` export and fitting. To check
+it, shoot RAW+JPEG with FILM LOOK OFF, develop each RAW again in RAW Data Edit with looks on, copy
+the JPEGs into one folder and run:
+
+```
+uv run looklab check path/to/photos --stock path/to/OLY_E_070_1302_0000_0000.BIN
+```
+
+## .cube files
+
+```
+uv run looklab cube --stock path/to/OLY_E_070_1302_0000_0000.BIN [--size 33] [LOOK ...]
+```
+
+writes `out/cubes/<look>.cube`, for all 25 looks unless some are named. A cube goes from the
+camera's stock JPEG (P / Natural, sRGB) to the JPEG with the look at FILM STRENGTH 100%. It is
+what the camera does with the look, by the camera model, not the recipe the look came from:
+Color Chrome, white balance shift and fitted maps are not applied by the
+plugin, so they are not in the cube. Comment lines in each file say what that look leaves out.
+Do not commit cubes: they are computed from the firmware's tone curves.
+
+## Lightroom profiles
+
+```
+uv run looklab xmp --stock path/to/OLY_E_070_1302_0000_0000.BIN [LOOK | FILE.json ...]
+```
+
+writes `out/xmp/E-P2 <look>.xmp`, for all 25 looks unless some are named; a look file (from `fit`, or your
+own) works too. Each is a profile holding the same table as the cube, at 32 points a side. In Lightroom
+Classic: File > Import Develop Profiles and Presets, then Profile (the Browse grid) > group "E-P2 film".
+The Amount slider fades it, and every other slider still works on top.
+
+- On the camera's own stock JPEGs it shows the look as the camera applies it: Kodak Gold matched the camera's own Gold JPEG with error 0.18 (Oklab x100, block means), against 1.3 or more for the other looks.
+- On RAW files it is an approximation: the table expects the E-P2's JPEG, and gets Lightroom's rendering.
+  `--base "Camera Natural"` names Lightroom's copy of the camera's own picture mode as the profile to develop
+  with first. Measured on one shot, it is no nearer than Lightroom's own pick (error 1.5 against 1.3), so it is off by default.
+- The table itself cannot be edited in Lightroom. Bringing edits back to the camera is not built.
+- Do not commit profiles: they are computed from the firmware's tone curves.
+
+## The look editor
+
+```
+uv run looklab edit path/to/PHOTO.JPG --stock path/to/OLY_E_070_1302_0000_0000.BIN [--target FILE]
+```
+
+then open the address it prints (this computer only). Sliders for the colour matrix, contrast and saturation,
+shown on camera JPEGs as the camera would make them: the same model as `check`, which is what the picture is
+worth. With Kodak Gold on one stock shot it came within 0.18 (Oklab x100, block means, p90 0.32) of the camera's
+own Gold JPEG. Start from any flashed look or one in `out/fits/`; "Save look" writes `out/edits/<id>.json` and
+shows the `card` command that puts it on the camera.
+
+![The look editor: the camera's stock JPEG, the same photo with Kodak Gold as the camera would make it, and the sliders](docs/images/editor-look.jpg)
+
+*The editor with Kodak Gold loaded: the camera's stock JPEG on the left, the look as the camera would make it on the right.*
+
+![The editor's lower sidebar: Save for the camera, Lightroom export and the eight slots](docs/images/editor-save-and-slots.jpg)
+
+*Further down the sidebar: saving a look for the camera, `.cube` and Lightroom exports, and the eight slots that "Write FILMFX.CFG" puts on the card.*
+
+Two sliders (red and blue gain, per mille) are the look's warmth. "Download .cube" and "Download Lightroom profile (.xmp)"
+(sidebar) give the look as on the page, from the stock JPEG at strength 100%, warmth included, with no card limits: the same
+files as `looklab cube` and `looklab xmp`.
+
+`--target` adds a third picture, from a `.cube`, profile `.xmp` or exported chart, with its difference from the
+look, to steer towards.
+
+- Photos must be E-P2 JPEGs as the camera wrote them, taken with FILM LOOK off; the preview is at strength 100%.
+- Sharpness, the noise filter, grain and saturation steps other than 0 and +1 are not shown.
+
+**The eight slots.** The bottom of the sidebar has a picker for the eight FILM LOOK slots: each takes a flashed look
+or one of your look files (`out/edits`, `out/fits`). "Write FILMFX.CFG" writes `out/slots/FILMFX.CFG` (the options of
+`card/FILMFX.CFG` stay) and, if a slot holds your own look, `out/slots/FILMFX.LKS`, in which each of your looks takes over
+a flashed look that no slot uses. Copy both to the card root. A look can sit in one slot only; a file the card
+refuses (see "Your own looks from the card") is reported on the page. Not tried on the camera yet.
+
+## Editing a look in Lightroom
+
+```
+uv run looklab chart
+uv run looklab fit "path/to/exported chart.jpg" --stock path/to/OLY_E_070_1302_0000_0000.BIN --id MyLook --label "My Look" --tag MINE --menu MINE
+```
+
+1. Import `out/chart/E-P2 chart.jpg` into Lightroom. Press Reset, with no import preset and no Auto.
+2. Apply a profile to start from (such as "E-P2 Kodak Gold") if wanted, then edit.
+3. Export: full size, sRGB, JPEG quality 100, output sharpening off, no watermark.
+4. `fit` the export. Then `card` puts the look on the camera (see "Your own looks from the card").
+
+Check the path once: exporting the unedited chart should fit to about no change.
+
+A look is one colour change for every pixel. Tone Curve, Color Mixer, Color Grading, Calibration,
+Exposure, Contrast, White Balance, Vibrance and Saturation are that kind. Vignette, masks, grain,
+Dehaze, Clarity, Texture, Highlights, Shadows, Whites and Blacks depend on the place or the picture;
+the chart holds repeated colours and is refused when they come out differently.
+
+The camera has only a matrix, contrast and saturation, so much of an edit can be lost. In `fit`'s
+output, compare "mean" (what is left over) with "untouched" (the size of your whole edit).
+
+## Fitting a look to a .cube or profile
+
+```
+uv run looklab fit film.cube|film.xmp --stock path/to/OLY_E_070_1302_0000_0000.BIN [--id ID] [--label L --tag T --menu M]
+```
+
+finds the colour matrix, contrast and saturation whose look comes nearest to the cube, and writes
+`out/fits/<id>.json` and, beside it, the cube of that look, to compare with the one you gave. The
+cube must take the camera's stock JPEG (sRGB, 0 to 1) to the wanted one; cubes made for log or
+video footage do not fit. It reports the Oklab error, and that of the grey axis on its own: a matrix
+leaves greys alone, so warm or cool greys, lifted blacks and toning stay as error. The look is not
+added to `looks/`: that changes the plugin and needs a flash and a camera test.
+
+A `.xmp` is read only if it holds a table (`crs:RGBTable`), as profiles do; its colour space is converted.
+Slider presets have none and are refused, and sliders beside a table are not read (the command names them).
+Adobe's own profiles expect a RAW on their base profile, so fitting one to the camera's JPEG is approximate.
+
+## Test
+
+```
+uv run pytest -rs
+```
+
+The simulator tests need the toolchain with its GDB simulator (`mn10300-elf-run`) natively, so on
+Windows they skip. To run everything there, use WSL, with its own virtual environment so that the
+Windows `.venv` stays usable (from the repository, needs uv in the distro):
+
+```
+wsl -- bash -lc 'UV_PROJECT_ENVIRONMENT=$HOME/.cache/oly-film-venv uv run pytest -rs'
+```
+
+The tests on the stock image skip without it: `$EP2_STOCK`, or `OLY_E_070_1302_0000_0000.BIN` in `../firmware/ep2-1.3/`, beside
+the repository.
+
+| Path in `tests/` | What it covers |
+|---|---|
+| `test_ep2_sim.py`, `sim/runtime/` | The runtime (file layer, USB gate, log and cfg basics) and the film-look plugin's hooks, menu row and Fn button, in the simulator |
+| `test_flashboot.py`, `sim/loader/` | The FLASH loader: pinned bytes and boot scenarios |
+| `test_fwapi.py`, `test_container.py`, `test_payload.py` | Firmware API generator, `.BIN` container, FILMFX.BIN packing |
+| `test_plugin_build.py`, `test_image.py` | The plugin builds; the image built from stock passes `olyfw check` |
+| `test_camera.py` | The camera model: the composed matrices match the camera's, photo grouping, and the error on real photos (skips without the photos: `$EP2_PHOTOS` or `flashtest/ep2/cameramodel`, and `flashtest/ep2/cameramodel2`) |
+| `test_cube.py` | `.cube` read, write and apply, the export, and exported cubes against the real photos (skips like `test_camera.py`) |
+| `test_fit.py` | Fitting: every look comes back from its exported cube; synthetic cubes; the command |
+| `test_lookfile.py` | The card file: what `looklab card` writes, the plugin's parser reads; wrong entries leave the flashed look (needs a host gcc) |
+| `test_editor.py` | the look editor: sliders and looks, the preview against the model, saving, the server |
+| `test_chart.py` | the colour chart: written, edited in simulation, read back, refused when edits are local |
+| `test_xmp.py` | Lightroom profiles: the encoding, reading back, other colour spaces, export then fit |
+| `test_looks.py` | The look files: `film_looks.h` is what they generate, their order, bad files are refused |
+
+## Flash
+
+Use a full battery and take the lens off.
+
+1. Copy `out/card/DCOLYMP/` to a FAT32 card. No other `?070????.BIN` file may be on the card.
+2. Hold **OK** and switch on. The LED lights; release OK and leave the camera alone.
+3. When the LED blinks rapidly, the update is done. Switch off and on.
+4. Delete `DCOLYMP` from the card, then copy `out/card/FILMFX.CFG` to the card root.
+
+Keep a labelled recovery card (the stock 1.3 image as `DCOLYMP/E0709999.BIN`). Delete the update file from shooting cards after flashing. Never run a USB or PC update with `FILMFX.BIN` or `FILMDEV.BIN` on the card. A spare body is the safer place to try a new patch site.
+
+Recovery: flash the stock 1.3 image the same way (as `DCOLYMP/E0709999.BIN`). The card updater runs
+before any of this repository's code or menu data.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `olyfw/` | Builder: container (un)packing, image steps, plugin build, menu check |
+| `looks/` | The looks, one JSON file each, and their order (see Looks) |
+| `looklab/` | Writes the plugin's look table from `looks/` and the card file of looks; the camera model; `.cube` and Lightroom profile export, fitting |
+| `plugin/filmlook/` | The plugin and its look table (`film_looks.h`, generated) |
+| `plugin/grain/` | Diagnostic: film grain on the raw image of stills, timed (camera test 32: 6 to 10 s an image). Not in the image; `uv run olyfw plugin --name grain`, then copy `out/grain/FILMFX.BIN` to the card as `FILMDEV.BIN` |
+| `plugin/nrskip/` | Diagnostic: stills developed without the noise filter stage, as Grainy Film does (camera test 33: grainier at ISO 1600 and up; black and white clean, colour JPEGs blocky). `nrskip.cycle=on` weakens parts of the filter instead, a variant per shot: weakening only brightness gives colour grain without colour noise (camera test 34). Not in the image; `uv run olyfw plugin --name nrskip` |
+| `plugin/screenprobe/` | Diagnostic: on each Fn release, saves the screen layers to the card (camera test 44, for the look tag). Not in the image; `uv run olyfw plugin --name screenprobe`, then copy `out/screenprobe/FILMFX.BIN` to the card as `FILMDEV.BIN` |
+| `plugin/toneprobe/` | Diagnostic for split toning: reads the three channel curve tables back on every pass; Fn writes the gamma curve with red lowered (camera test 57: the tint shows in P mode). Not in the image; `uv run olyfw plugin --name toneprobe`, then copy `out/toneprobe/FILMFX.BIN` to the card as `FILMDEV.BIN` |
+| `plugin/rawprobe/` | Diagnostic: logs presses with what the RAW Data Edit dialog test says, still builds and EXIF writer calls; Fn saves the screen (camera test 48: its dialog test also matches the erase confirm). Not in the image; `uv run olyfw plugin --name rawprobe`, then copy `out/rawprobe/FILMFX.BIN` to the card as `FILMDEV.BIN` |
+| `plugin/keyprobe/` | Diagnostic: logs what the buttons post. Not in the image; `uv run olyfw plugin --name keyprobe`, then copy `out/keyprobe/FILMFX.BIN` to the card as `FILMDEV.BIN` |
+| `sdk/` | The runtime the plugin links with: E-P2 arch files, `firmware.toml` (firmware functions and hooks), log/cfg libraries |
+| `loader/` | FLASH loader source (`loader.S`) and its pinned bytes (`flash.toml`) |
+| `card/` | FILMFX.CFG: the default slots, and `everyday/` (another slot order) |
+| `docs/` | E-P2 port notes (addresses and evidence), menu row map |
+| `tests/` | pytest suite (see Test) |
+
+## Credits
+
+Built on [fovea](https://github.com/leanderkuehnel0/fovea) (MIT, Josef Gajdusek): its SDK, firmware API
+generator, container format and loader are the base of `sdk/`, `olyfw/` and `loader/`. The menu row
+follows [pen-ep-mods](https://github.com/Ilia/pen-ep-mods)' E-P1 PEAKING row. See NOTICE.md.

@@ -1,0 +1,294 @@
+"""gf1fw: patch bytes in the Panasonic Lumix GF1 1.22 update file. Nothing it makes has run on a camera.
+
+    uv run gf1fw patch --stock GF1__122.bin --edit 0x7FA00E=1234 [--edit OFFSET=@file] [--build 0x31] [--out FILE]
+    uv run gf1fw patch --stock GF1__122.bin --bw-tint sepia|monochrome|RED,BLUE [--out FILE]
+    uv run gf1fw tables
+    uv run gf1fw check FILE [--camera STOCK_OR_PATCHED_FILE]
+    uv run gf1fw deframe FILE OUT
+
+`patch` changes the film mode tables and the black and white tint, and nothing else. Offsets are in the deframed image (as in docs/notes/gf1 and
+Ghidra: file 0 runs at 0x40000000). The format is unrelated to the Olympus one, so this shares nothing with the
+rest of olyfw.
+
+The file is 34-byte frames: 32 data bytes and a big-endian u16 that brings the frame's word sum to zero.
+The last frame's data brings each of the 16 word columns of the whole image to zero, as in Panasonic's file
+(the camera only sums 8 columns, words k and k + 8 together, so this is the stricter rule). Before either check
+the camera compares the header at 0x6A0 with its own (`gate`). Evidence: docs/notes/gf1/README.md.
+"""
+
+import argparse
+import hashlib
+import struct
+import sys
+from array import array
+from pathlib import Path
+
+STOCK_SHA256 = "c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3"
+DATA, FRAME = 32, 34
+BODY = 0x800000  # then the 32-byte trailer
+
+HEADER = 0x6A0
+VERSION, BUILD, MODEL, WORD_AC, FLOOR = 0x6A0, 0x6A2, 0x6AA, 0x6AC, 0x6B2
+STOCK_BUILD = 0x30
+# Build word of a patched image: above the stock camera's floor (0x30). Its own floor goes below the stock
+# build, or the patched camera would refuse the stock file and there would be no way back.
+PATCHED_BUILD, PATCHED_FLOOR = 0x31, 0x2F
+
+
+# The tint of the three black and white film modes: two 16-bit words that FUN_7bc78bc3 copies to the colour hardware,
+# stock (0, 0). Beside it are the pairs of the My Color settings Sepia and Monochrome. Each is read as a signed byte,
+# red then blue, because Sepia's words are 0x13 and 0xF0. The size of a step, and values past the stock ones, are untested.
+BW_TINT = 0x7F94AC
+TINT_MAX = 32
+TINTS = {"sepia": (19, -16), "monochrome": (6, -16)}
+
+
+def _film_tables() -> list[tuple[int, int, str]]:
+    """The tables the film mode code points at (FUN_7bc86360, FUN_7bc871d6): (start, end, what), end not included."""
+    out = []
+
+    def run(at: int, count: int, size: int, step: int, what: str) -> int:
+        out.extend((at + i * step, at + i * step + size, what) for i in range(count))
+        return at + count * step
+    # Read straight from flash, back to back: curves of mode 1, then both kinds of colour table of modes 1, 5 and 4.
+    at = run(0x4A3640, 5, 70, 70, "tone curve")
+    for _ in range(3):
+        at = run(run(at, 10, 16, 16, "colour"), 10, 24, 24, "colour")
+    # Copied to RAM at boot (FUN_400c6f5c), with unused bytes between some of them.
+    for at in 0x7F9C00, 0x7F9E00, 0x7FA000, 0x7FA400, 0x7FA800:
+        run(at, 7, 70, 70, "tone curve")
+    for at in 0x7FA200, 0x7FA600, 0x7FAA00:
+        run(at, 10, 16, 16, "colour")
+        run(at + 0xC0, 10, 24, 32, "colour")
+    out.append((BW_TINT, BW_TINT + 4, "black and white tint"))
+    return sorted(out)
+
+
+# The only places `patch` may change besides the header. Near them are values the camera needs to start, and the key
+# thresholds the recovery keys depend on (0x7FB5CE); elsewhere are code, settings and what the updater keeps or skips.
+FILM_TABLES = _film_tables()
+
+
+class Gf1Error(Exception):
+    pass
+
+
+def _words(data: bytes) -> array:
+    w = array("H", data)
+    if sys.byteorder == "little":
+        w.byteswap()
+    return w
+
+
+def deframe(raw: bytes) -> bytes:
+    """The data of every frame, trailer included; raises if a check fails."""
+    if problems := verify(raw):
+        raise Gf1Error("; ".join(problems))
+    return b"".join(raw[i:i + DATA] for i in range(0, len(raw), FRAME))
+
+
+def trailer(body: bytes) -> bytes:
+    w = _words(body)
+    return struct.pack(">16H", *(-sum(w[c::16]) & 0xFFFF for c in range(16)))
+
+
+def frame(body: bytes) -> bytes:
+    """The update file for an image body (without trailer)."""
+    if len(body) % DATA:
+        raise Gf1Error(f"{len(body):#x} bytes is not a whole number of frames")
+    data = body + trailer(body)
+    w = _words(data)
+    out = bytearray()
+    for i in range(0, len(data), DATA):
+        out += data[i:i + DATA]
+        out += struct.pack(">H", -sum(w[i // 2:i // 2 + 16]) & 0xFFFF)
+    return bytes(out)
+
+
+def verify(raw: bytes) -> list[str]:
+    """Faults in the frame checks and the 16 column sums; empty if none. Whatever passes here passes the
+    camera's own checks (FUN_400c82c8, FUN_400c8695, FUN_400c86be), which sum 8 columns."""
+    if not raw or len(raw) % FRAME:
+        return [f"{len(raw)} bytes is not a whole number of {FRAME}-byte frames"]
+    w = _words(raw)
+    problems = []
+    bad = [i // 17 for i in range(0, len(w), 17) if sum(w[i:i + 17]) & 0xFFFF]
+    if bad:
+        problems.append(f"{len(bad)} bad frame check(s), first in frame {bad[0]}")
+    cols = [c for c in range(16) if sum(w[c::17]) & 0xFFFF]
+    if cols:
+        problems.append(f"the column sums are not zero (columns {cols})")
+    return problems
+
+
+def header(data: bytes) -> dict[str, int]:
+    def u16(at: int) -> int:
+        return struct.unpack_from("<H", data, at)[0]
+    return {"version": u16(VERSION), "build": u16(BUILD), "model": u16(MODEL),
+            "word_ac": struct.unpack_from("<I", data, WORD_AC)[0], "floor": u16(FLOOR)}
+
+
+def gate(card: bytes, camera: bytes) -> int:
+    """The result code of the camera's header check (FUN_400bbd2b) for a card image, both deframed."""
+    new, own = header(card), header(camera)
+    if new["build"] <= own["floor"]:
+        return 0xE0
+    if new["model"] != own["model"]:
+        return 0xD0
+    if new["build"] != own["build"]:
+        return 0x31  # 0x11 | 0x20
+    return 0x33 if new["word_ac"] != own["word_ac"] else 0x10
+
+
+def accepts(code: int) -> bool:
+    """Whether the update screen goes on to offer the file (0x4004AA92)."""
+    return code & 0x30 == 0x30 and code & 3 != 0
+
+
+def _outside_tables(at: int, end: int) -> int | None:
+    """The first byte from `at` to `end` that no film table holds. An edit may cover tables that touch."""
+    for s, e, _ in FILM_TABLES:
+        if s <= at < e:
+            at = e
+        if at >= end:
+            return None
+    return at
+
+
+def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATCHED_BUILD) -> bytes:
+    """The stock update file with `edits` (offset, bytes) made. build=None leaves the header stock: a 1.22
+    camera is then expected to refuse the file."""
+    if hashlib.sha256(stock).hexdigest() != STOCK_SHA256:
+        raise Gf1Error("not the stock GF1 1.22 update file")
+    original = deframe(stock)[:BODY]
+    body = bytearray(original)
+    done: list[tuple[int, int]] = []
+    for at, new in edits:
+        end = at + len(new)
+        if not new or at < 0 or end > BODY:
+            raise Gf1Error(f"edit at {at:#x}, {len(new)} bytes: empty or outside the image (0 to {BODY:#x})")
+        if at < HEADER + DATA and end > HEADER:
+            raise Gf1Error(f"edit at {at:#x} touches the update header; use the build option")
+        if (stray := _outside_tables(at, end)) is not None:
+            raise Gf1Error(f"edit at {at:#x}, {len(new)} bytes: {stray:#x} is not in a film mode table "
+                           "('gf1fw tables' lists them)")
+        if any(at < e and end > s for s, e in done):
+            raise Gf1Error(f"edit at {at:#x} overlaps another edit")
+        done.append((at, end))
+        body[at:end] = new
+    if build is not None:
+        if not STOCK_BUILD < build <= 0xFFFF:
+            raise Gf1Error(f"build {build:#x}: must be above the stock build {STOCK_BUILD:#x}")
+        struct.pack_into("<H", body, BUILD, build)
+        struct.pack_into("<H", body, FLOOR, PATCHED_FLOOR)
+        if not accepts(gate(body, original)) or not accepts(gate(original, body)):
+            raise Gf1Error("the header check would refuse this image, or the way back to stock")
+    out = frame(bytes(body))
+    if problems := verify(out):
+        raise Gf1Error("; ".join(problems))
+    return out
+
+
+def _edit(text: str) -> tuple[int, bytes]:
+    at, sep, value = text.partition("=")
+    try:
+        if not sep:
+            raise ValueError("no '='")
+        return int(at, 0), Path(value[1:]).read_bytes() if value.startswith("@") else bytes.fromhex(value)
+    except (ValueError, OSError) as e:
+        raise argparse.ArgumentTypeError(f"{text!r}: want OFFSET=HEX or OFFSET=@FILE ({e})")
+
+
+def tint(text: str) -> tuple[int, bytes]:
+    """The edit for a black and white tint: a name in TINTS, or RED,BLUE."""
+    try:
+        red, blue = TINTS.get(text.lower()) or (int(v) for v in text.split(","))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r}: want {', '.join(TINTS)} or RED,BLUE such as 8,-6") from None
+    if max(abs(red), abs(blue)) > TINT_MAX:
+        raise argparse.ArgumentTypeError(f"{text!r}: each must be -{TINT_MAX} to {TINT_MAX}")
+    return BW_TINT, struct.pack("<2H", red & 0xFF, blue & 0xFF)
+
+
+def read_edits(path: Path) -> list[tuple[int, bytes]]:
+    """OFFSET=HEX a line; '#' starts a comment. `looklab gf1` writes these."""
+    try:
+        lines = [line.split("#")[0].strip() for line in path.read_text(encoding="utf-8").splitlines()]
+        return [_edit(line) for line in lines if line]
+    except (ValueError, argparse.ArgumentTypeError) as e:
+        raise Gf1Error(f"{path.name}: {e}") from e
+
+
+def _report(name: str, card: bytes, camera: bytes) -> str:
+    code = gate(card, camera)
+    return f"header check, {name}: {code:#04x}, " + ("accepted" if accepts(code) else "refused")
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(prog="gf1fw", description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("patch", help="make edits in the stock update file")
+    p.add_argument("--stock", type=Path, required=True, help="GF1__122.bin")
+    p.add_argument("--edit", type=_edit, action="append", default=[], metavar="OFFSET=HEX|@FILE",
+                   help="bytes to write in a film mode table, at an offset of the deframed image; repeatable")
+    p.add_argument("--edits", type=Path, metavar="FILE", help="a text file of OFFSET=HEX lines, such as `looklab gf1` writes")
+    p.add_argument("--bw-tint", type=tint, metavar="TINT", help="tint of the black and white film modes: sepia, monochrome "
+                   "(the My Color settings' own), or RED,BLUE; write a negative first number as --bw-tint=-4,6")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--build", type=lambda s: int(s, 0), default=PATCHED_BUILD,
+                   help=f"build word (default {PATCHED_BUILD:#x}); must differ from the image already on the camera")
+    g.add_argument("--stock-header", action="store_true",
+                   help="leave the header alone (a 1.22 camera should refuse the file)")
+    p.add_argument("--out", type=Path, default=Path("out/gf1/GF1__122.bin"))
+    sub.add_parser("tables", help="list the film mode tables that can be edited")
+    c = sub.add_parser("check", help="run the camera's checks on an update file")
+    c.add_argument("image", type=Path)
+    c.add_argument("--camera", type=Path, help="update file of the firmware on the camera, for the header check")
+    d = sub.add_parser("deframe", help="strip the framing")
+    d.add_argument("image", type=Path)
+    d.add_argument("out", type=Path)
+    a = ap.parse_args(argv)
+    if a.cmd == "tables":
+        for start, end, what in FILM_TABLES:
+            print(f"{start:#08x} {end - start:3d} bytes  {what}")
+        return
+    try:
+        source = a.stock if a.cmd == "patch" else a.image
+        if a.cmd != "check" and a.out.exists() and a.out.samefile(source):
+            raise Gf1Error(f"{a.out} is the input file, not overwritten")
+        raw = source.read_bytes()
+        if a.cmd == "deframe":
+            a.out.write_bytes(deframe(raw))
+            return
+        if a.cmd == "check":
+            data = deframe(raw)
+            print(f"checksums ok, {len(data) // DATA} frames")
+            print("header " + ", ".join(f"{k} {v:#x}" for k, v in header(data).items()))
+            if a.camera:
+                print(_report(f"on a camera with {a.camera.name}", data, deframe(a.camera.read_bytes())))
+            return
+        if a.edits:
+            a.edit += read_edits(a.edits)
+        if a.bw_tint:
+            a.edit.append(a.bw_tint)
+        out = patch(raw, a.edit, None if a.stock_header else a.build)
+        old, new = deframe(raw), deframe(out)
+        for at, b in sorted(a.edit):
+            print(f"{at:#08x} {len(b)} bytes: {old[at:at + len(b)][:16].hex()} -> {b[:16].hex()}"
+                  + (" ..." if len(b) > 16 else ""))
+        before, after = header(old), header(new)
+        print("header: " + (", ".join(f"{k} {before[k]:#x} -> {after[k]:#x}" for k in before if before[k] != after[k])
+                            or "stock"))
+        print(_report("stock camera, this file", new, old))
+        print(_report("camera with this file, stock file", old, new))
+        a.out.parent.mkdir(parents=True, exist_ok=True)
+        a.out.write_bytes(out)
+        print(f"{a.out}  sha256 {hashlib.sha256(out).hexdigest()}")
+        print("NOT TESTED ON ANY CAMERA. Before flashing, save the camera's flash (gf1usb) and put a checked GF1.AHX on a "
+              "second card (gf1ahx). That helps only while the camera still starts, not after a flash that stopped halfway.")
+    except (Gf1Error, OSError) as e:
+        raise SystemExit(str(e))
+
+
+if __name__ == "__main__":
+    main()

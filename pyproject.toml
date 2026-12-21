@@ -1,0 +1,36 @@
+[project]
+name = "oly-film"
+version = "0.1.0"
+description = "Film looks for Olympus PEN-series cameras (E-P2 first): plugin and firmware image builder"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+# the camera model (looklab check); the image builder and looklab header need neither
+model = ["numpy>=2", "pillow>=11", "scipy>=1.14"]
+# gf1usb on a real camera; libusb-package brings the libusb library
+usb = ["pyusb>=1.3", "libusb-package>=1.0.26"]
+dev = ["pytest>=8", { include-group = "model" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[project.scripts]
+olyfw = "olyfw.__main__:main"
+looklab = "looklab.__main__:main"
+# the Panasonic GF1 update file patcher
+gf1fw = "lumixfw.patch:main"
+# read-only GF1 flash backup over USB
+gf1usb = "lumixfw.usbread:main"
+# GF1 recovery file (GF1.AHX) from the stock file or a backup
+gf1ahx = "lumixfw.ahx:main"
+# the names before the rename
+ep2fw = "olyfw.__main__:main"
+ep2look = "looklab.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["olyfw", "looklab", "lumixfw"]

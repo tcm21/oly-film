@@ -1,0 +1,107 @@
+# GF1 next steps (handoff)
+
+Status and the full first look: [README.md](README.md). This file is the handoff — open work plus the
+addresses, tools and verified facts a fresh session needs to resume without re-deriving them.
+
+**Scope and limits.** Static only. There is no GF1 here; nothing has been flashed, and no patched image is kept.
+The author asked for the image patcher on Dec 19; it exists and is tested in software. Building an image meant for a
+camera, and flashing, still wait for the author's explicit go-ahead.
+Never commit the Olympus/Panasonic images or any built `.BIN`.
+
+## What is settled (do not redo)
+
+- **Container.** 34-byte frames: 32 data bytes + a big-endian u16 = `(-sum of the 16 BE data words) & 0xFFFF`.
+  `tools/gf1/gf1_deframe.py` strips the raw file to `research/gf1/unpacked/gf1.bin` (8 MB body + a 32-byte trailer).
+  Always deframe before analysis; the raw file looks corrupt.
+- **Updater checksums.** Card image read/verified by `FUN_400c8583`
+  (via `FUN_400bbcac` → `FUN_400bbe4a`). Two plain checksums, no crypto:
+  - per-frame `(-BE-word-sum)` (the framing itself), checked by `FUN_400c82c8`;
+  - a global big-endian column sum over every payload (8 columns; the file and `gf1fw` keep 16 at zero), forced to zero by the last 32 bytes,
+    accumulated by `FUN_400c8695` and required zero by `FUN_400c86be`.
+  Accepted payload is copied to the flash windows `0xB4A00000` / `0xB51Fxxxx` and written by NOR unlock
+  sequences (`FUN_400c7e80`, `AA`/`55` to `0x...AAA`/`0x...554`). MD5 (`FUN_40003504`) is gated behind the
+  coprocessor magic `0x12345678` at `0x985ca6d4` and an `A:\md5.bin` string — off the card path.
+- **Header check (corrected Dec 19: it does apply to the framed image).** `FUN_400bbd2b` → `FUN_400c834c` →
+  `FUN_400c8411` / `FUN_400c8402`, on image offset 0x6A0. The screen accepts 0x31 and 0x33 (test at
+  0x4004AA92). A 1.22 camera refuses a file whose build word (0x6A2) is
+  still 0x30. A patched image needs build > 0x30 and its own floor (0x6B2) < 0x30, or the stock file could not go back on.
+  Table and codes: README, updater section.
+- **Menu to flash: traced (Dec 19).** `GF1__122.bin` is type 0x20000, the screen offers only mode 0 or cancel, and mode 0
+  writes 0 to 0x7FC000. Film table edits reach the flash and are loaded at boot. Steps: README, "From the menu to the flash".
+- **Recovery: traced (Dec 19).** DISPLAY + AF/AE LOCK at power-on, with the drive lever on
+  SELF-TIMER, makes the stock firmware program `A:\GF1.AHX` (`FUN_40001af7` →
+  `FUN_400c89f0`). Covers a bad film table, not a cut-off flash or damaged startup code. Details: [10-recovery.md](10-recovery.md).
+- **Backup over USB: traced (Dec 19).** In service mode the camera is 04DA:2370 and command 0x5C reads any address, 1 KB at a time, so the
+  whole flash. Protocol and cautions: [10-recovery.md](10-recovery.md), "Backup over USB".
+  Reader: `uv run --group usb gf1usb info|read|compare` in `` (`lumixfw/usbread.py`, `tests/gf1/test_gf1usb.py`).
+- **Image patcher: done.** `uv run gf1fw patch|check|deframe` in `` (`lumixfw/patch.py`, `tests/gf1/test_gf1.py`). Sets
+  the header, frame checks and trailer. Usage: README, Patcher section.
+- **Film mode → tables.** `FUN_7bc86360` reads mode (settings +0x1E, 0..8) and a level (0..4, contrast -2..+2)
+  and stores table pointers in a settings block: +0x08 tone curve (70 bytes, 28 segments of 4-bit shift +
+  16-bit slope) → `FUN_7bc98a46` → `FUN_7bcbaac2` → registers `0x9C002C10` (live view) / `0x9C002D10` (stills);
+  +0x14/+0x18 four cross terms + four gains, +0x24/+0x28 12+12 signed bytes, each as a tungsten/daylight pair;
+  +0x34 saturation setting; +0x07 fixed colour for black and white. Registers and meaning: README, "What the
+  colour tables do". One curve per mode, not per channel; no 3×3 matrix for a film mode. Curves for modes 0..5
+  in `0x7F9C00`–`0x7FA9E9`, mode 1 at `0x4A3640`. Colour tables fill the rest, up to `0x7FABF7` and `0x4A3C4D`. `python tools/gf1/gf1_film.py` prints the curves and colour
+  tables. File↔RAM for the curve area: `file = RAM - 0x74009CB4 + 0x7FA000`, the boot copy in `FUN_400c6f5c`
+  (confirmed Dec 19). Initialised data: file `0x4D1D90..0x4DE014` to RAM `0x741210F0` (`FUN_40001000`).
+- **Memory map.** File `0..0x510000` runs at `0x40000000`. File `0x510000..0x6AB900` copied to `0x7BC00000`
+  by `FUN_400010e4`. CPU MN10300.
+
+## Tools
+
+- Ghidra project `gf1_v122`, imported at `0x40000000` with a RAM overlay. Run a script:
+  `sh tools/gf1/gf1_ghidra.sh run <Script>.java '<WIN-OUTFILE>' <args...>` (scripts: Decomp, DumpRange `<lo> <hi> <out>`,
+  GrepInsns, ListInsns, CallSites, Callers `<out> <depth> <addr...>`, Stats, DumpFuncs, AddRam, SeedFunctions,
+  NoReturnOff). Output paths must be Windows form, e.g. `'<project>\research\gf1\ghidra\out\x.txt'`.
+  A regex with `|` must be passed as `"@<WIN-PATH>"` with the regex written to that file first (cmd.exe eats a bare `|`).
+- Compact view of a dump: `python research/gf1/ghidra/show.py <FILE> [maxchars] [func-substr ...]`.
+- Raw little-endian pointer search: `python tools/gf1/gf1_xref.py LO_HEX [HI_HEX]`.
+- `tools/` scripts stay out of git (they live outside the repos).
+
+## Where it stands (handoff, Dec 19, 2026)
+
+- Done: container and checksums, header check, menu to flash, table loading at boot, image patcher, recovery trace,
+  USB backup trace, USB reader, recovery file writer.
+- Code: `oly-film` at `4851084` (`lumixfw/patch.py`, `usbread.py`, `ahx.py`, `looklab/gf1.py` and `tests/gf1/`). Full suite in WSL after the move: 452 passed, none skipped.
+- Not started: tasks 5 and 6 below.
+- The recovery file writer has run only against a model of the camera's reader; no recovery file is kept.
+- The USB reader has run only against a model of the camera.
+- No image meant for a camera exists. Nothing pushed.
+
+## Open work (most useful first)
+
+Tasks 5 and 6 need a camera.
+
+1. **Recovery file writer: done** (`gf1ahx make|check`; [10-recovery.md](10-recovery.md)).
+2. **Tighten the patcher: done.** `gf1fw patch` edits only the 160 film mode tables and the black and white tint (`gf1fw tables` lists them).
+3. **Colour tables to registers: done.** Traced to the registers (README). Still open: which pair or sector is which colour, and the
+   units. That needs test shots from a camera.
+   Black and white tint (file 0x7F94AC), also done: `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE`.
+4. **Mode numbers to names: done** (README, "Which number is which film mode"). 0 Standard, 1 Dynamic, 2 Nature, 3 Smooth, 4 Nostalgic,
+   5 Vibrant, 6 Standard B&W (same tables as 0), 7 Dynamic B&W, 8 Smooth B&W. Open: where My Film 1 and 2 (9, 10) become a real mode.
+   Then, also done: `looklab gf1` turns a look's tone into a film mode's curves (README, "A look's tone as a curve"). Colour has to wait for
+   test shots. Nothing needed for a first camera test is left to do without a camera. Open but not needed: how My Film 1 and 2 pick a mode.
+5. **Try the USB reader on a real GF1.** Needs a camera, but writes nothing. `gf1usb info` first, then `read --stock`. On 1.22 the
+   dump should match the stock file outside the camera's own areas. It confirms service mode, the handshake and the memory map.
+6. **Camera, last.** Only with the author's explicit go-ahead to build and flash (and against the licence note above), on a
+   spare body, full battery. Order: the recovery keys with a card that
+   has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER), a backup over USB, then a `GF1.AHX` of that unchanged backup, then a
+   patched image.
+
+## Not done / unknowns
+
+- Colour: which gain, cross term or sector is which colour, and the units, are unknown. Whether a mode swap alone gives a usable
+  look is unproven.
+- A changed build word (0x6A2) having no side effect is untested; five other functions copy it.
+- What a camera keeps at 0x760000 to 0x7DFFFF is unknown (start at `FUN_4018cd68` and `FUN_4018ce27`). The normal update
+  keeps it, `GF1.AHX` does not.
+- The USB backup is read from the code, not tried. Less sure than the rest: that state 1 is recording, and the exact timing of the handshake.
+- The recovery keys come from the service manual and the firmware, not from a camera. Whether the chip has its own boot ROM is unknown.
+- `FUN_4002fe47` is assumed to be the battery check. The main write also needs the flash type byte 0x7414CED5 to be 2,
+  not traced.
+- Not independently reviewed: the install/table trace, the recovery trace and the USB trace (the reviewer tool was not available or not
+  used). Re-read the key claims in the disassembly before anything is flashed.
+- Nothing has run on hardware.
+- Raw dumps: `research/gf1/ghidra/out/` (updater: `tbl`, `ih`, `ui3`, `ty2`, `cp`, `mn`, `di`; recovery: `ahxd`, `ahxk`,
+  `keys2`, `rec`; USB: `usb1` to `usb15`).

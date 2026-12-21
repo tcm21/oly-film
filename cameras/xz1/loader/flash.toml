@@ -1,0 +1,36 @@
+# The FLASH loader for the XZ-1 v1.5: loader.S assembled and linked with loader.ld (mn10300-elf binutils 2.47).
+# At boot it copies the plugin from the firmware image itself (block 0 run address 0x6F4C0000, file offset in
+# the block 0x83EBE0) to RAM and starts it; a FILMDEV.BIN on the card root is loaded instead, for development.
+# Pinned bytes, so flashing never depends on the local assembler. Derived from the E-P2's flash.toml
+# (fovea sdk/arch/ep2/loader/flash.toml, MIT, Josef Gajdusek; see NOTICE.md). NOT TRIED ON THE CAMERA.
+# Addresses are run addresses (block 0 loads at 0x6EC81420). original_sha256 is the sha256 of the
+# stock 1.5 bytes the replacement covers, checked before patching.
+
+[[edit]]
+block = "main-code-01"
+address = 0x6ED05C28
+original_sha256 = "85bc05a5478d6338667d1b8118c4c3c073fc93c7864aeb976131e95021354e6d"  # stock bytes under the 7-byte replacement
+replacement = "dd 95 fb 33 00 f0 20"
+
+[[edit]]
+block = "main-code-01"
+address = 0x6F0457BD
+original_sha256 = "329061a0c5fe970c4435d2ae666f633f1235921bb7cfb1f70f79514b9d835913"  # stock bytes under the 369-byte replacement
+replacement = """
+fc cc 00 e0 03 00 2d 03 01 fc dc 00 00 4c af fc dd 00 ec 89 80 dd 1a 7c
+c5 ff a0 4c 80 0b f8 93 04 2c 00 40 42 08 80 02 04 fc dc fd 57 04 6f fc
+dd 00 e0 4f 6f dd c4 ae c4 ff 00 1c 00 df f0 20 cf f0 f8 fe c0 fc dc 80
+b1 8a 60 f0 60 a0 00 c9 0d 80 64 dd 1c ad c4 ff 80 08 ca eb 2c f4 01 dd
+10 ad c4 ff 80 08 3e 22 10 98 00 85 0b 60 50 29 ff c9 fc fc cc 13 59 04
+6f f8 12 08 fc cc 00 00 4c af f8 12 0c fc cc 00 e0 03 00 f8 12 10 98 dd
+ac e8 ce ff b0 6c a0 00 c8 0a fc cf 00 e0 03 00 ca 05 f8 0e 20 80 01 dd
+9b b1 c4 ff 00 00 82 dd 79 d5 c5 ff 80 08 88 dd ac b1 c4 ff 00 00 fc dc
+00 00 4c 6f 70 fc c8 46 4e 4c 32 c9 69 f8 00 14 fc c8 58 5a 2d 31 c9 5e
+f8 00 18 a0 00 c9 57 f8 00 04 fc c8 00 00 4c 6f c9 4c f8 04 08 ad c5 46
+a5 1c c4 42 f8 ed 03 c9 3d f8 00 0c a4 c6 37 a0 1c c4 33 fc dd 1c 00 4c
+6f fc cc 00 00 4c 6f e4 f1 e3 00 bd c6 07 75 e4 51 ca fa f8 04 10 a4 c9
+15 f8 04 08 f8 00 0c f1 60 fc cc 00 00 4c 6f f0 f0 00 ca 04 80 02 fc dc
+1f 59 04 6f dd 47 0c cc ff a0 18 dd 48 ac c4 ff 00 08 2c e8 03 dd 22 ac
+c4 ff 80 08 ca f6 46 49 4c 4d 44 45 56 20 42 49 4e 00 5b 6f 6c 79 66 77
+5d 20 73 74 61 74 75 73 00
+"""

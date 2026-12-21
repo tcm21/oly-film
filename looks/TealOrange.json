@@ -1,0 +1,12 @@
+{
+  "label": "Teal Orange",
+  "tag": "TEAL",
+  "menu": "TEAL",
+  "matrix": [
+    [4805, 12, -721],
+    [-27, 3823, 300],
+    [-1823, 2669, 3250]
+  ],
+  "picture": {"contrast": 1},
+  "grain": {"level": 1}
+}

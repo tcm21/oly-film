@@ -1,0 +1,16 @@
+{
+  "label": "Vision3 250D",
+  "tag": "250D",
+  "menu": "V250D",
+  "matrix": [
+    [3650, 896, -450],
+    [192, 3742, 162],
+    [-137, 705, 3528]
+  ],
+  "picture": {"contrast": 0, "sharpness": -2, "saturation": 0, "noise_filter": "off"},
+  "curve": {"highlight": 2.5, "shadow": 3.0},
+  "wb_shift": [-3, -1],
+  "warmth": [-30, -10],
+  "grain": {"level": 3, "size": "fine"},
+  "color_chrome": {"effect": 2, "fx_blue": 0}
+}

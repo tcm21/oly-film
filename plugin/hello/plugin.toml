@@ -1,0 +1,2 @@
+# Camera test payload: the plugin runtime's own start, a log, no hooks. Used by the XZ-1 Phase 0 tests.
+hooks = []

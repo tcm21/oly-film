@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-P2 look editor</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: #1b1b1b; color: #ddd; display: flex; min-height: 100vh; }
+aside { width: 300px; flex: none; padding: 12px; background: #252525; overflow-y: auto; height: 100vh; box-sizing: border-box; }
+main { flex: 1; padding: 12px; min-width: 0; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #999; margin: 16px 0 6px; }
+label.s { display: grid; grid-template-columns: 74px 1fr 46px; gap: 6px; align-items: center; }
+label.s output { text-align: right; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; }
+select, input[type=text], button { font: inherit; color: inherit; background: #333; border: 1px solid #555; border-radius: 4px; padding: 3px 6px; }
+select { max-width: 100%; min-width: 0; }
+aside { overflow-x: hidden; }
+button { cursor: pointer; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0; }
+#views { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: start; }
+figure { margin: 0; min-width: 0; }
+figure img { width: 100%; display: block; }
+figcaption { padding: 2px 0 4px; color: #aaa; }
+.warn { color: #ffb347; }
+code, pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; user-select: all; }
+[hidden] { display: none !important; }
+@media (max-width: 800px) { body { display: block; } aside { width: auto; height: auto; } }
+</style>
+<aside>
+  <h2>Start from</h2>
+  <select id="start"></select>
+  <div class="row"><button id="reset">Back to it</button></div>
+
+  <div id="colour">
+    <h2>Colour</h2>
+    <div id="simple"></div>
+    <h2>Channel mixer (%)</h2>
+    <div id="mix"></div>
+  </div>
+  <div id="grey" hidden><h2>Grey from (%)</h2><div id="weights"></div></div>
+  <div class="row"><label><input type="checkbox" id="mono"> Black and white</label></div>
+
+  <h2>Warmth (per mille of the white balance gains)</h2>
+  <div id="warmth"></div>
+
+  <h2>Highlight and Shadow (steps)</h2>
+  <div id="curve"></div>
+
+  <h2>Toning (per mille)</h2>
+  <div id="toning"></div>
+
+  <h2>Picture mode</h2>
+  <div class="row">Contrast <select id="contrast"></select></div>
+  <div class="row">Saturation <select id="saturation"></select></div>
+
+  <h2>Save for the camera</h2>
+  <div class="row">File name <input type="text" id="ident" size="14" maxlength="14"></div>
+  <div class="row">Label <input type="text" id="label" size="14" maxlength="14"></div>
+  <div class="row">Tag <input type="text" id="tag" size="4" maxlength="4"> Menu <input type="text" id="menu" size="7" maxlength="7"></div>
+  <div class="row">In place of <select id="slot"></select></div>
+  <div class="row"><button id="save">Save look</button></div>
+  <div id="saved"></div>
+
+  <h2>For Lightroom or a video editor</h2>
+  <div class="row"><button id="xcube">Download .cube</button> <button id="xxmp">Download Lightroom profile (.xmp)</button></div>
+  <div id="exported"></div>
+
+  <h2>The eight slots</h2>
+  <div id="picks"></div>
+  <div class="row"><button id="write">Write FILMFX.CFG</button></div>
+  <div id="written"></div>
+</aside>
+<main>
+  <div class="row">
+    Photo <select id="photo"></select>
+    <label><button id="open">Open a camera JPEG…</button><input type="file" id="file" accept=".jpg,.jpeg,image/jpeg" hidden></label>
+  </div>
+  <div id="status" class="warn"></div>
+  <div id="note" class="warn"></div>
+  <div id="views">
+    <figure><figcaption>Stock JPEG</figcaption><img id="original" alt="the stock JPEG"></figure>
+    <figure><figcaption id="rescap">With this look, as the camera would make it</figcaption><img id="result" alt="with the look"></figure>
+    <figure id="targetfig" hidden><figcaption>Target <span id="error"></span></figcaption><img id="target" alt="the target"></figure>
+  </div>
+  <p><code id="matrix"></code></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let state, controls, busy = false, again = false, url = null, preview = null;
+
+function slider(box, name, min, max, step, get, set, digits = 0) {
+  const l = document.createElement("label");
+  l.className = "s";
+  l.innerHTML = `<span></span><input type="range" min="${min}" max="${max}" step="${step}"><output></output>`;
+  l.firstChild.textContent = name;
+  const input = l.querySelector("input"), out = l.querySelector("output");
+  input.addEventListener("input", () => { stopPreview(); set(+input.value); out.value = (+input.value).toFixed(digits); draw(); });
+  input.addEventListener("dblclick", () => { stopPreview(); set(+(input.dataset.start ?? 0)); show(); draw(); });
+  l.show = () => { input.value = get(); out.value = get().toFixed(digits); };
+  $(box).append(l);
+  return l;
+}
+const sliders = [
+  slider("simple", "Strength", 0, 200, "any", () => controls.strength, v => controls.strength = v),
+  slider("simple", "Hue turn", -60, 60, "any", () => controls.hue, v => controls.hue = v),
+  ...["Red + G", "Red + B", "Green + R", "Green + B", "Blue + R", "Blue + G"].map((name, i) =>
+    slider("mix", name, -150, 150, "any", () => controls.mix[i], v => controls.mix[i] = v)),
+  slider("weights", "Red", -50, 150, "any", () => controls.weights[0], v => controls.weights[0] = v),
+  slider("weights", "Green", -50, 150, "any", () => controls.weights[1], v => controls.weights[1] = v),
+  slider("warmth", "Red gain", -100, 100, 1, () => controls.warmth[0], v => controls.warmth[0] = v),
+  slider("warmth", "Blue gain", -100, 100, 1, () => controls.warmth[1], v => controls.warmth[1] = v),
+  slider("curve", "Highlight", -4, 4, 0.1, () => controls.curve.highlight, v => controls.curve.highlight = Math.round(v * 10) / 10, 1),
+  slider("curve", "Shadow", -4, 4, 0.1, () => controls.curve.shadow, v => controls.curve.shadow = Math.round(v * 10) / 10, 1),
+  ...["Shadow R", "Shadow G", "Shadow B", "Highlight R", "Highlight G", "Highlight B"].map((name, i) =>
+    slider("toning", name, -100, 100, 1, () => controls.toning[i], v => controls.toning[i] = v)),
+];
+
+function options(select, list) {
+  select.replaceChildren(...list.map(([value, text]) => new Option(text, value)));
+}
+const steps = [["", "camera's"], ["-2", "-2"], ["-1", "-1"], ["0", "0"], ["1", "+1"], ["2", "+2"]];
+options($("contrast"), steps);
+options($("saturation"), steps.filter(s => ["", "0", "1"].includes(s[0])));
+
+function show() {
+  sliders.forEach(s => s.show());
+  $("mono").checked = controls.mono;
+  $("colour").hidden = controls.mono;
+  $("grey").hidden = !controls.mono;
+  $("contrast").value = controls.contrast ?? "";
+  $("saturation").value = controls.saturation ?? "";
+}
+
+function begin() {
+  stopPreview();
+  const s = state.starts.find(x => x.key === $("start").value);
+  controls = structuredClone(s.controls);
+  // a name of its own, so that saving does not collide with the look it started from
+  const flashed = !s.key.includes("/");
+  $("ident").value = flashed ? (s.id + "_2").slice(0, 14) : s.id;
+  $("label").value = s.label; $("tag").value = s.tag; $("menu").value = s.menu;
+  $("slot").value = flashed && state.slots.includes(s.id) ? s.id : "";
+  show();
+  draw();
+}
+
+function fill() {
+  const start = $("start").value, slot = $("slot").value, photo = $("photo").value;
+  options($("start"), state.starts.map(s => [s.key, s.key.includes("/") ? s.key : s.label]));
+  options($("slot"), [["", "choose a look…"], ...state.slots.map(s => [s, s])]);
+  options($("photo"), state.photos.map((p, i) => [i, p.name]));
+  if (start) $("start").value = start;
+  if (photo) $("photo").value = photo;
+  $("slot").value = slot;
+  $("targetfig").hidden = !state.target;
+  fillPicks();
+}
+
+let previewing = null;
+function previewSlot(i) {
+  const key = $("picks").querySelectorAll("select")[i].value;
+  const start = state.starts.find(x => x.key === key);
+  if (!start) return;
+  previewing = i;
+  preview = structuredClone(start.controls);
+  $("rescap").textContent = `Slot ${i + 1}: ${key}, as the camera would make it`;
+  draw();
+}
+function stopPreview() {
+  preview = null; previewing = null;
+  $("rescap").textContent = "With this look, as the camera would make it";
+}
+
+function fillPicks() {
+  const box = $("picks"), keep = [...box.querySelectorAll("select")].map(x => x.value);
+  const choices = [...state.slots.map(id => [id, id]),
+                   ...state.pick.own.map(o => [o.key, `${o.key} (${o.label})`])];
+  box.replaceChildren(...Array.from({ length: 8 }, (_, i) => {
+    const l = document.createElement("label"), s = document.createElement("select");
+    l.className = "s"; l.style.gridTemplateColumns = "60px minmax(0, 1fr)";
+    const b = Object.assign(document.createElement("button"), { textContent: `Slot ${i + 1}`, title: "Show this look on the photo" });
+    b.type = "button";
+    b.addEventListener("click", () => previewSlot(i));
+    s.addEventListener("change", () => { if (previewing === i) previewSlot(i); });
+    l.append(b, s);
+    options(s, choices);
+    s.value = keep[i] || state.pick.now[i];
+    if (!s.value) s.value = state.pick.now[i];
+    return l;
+  }));
+}
+
+function photoChanged() {
+  const i = $("photo").value;
+  $("original").src = `/picture?photo=${i}&view=original`;
+  if (state.target) $("target").src = `/picture?photo=${i}&view=target`;
+  $("note").textContent = state.photos[i].note;
+  draw();
+}
+
+async function post(path, body, headers = {}) {
+  const r = await fetch(path, { method: "POST", headers: { "X-EP2": "1", ...headers }, body });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+  return r;
+}
+
+async function draw() {
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const r = await post("/render", JSON.stringify({ photo: +$("photo").value, controls: preview ?? controls }));
+    const info = JSON.parse(r.headers.get("X-Info"));
+    const next = URL.createObjectURL(await r.blob());
+    $("result").src = next;
+    if (url) URL.revokeObjectURL(url);
+    url = next;
+    $("status").textContent = info.warnings.join(" ");
+    $("matrix").textContent = "matrix " + JSON.stringify(info.matrix);
+    if ("error" in info) $("error").textContent = `— difference ${info.error.toFixed(2)}`;
+  } catch (e) {
+    $("status").textContent = e.message;
+  }
+  busy = false;
+  if (again) { again = false; draw(); }
+}
+
+$("start").addEventListener("change", begin);
+$("reset").addEventListener("click", begin);
+$("photo").addEventListener("change", photoChanged);
+$("mono").addEventListener("change", e => { stopPreview(); controls.mono = e.target.checked; show(); draw(); });
+for (const key of ["contrast", "saturation"])
+  $(key).addEventListener("change", e => { stopPreview(); controls[key] = e.target.value === "" ? null : +e.target.value; draw(); });
+$("open").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const name = f.name.replace(/[^\x20-\x7e]/g, "_");
+    state = await (await post("/photo", f, { "X-Name": name })).json();
+    fill();
+    $("photo").value = state.photo;
+    photoChanged();
+  } catch (err) {
+    $("status").textContent = err.message;
+  }
+  e.target.value = "";
+});
+$("write").addEventListener("click", async () => {
+  $("written").textContent = "";
+  const p = document.createElement("p");
+  try {
+    const picks = [...$("picks").querySelectorAll("select")].map(x => x.value);
+    const got = await (await post("/slots", JSON.stringify({ picks }))).json();
+    p.textContent = "Written: " + got.files.join(", ") + ". Copy " + (got.lks ? "both" : "it") +
+      " to the card root, then switch the camera off and on." +
+      (got.lks ? "" : " Delete any FILMFX.LKS on the card, or your older looks stay.");
+  } catch (e) {
+    p.className = "warn";
+    p.textContent = e.message;
+  }
+  $("written").append(p);
+});
+for (const [button, kind] of [["xcube", "cube"], ["xxmp", "xmp"]])
+  $(button).addEventListener("click", async () => {
+    $("exported").textContent = "";
+    const p = document.createElement("p");
+    try {
+      const r = await post("/export", JSON.stringify({ controls: preview ?? controls, id: $("ident").value,
+        label: $("label").value, kind }));
+      const name = r.headers.get("X-File"), left = JSON.parse(r.headers.get("X-Left-Out"));
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(await r.blob()), download: name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      p.textContent = `Downloaded ${name} (from the stock JPEG, FILM STRENGTH 100%).` + (left.length ? ` Not in it: ${left.join("; ")}.` : "");
+    } catch (e) {
+      p.className = "warn";
+      p.textContent = e.message;
+    }
+    $("exported").append(p);
+  });
+$("save").addEventListener("click", async () => {
+  $("saved").textContent = "";
+  try {
+    if (!$("slot").value) throw new Error("Choose which of the camera's looks it takes the place of.");
+    const got = await (await post("/save", JSON.stringify({ controls, id: $("ident").value, label: $("label").value,
+      tag: $("tag").value, menu: $("menu").value, slot: $("slot").value }))).json();
+    state = await (await fetch("/state")).json();
+    fill();
+    const p = document.createElement("p"), pre = document.createElement("pre");
+    p.textContent = "Saved " + got.path + ". To put it on the camera, or in Lightroom:";
+    pre.textContent = got.commands.join("\n\n");
+    $("saved").append(p, pre);
+  } catch (e) {
+    const p = document.createElement("p");
+    p.className = "warn";
+    p.textContent = e.message;
+    $("saved").append(p);
+  }
+});
+
+(async () => {
+  state = await (await fetch("/state")).json();
+  fill();
+  const wanted = state.starts.find(s => s.key === "Off") ?? state.starts[0];
+  $("start").value = wanted.key;
+  if (state.photos.length > 1) $("photo").value = 1;
+  controls = structuredClone(wanted.controls);
+  begin();
+  photoChanged();
+})();
+</script>
+</html>

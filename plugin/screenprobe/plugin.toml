@@ -1,0 +1,3 @@
+# Screen probe for the always-on look tag (docs/notes/ep2/17-look-tag.md). Load it from the card as
+# FILMDEV.BIN: it then replaces the flashed filmlook plugin until the file is deleted.
+hooks = ["queue_send", "fn_release", "img_curve_build89", "img_curve_build"]

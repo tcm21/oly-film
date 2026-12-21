@@ -1,0 +1,14 @@
+{
+  "label": "Kodak Gold",
+  "tag": "GOLD",
+  "menu": "GOLD",
+  "matrix": [
+    [3276, 1461, -641],
+    [190, 3596, 310],
+    [-1052, -17, 5165]
+  ],
+  "picture": {"contrast": 0},
+  "wb_shift": [3, -5],
+  "warmth": [30, -50],
+  "grain": {"level": 1}
+}

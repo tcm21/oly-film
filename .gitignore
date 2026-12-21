@@ -1,0 +1,11 @@
+# build output
+out/
+__pycache__/
+.venv/
+*.egg-info/
+
+# never commit firmware images (Olympus copyright) or built payloads
+*.BIN
+*.bin
+*.AHX
+*.elf

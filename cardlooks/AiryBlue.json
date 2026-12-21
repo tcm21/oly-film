@@ -1,0 +1,14 @@
+{
+  "label": "Airy Blue",
+  "tag": "AIRY",
+  "menu": "AIRYBLU",
+  "matrix": [
+    [3456, 500, 140],
+    [252, 3692, 152],
+    [167, 1010, 2919]
+  ],
+  "picture": {"contrast": 0},
+  "warmth": [-60, 60],
+  "curve": {"highlight": -1.6, "shadow": -1.7},
+  "toning": {"shadow": [40, 30, 40], "highlight": [10, 5, 0]}
+}

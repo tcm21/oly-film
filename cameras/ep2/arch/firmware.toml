@@ -1,0 +1,353 @@
+# Firmware functions callable from plugins (E-P2 v1.3 main-code-01 run addresses). Derived from
+# fovea (NOTICE.md). Every address was read from the E-P2 image; none comes from the E-PL3. Call
+# counts are the CALL instructions in main-code-01 that target the function; for each, every one of
+# them uses the register list and frame given here, which also match the function's own RET/RETF.
+# Only what the runtime and the plugins use is listed (img_exec too: the planned grain hook). There is
+# no file server RPC and no general heap: cameras/ep2/arch/file.c emulates the rpc_f* calls on whole-file
+# reads and writes, plugins use static memory only.
+# No core map of the E-P2 exists yet: that another core never runs a hooked function is not proven
+# for any hook (static analysis only).
+
+[dbg_puts]
+address = 0x6F1BBEFC
+saves = ["a2"]
+frame = 0x8
+evidence = "high"
+returns = "void"
+args = ["a const char *s"]
+note = "ret [a2],8 at 0x6F1BBF22; all 1520 CALLs use [a2],8; string in A0, printed one character at a time; dbg_puts_hex 0x6F1BBF74 prints through it"
+
+[sprintf]
+address = 0x6F2B7AB4
+saves = []
+frame = 0xC
+evidence = "high"
+returns = "void"
+args = ["a char *buf", "a const char *fmt", "..."]
+note = "ret [],12 at 0x6F2B7ACC; all 789 CALLs use [],12; fmt at (4,SP); the E-PL3 body with its instructions reordered (mode 1, formatter 0x6F2B7ACF); result not characterised"
+
+[camera_info_get]
+address = 0x6F373A3A
+saves = ["d2", "d3"]
+frame = 0xC
+evidence = "medium"
+returns = "int"
+args = ["d unsigned info"]
+note = "ret [d2,d3],12 at 0x6F373A7E; all 2,810 CALLs use [d2,d3],0xc. The settings get by setting id (the E-PM2's Get_CameraInfo, matched by shape to the E-P1's 0x6F34CA1E); the value is the low 16 bits of D0. filmlook calls it from its task (camera Dec 13: returned setting 266)"
+
+[camera_info_set]
+address = 0x6F3BDC1D
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x14
+evidence = "medium"
+returns = "void"
+args = ["d unsigned info", "d unsigned value"]
+note = "ret [d2,d3,a2,a3],20 at 0x6F3BDC89. The settings set by setting id, the camera_info_get pair: the E-P1's 0x6F39524F, matched by pen-ep-mods' E-P1 to E-P2 address table (method V); all 422 CALLs in block 0 use [d2,d3,a2,a3],0x14; the menu and Live Control use it, so the setting's side effects run. filmlook calls it from the Fn hook [static only]"
+
+[fn_release]
+address = 0x6F3E0C9A
+saves = []
+frame = 0
+evidence = "medium"
+returns = "int"
+args = []
+note = "The Fn release handler of the shooting state tables ({0x0201000D, 0x6F3E0C9A} at 0x6F4E3FB8, 0x6F4E46AC, 0x6F4E4A18; press 0x6F3E0B27 beside it): reached through the table, so it saves d2 itself (movm [d2],(sp); add -4,sp; ret [d2],8), hence no CALL operands here. With Fn FUNCTION (setting 71) at 2000, OFF, the press stores 2000 as pending and both return without doing anything [static only]"
+
+[fn_release.hook]
+relocate = "cf 80 f8 fe fc"
+note = "movm [d2],(sp); add -4,sp: position independent. No CALL or JMP in main-code-01 targets 0x6F3E0C9B..0x6F3E0C9E; the three state tables point at the entry"
+
+[fn_press]
+address = 0x6F3E0B27
+saves = []
+frame = 0
+evidence = "medium"
+returns = "int"
+args = ["a void *entry", "d unsigned arg"]
+note = "The Fn press handler beside fn_release ({0x0200000D, 0x6F3E0B27} at 0x6F4E3FB0, 0x6F4E46A4, 0x6F4E4A10): reached through the table, ends ret [d2],12. It reads neither A0 nor D0. Camera test 21: A0 = the table entry (0x6F4E3FB0 in live view and in the menu), D0 = 1"
+
+[fn_press.hook]
+relocate = "cf 80 f8 fe f8"
+note = "movm [d2],(sp); add -8,sp: position independent. No branch byte pattern lands in 0x6F3E0B28..0x6F3E0B2B; the only stored pointers to 0x6F3E0B27..0x6F3E0B2B in the unpacked blocks are the three state tables' to the entry"
+
+[queue_send]
+address = 0x6F190232
+saves = ["d2", "d3", "a2"]
+frame = 0x10
+evidence = "medium"
+returns = "int"
+args = ["d unsigned queue", "d unsigned timeout", "a const unsigned *msg"]
+note = "All 148 CALLs use [d2,d3,a2],16. D0 = queue id, A0 = {data, size}, D1 = timeout (-1 waits). appevent_post (0x6F3383E2, queue u16 0x6F1AC838) and the key driver's post (0x6F1C2CA7, queue 0x603E60F0) both send 12-byte {u16 flag, u32 event, u32 param} through it. Button events go the second way (camera test 21: none went through appevent_post; test 22: they are on queue 6, and one not sent on is as if never pressed)"
+
+[queue_send.hook]
+relocate = "82 f1 e5 9a 00"
+note = "mov d0,d2; mov d1,a1; mov 0,a2: register moves. No branch byte pattern lands in 0x6F190233..0x6F190239"
+
+[OlyTaskSleep]
+address = 0x6F190511
+saves = ["d2"]
+frame = 0x8
+evidence = "high"
+returns = "int"
+args = ["d int ticks"]
+note = "ret [d2],8 at 0x6F19052A; all 116 CALLs use it with D0 = ticks; the loader sleeps with it (camera-tested Dec 12); a tick is about 1 ms (the loader's 100 tries x 100 ticks)"
+
+[OlyTaskCreate]
+address = 0x6F19056E
+saves = []
+frame = 0x1C
+evidence = "high"
+returns = "int"
+args = [
+    "d int mode",
+    "d int exinf",
+    "a fw_task_entry entry",
+    "a void *stack_base",
+    "d int priority",
+    "d unsigned stack_size",
+]
+note = "ret [],28 at 0x6F19058A; no CALL in the firmware, the encoding is the RET's. Not the E-PL3's argument order: D0 mode (2 = create and start), D1 exinf, A0 entry, A1 stack base (low end; not 0, so the kernel heap is not used), (4,SP) u16 priority (1..16), (8,SP) stack size. Returns the task id > 0 or < 0. The loader starts the loader task with it (camera-tested Dec 12)"
+
+[psw_get]
+address = 0x6F1A3D52
+saves = []
+frame = 0x0
+evidence = "high"
+returns = "unsigned"
+args = []
+note = "mov psw,d0; retf [],0 at 0x6F1A3D54, right after the RETF of the PSW helper before it; its one CALL uses [],0"
+
+[irq_disable_all]
+address = 0x6F190927
+saves = []
+frame = 0x0
+evidence = "high"
+returns = "void"
+args = []
+note = "and 0xF7FF,psw; nop; retf [],0 at 0x6F19092C (byte-identical to the E-PL3's); both CALLs use [],0; clears PSW.IE"
+
+[irq_mask]
+address = 0x6F19092F
+saves = []
+frame = 0x0
+evidence = "high"
+returns = "unsigned"
+args = ["d unsigned level"]
+note = "retf [],0 at 0x6F19094D; all 373 CALLs use [],0; raises PSW.IM to `level` (lowers the IM field to level if it is above) and returns the previous PSW. The loader brackets dcache_purge_all with irq_mask(1) / irq_mask_restore, as the firmware does at 0x6F59D099"
+
+[irq_mask_restore]
+address = 0x6F190950
+saves = []
+frame = 0x0
+evidence = "high"
+returns = "void"
+args = ["d unsigned psw"]
+note = "mov d0,psw; nop; nop; retf [],0 at 0x6F190954; all 384 CALLs use [],0; PSW = D0 (loader.ld's irq_restore)"
+
+[dcache_purge_all]
+address = 0x6F2A3E45
+saves = ["d2"]
+frame = 0x8
+evidence = "high"
+returns = "void"
+args = []
+note = "ret [d2],8 at 0x6F2A3E94; its one CALL (0x6F59D099) uses [d2],8 between irq_mask(1) and irq_mask_restore: writes the D-cache back and invalidates it. Not IRQ-safe by itself: oly_dcache_flush brackets it"
+
+[img_curve_build]
+address = 0x6F1FD3A7
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x1C
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *blk", "a void *ctrl", "d unsigned work"]
+note = "ret [a3,a2,d3,d2],28 at 0x6F1FD4A1 (D0 = img_tone_setup's 0, unread by the callers checked); all 3 CALLs (0x6F1FCA67, 0x6F1FCAEF, 0x6F1FCB6E: the img_exec per-ucMode handlers for modes 0/1/2/4, 3 and 5, table 0x6F3105B8) use [d2,d3,a2,a3],0x1c. A0 = the 260-byte curve block 0x603F6DC8, which the handler then copies to ctx+0x264 (0x603F55BC) and the pass writes to register bank 0x9B600A00; A1 = IMG_CTRL ((0x3c,A1) = IMG_PARAM); D0 = the handler's work block (docs/ep2-port.md, Image pipeline, Second pass). On return the block holds the colour matrix at +0x38..+0x49 (9 s16, 1.0 = 0x80, rows summing to 0x80) and the tone curve pointer at +0xE0 [static only]"
+
+[img_curve_build.hook]
+relocate = "47 04 f8 29 3c"
+note = "mov a1,(4,sp); mov (0x3c,a1),a2: an SP-relative store into the callee frame and a register-relative load. The only CALL/JMP targets in 0x6F1FD3A7..0x6F1FD3AB in main-code-01 are the 3 CALLs to the entry (Ghidra), and no firmware block stores a pointer to 0x6F1FD3A7..0x6F1FD3AB (cached, uncached or 0x2F/0xEF alias) (byte scan of all five blocks)"
+
+[img_curve_build89]
+address = 0x6F1FE82F
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x1C
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *blk", "a void *ctrl", "d unsigned work"]
+note = "ret [a3,a2,d3,d2],28 at 0x6F1FE919 (D0 = img_tone_setup's 0); its one CALL (0x6F1FCC23, the img_exec handler for ucMode 8 and 9, table 0x6F3105B8; live view and movie frames, set by the movie/through module FUN_6f55cf76 and FUN_6f55d0d0: docs/ep2-port.md, which modes are live view) uses [d2,d3,a2,a3],0x1c. img_curve_build's twin for modes 8/9: the same entry bytes and the same steps (white balance, Cross Process curves or the second curve, the 6-value table, Cb/Cr gains, the tone setup FUN_6f1feed5 that writes the matrix at +0x38 and the curve pointer at +0xE0). A0 = its own 260-byte block 0x603F6FD0, A1 = IMG_CTRL, D0 = the handler's work block [static only]"
+
+[img_curve_build89.hook]
+relocate = "47 04 f8 29 3c"
+note = "mov a1,(4,sp); mov (0x3c,a1),a2, as img_curve_build. The only CALL/JMP target in 0x6F1FE82F..0x6F1FE833 in main-code-01 is the CALL at 0x6F1FCC23 (Ghidra), and no firmware block stores a pointer to 0x6F1FE82F..0x6F1FE833 (cached, uncached or 0x2F/0xEF alias) (byte scan of all five blocks)"
+
+[img_exec]
+address = 0x6F1EDDC0
+saves = ["d2", "a2"]
+frame = 0xC
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *ctrl"]
+note = "the image pass: A0 = IMG_CTRL (ucMode +0x9B, flags +0x34, IMG_PARAM +0x3C, input buffer +0, output +0x1C); returns a u16 status (0 = done; 0x2D70/0x2D71 = JPEG output too big, retried by FUN_6f1ede17). RET [A2,D2],0xc; all 67 CALLs in main-code-01 use [d2,a2],0xc. The stills JPEG is one call with ucMode 1 (FUN_6f59fbc3 -> FUN_6f1ede17): it develops the raw image at ctrl+0 and encodes it inline to ctrl+0x1C (docs/ep2-port.md, Image pipeline: the grain hook point) [static only]"
+
+[img_exec.hook]
+relocate = "92 f8 02 34 f8 ec 02"
+note = "mov a0,a2; mov (0x34,a2),d0; btst 2,d0 (7 bytes, three whole instructions). The BEQ at 0x6F1EDDC7 tests the flags of that btst; the trampoline jumps back with them intact. The only CALL/JMP targets in 0x6F1EDDC0..0x6F1EDDC6 in main-code-01 are the 67 CALLs to the entry (Ghidra), and no firmware block stores a pointer to 0x6F1EDDC0..0x6F1EDDC6 (cached, uncached or 0x2F/0xEF alias) (byte scan of all five blocks)"
+
+[img_curve_upload]
+address = 0x6F1F5B0F
+saves = ["d2", "d3", "a2"]
+frame = 0xC
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *ctrl"]
+note = "uploads the pass's curves: curve block +0xE0 to 0x9B610000, +0xE4 to 0x9B612800 or, for Cross Process, +0xE8..F0 to 0x9B610400/0800/0C00; its one CALL (0x6F1F3FC0, the engine start, between 0x9B600008 = 0x20 and 0x9B600004 = 0x20) uses [d2,d3,a2],12; ends retf [a2,d3,d2],12; D0 is not read (static)"
+
+[img_curve_upload.hook]
+relocate = "fc a1 9c 56 3f 60"
+note = "mov (0x603f569c),a1: an absolute load, one instruction. The only caller is the CALL at 0x6F1F3FC0 (Ghidra)"
+
+[nr_build]
+address = 0x6F1FD4C2
+saves = ["d2", "a2", "a3"]
+frame = 0x1C
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *blk", "a void *ctrl", "d unsigned work"]
+note = "the noise filter's block builder (pass unit 6, the 352-byte block uploaded to 0x9B600C00), modes 0-5; A0 = the block, A1 = IMG_CTRL, D0 = the handler's work block. It reads the Noise Filter setting at work+0x23 and the ISO band at work+0x1A. If work+0x20 (ucExpose) is 0x4A or 0x53 (Grainy Film) it only sets block+0x18 bits 0-3 to 3, which skips the unit, and returns. ret [d2,a2,a3],28; its 2 CALLs (0x6F1FCA8D, 0x6F1FCB15) use [d2,a2,a3],0x1c. The early return also leaves work+0x28 (the ISO band nibble the full path writes) as it was: no later builder was found to read it (static, offsets through a register could hide one), and Grainy Film leaves it the same way. Skipped by the hook in modes 0 and 1 on the camera without a hang (camera test 33, plugin/nrskip). Layers of the block, each a u16 threshold, a filtered and an original share adding to 64: +72, +84, +96, +104 filter brightness, +116, +128, +136 colour (camera test 34, weakened one set at a time) [arguments static only]"
+
+[nr_build.hook]
+relocate = "82 9a 20 f1 6a"
+note = "mov d0,d2; mov 0x20,a2; add d2,a2 (5 bytes, three whole instructions; the flags of the add are not used). The only CALL/JMP targets in 0x6F1FD4C2..0x6F1FD4C6 in main-code-01 are the 2 CALLs to the entry, and no firmware block stores a pointer to those bytes (cached, uncached or 0x2F/0xEF alias) (byte scan of all five blocks)"
+
+[fat_load_file]
+address = 0x6F1ECD7F
+saves = ["d2", "a2", "a3"]
+frame = 0x58
+evidence = "high"
+returns = "unsigned"
+args = ["a void *req"]
+note = "ret [d2,a2,a3],88 at 0x6F1ECDEA; all 5 CALLs use it. Finds and reads a whole file: request +0 u16 drive (0 = SD), +4 dir (0 = card root), +8 11-char 8.3 name ('?' = any), +0xC buffer (uncached), +0x10 max size, +0x20 out size, +0x28 best name value (callee). Reads whole 512-byte sectors. Keeps only names whose characters 5-8 parse above 0 (docs/ep2-port.md). Returns 0, 0xE0C (no such file, empty or too big) or 0xD0E (not mounted). The loader reads the development override FILMDEV.BIN with it (camera-tested Dec 12)"
+
+[fat_save_file]
+address = 0x6F22C785
+saves = []
+frame = 0x4
+evidence = "high"
+returns = "unsigned"
+args = ["a void *req"]
+note = "ret [],4 at 0x6F22C7A3; all 9 CALLs use [],4. Request +4 u16 op (0 = write a whole file), +6 u16 drive, +8 dir (0xFFFFFFFF = the drive's base), +0xC path (0 = none), +0x10 8.3 name (11 chars), +0x14 data (uncached), +0x18 sectors (0 = from the length), +0x1C length, +0x24 timestamp (0 = now). Deletes an existing file of that name first (0 also when there is none), then writes. Returns the u16 status, 0 = written. Camera-tested Dec 12 (testpayload, a new and an existing file)"
+
+[fat_dir_op]
+address = 0x6F22B8A7
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x14
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *req"]
+note = "ret [d2,d3,a2,a3],20 at 0x6F22B958; all 43 CALLs use it. Op 2 deletes: request +4 u16 op = 2, +6 u16 drive, +8 dir (a real directory, fat_drive_info(drive)+0x18 for the base), +0xC path (0), +0x10 8.3 name, as the write's own delete (0x6F22C872) and the shell's rm (0x6F230878) build it. Returns the u16 status, 0 = no such file any more (the write goes on after it for a new file, camera-tested). Not run by itself on the camera yet"
+
+[fat_drive_info]
+address = 0x6F22910F
+saves = ["d2"]
+frame = 0x8
+evidence = "medium"
+returns = "void *"
+args = ["d unsigned drive"]
+note = "ret [d2],8; all 59 CALLs use it; returns the drive's table entry 0x60415C3C + 80 * drive in A0, whose +0x18 is the base directory (the write and rm read it there); sets the calling task's bit in the entry's +0x48 mask"
+
+[key_state]
+address = 0x6F37B525
+saves = ["d2", "d3"]
+frame = 0xC
+evidence = "high"
+returns = "unsigned"
+args = ["d unsigned code"]
+note = "ret [d2,d3],12 at 0x6F37B606; all 297 CALLs use it. check_usb_connect (0x6F3DEA12) calls it with 0x2020400 (GIO key 'UsbC', code 0x400 in the key name table 0x6F3691FC) and prints 'USB CONNECT' when it returns 0"
+
+# --- address-range bounds ---
+
+[data.menu_screen]
+address = 0x6F4A5F74
+type = "struct screen"
+evidence = "medium"
+note = "the top menu's screen 1 descriptor; its first word is the state count, 44 in stock 1.3 and 50 with the project's three rows in Shooting Menu 1 (olyfw/menurow.py)"
+
+[data.main_code_start]
+address = 0x6F181420
+type = "bound"
+evidence = "high"
+note = "main-code-01 text as the reset code runs it"
+
+[data.main_code_end]
+address = 0x6F4EF77C
+type = "bound"
+evidence = "high"
+note = "end of the code that is in RAM when the loader runs: the reset code copies up to 0x6F371000, USTART1 (FUN_6f1bb2a5) then 0x6F371000-0x6F4EF77C, before the loader hook. The section 0x6F533000-0x6F6043C0 after the payload gap is left out"
+
+[data.curve_e4]
+address = 0x603F56A0
+type = "const u16 *"
+evidence = "medium"
+note = "curve block +0xE4 as the upload reads it: the gamma curve, 256 u16, 0 in modes 16 and 21-23"
+
+[data.curve_cross]
+address = 0x603F56A4
+type = "const u16 *[3]"
+evidence = "medium"
+note = "curve block +0xE8, +0xEC, +0xF0: Cross Process's R, G and B curves"
+
+[data.curve_mark]
+address = 0x6038A174
+type = "u32"
+evidence = "medium"
+note = "the curve the upload last sent to 0x9B612800; 0 makes the next pass send +0xE4 again"
+
+[data.curve_tables]
+address = 0x9B610400
+type = "u32 MMIO [3][256]"
+evidence = "high"
+note = "the R, G and B curve tables, 0x400 apart, one value in each u32. Read and written on the camera (test 57)"
+
+[data.curve_tables_all]
+address = 0x9B612800
+type = "u32 MMIO [256]"
+evidence = "high"
+note = "where +0xE4 goes: writes all three tables at once (camera test 57); reads as the R table"
+
+# --- timer, USB boot, card ---
+
+[data.timer_now]
+address = 0x99200050
+type = "u32 MMIO"
+evidence = "high"
+note = "free-running counter, counting down: timer_now 0x6F2B0C23 returns 0x3FFFFFFF - it (the E-PL3's timer_now shape, on another register); 137 CALLs of its wrapper 0x6F2B07A0, busy wait 0x6F2B07B0. 1 MHz from the setup code: 0x6F2B0C3D (called from 0x6F2B0665 and 0x6F1EB734) sets up channel 5 through 0x6F2B0A77, which writes 0x99200030 = clock / 1000000 - 1 (prescaler) and 0x99200034 = 0x3FFFFFFF, the wrap timer_now uses. Measured against OlyTaskSleep on the camera (Dec 13)"
+
+[data.poweron_factor]
+address = 0x603E60A4
+type = "u32"
+evidence = "medium"
+note = "power-on factor of this boot, a key code: FUN_6f1c404e (key init) maps the wake reason index FUN_6f2a342c (u16 0x6044238A) through the table 0x6F2E94A8 into it (0x400 at index 3 = GIO key 'UsbC'); getter 0x6F1C2346, 13 uses through 0x6F378D83. As the E-PL3's ui_key_gio_init. Not measured on the camera"
+
+[data.fat_mounted]
+address = 0x60415CF8
+type = "u16"
+evidence = "high"
+note = "fat_mounted[0] (u16 per drive, [0] = the SD card): 1 once the card is mounted. The loader waits for it (camera-tested Dec 12)"
+
+[data.chctr]
+address = 0x8070
+type = "u16 MMIO"
+evidence = "high"
+note = "CHCTR, the cache control register (16-bit accesses): ICEN 1, DCEN 2, ICBUSY 4, DCBUSY 8, ICINV 0x10, DCINV 0x20. The E-P2's own cache driver: cache_enable 0x6F2A3DDC (CHCTR |= 1 (D0 = 0) or 2), cache_disable 0x6F2A3DF0 (&= 0xfffe or 0xfffd), cache_invalidate 0x6F2A3E0C (disable, wait while busy, |= 0x10 or 0x20; ret [d2],8), cache_busy 0x6F2A3E32 (returns CHCTR & 4 (D0 = 0) or & 8; retf [],0), dcache_purge_all 0x6F2A3E45. Used by hooks.c, which writes it directly with bounded waits"
+
+[exif_serialize]
+address = 0x6F59364C
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x24
+evidence = "medium"
+returns = "void"
+args = ["a void *rec", "a void *out"]
+note = "The writer of a photo's TIFF/EXIF structure (fovea's exif_serialize, the one hit of a masked match of the E-PL3's). ret [d2,d3,a2,a3],36 at 0x6F593B1E (the first RET after the entry, the next function follows); 4 CALLs (0x6F5649A4, 0x6F57EC07, 0x6F59FBA9, 0x6F5A3737) use [d2,d3,a2,a3],0x24. A0 = the EXIF record, A1 = the output. It writes II, or RO when the u16 at rec+0x6EB8 is 2 (ORF). ImageDescription is char[32] at rec+0x568 (tag table 0x6F5DEE78) [static only]"
+
+[exif_serialize.hook]
+relocate = "43 0c 2c 49 49"
+note = "mov a0,(12,sp); mov 18761,d0, as on the E-PL3. No pointer to 0x6F59364C..0x6F593650 in the five unpacked blocks (cached, uncached, 0x2F, 0xEF, 0xAF aliases). The one branch byte pattern landing there (cc at 0x6F59AF47) is inside mov 34568,d0"

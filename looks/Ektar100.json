@@ -1,0 +1,13 @@
+{
+  "label": "Ektar 100",
+  "tag": "EKTR",
+  "menu": "EKTAR",
+  "matrix": [
+    [5149, -209, -844],
+    [136, 4417, -457],
+    [294, -536, 4338]
+  ],
+  "picture": {"contrast": 1},
+  "grain": {"level": 1, "size": "fine"},
+  "color_chrome": {"effect": 2, "fx_blue": "in_matrix"}
+}

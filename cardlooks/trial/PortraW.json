@@ -1,0 +1,14 @@
+{
+  "label": "Portra 400 W",
+  "tag": "P4W",
+  "menu": "PORTRAW",
+  "matrix": [
+    [3543, 1366, -813],
+    [238, 3600, 258],
+    [-687, 888, 3895]
+  ],
+  "picture": {"contrast": -1, "sharpness": -1},
+  "wb_shift": [2, -4],
+  "grain": {"level": 1},
+  "warmth": [20, -40]
+}

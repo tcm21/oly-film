@@ -1,0 +1,14 @@
+{
+  "label": "Classic Neg",
+  "tag": "CNEG",
+  "menu": "CL.NEG",
+  "matrix": [
+    [4229, 1444, -1577],
+    [324, 3747, 25],
+    [195, 828, 3073]
+  ],
+  "picture": {"contrast": 1},
+  "wb_shift": [1, -1],
+  "warmth": [10, -10],
+  "grain": {"level": 1}
+}

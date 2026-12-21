@@ -1,0 +1,3 @@
+# Key probe for the in-camera editor (docs/notes/ep2/15-in-camera-editor.md). Load it from the card as
+# FILMDEV.BIN: it then replaces the flashed filmlook plugin until the file is deleted.
+hooks = ["queue_send", "fn_press"]

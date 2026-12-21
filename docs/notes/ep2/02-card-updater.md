@@ -1,0 +1,30 @@
+# Findings: card updater and fovea packer
+
+- **Card updater read in the disassembly (step 4, Dec 12).** Listings are in `ghidra/updater_dump.txt` and `ghidra/helpers_dump.txt`.
+  - **Request loop `FUN_6f1ecf29`.** A card update (`TYPE_FIRMUP_SYS_IGAI`), the USB pre-check (`TYPE_FIRMUP_CHECK`) and the USB update (`TYPE_FIRMUP_USBUP`) all call the same function, `FUN_6f1ed2a2`, with modes 0, 2 and 1. Card and USB updates therefore apply the same checks.
+  - **Split the file:** `FUN_6f1bd0bb` cuts the file into blocks of body length + 0x40 bytes, at most 12, otherwise error `0x3321`.
+  - **Checksum every block before writing (card and USB check modes):** in `FUN_6f1ed9ba` → `FUN_6f1ec8ae`, the first 20 bytes of the head must equal the tail, and the plain u32 sum over head + body + tail must be 0 (`FUN_6f1bd01b`). Any failure (`0x3210`–`0x3213` by block type, `usr_checksum_error`) aborts before the first write. These are exactly the rules fovea's `pack_firmware` produces. Flags with high byte 1 log `DeSecramble`.
+  - **Classify each block by its header:**
+    - type byte 0 must be `O` (`FUN_6f1bd10b`; otherwise `OLY or O jya Nai`, "isn't OLY or O").
+    - type byte 1 picks the kind: `E` main, `A` language, `L` lens, `F` flash (strobe), `M` IBIS.
+    - **model bytes 2–3, read big-endian, must be `0x0700`** (`FUN_6f1bd037`), otherwise error `0x3202`. A file for another camera is rejected.
+    - for `OE` blocks, flags low byte 0–6 picks the sub-kind: USR (code), OSD (language), PIC, WAV, FRAME, ADJSLF, ARTFIL. **So block 2 (`0x0106`, `b106`) is the Art Filter data**, which matters for Phase 2. The E-PL3's block 2 is `0x0106` too.
+  - **No version check.** The header version field (offset 0x10) is never read on this path, so reinstalling 1.3 is allowed. So is any older or patched image that has the right model and valid checksums.
+  - **Write to flash at header load address + 0x40000000** (`FUN_6f1eda13` → `FUN_6f19acd6`), one kind at a time in a fixed order: lens, strobe, IBIS, language, ADJSLF, FRAME, WAV, PIC, ARTFIL, OSD, and **main code (USR) last**. The header load addresses therefore decide where in flash each block lands; a patched image must keep them as they are.
+  - **Trigger at boot (traced Dec 12, `ghidra/trigger_dump.txt`).** The user-mode init `FUN_6f1bae43` starts the tasks (including `FIRMUP_SRV`), then calls `FUN_6f1ecc51`:
+    - The reboot-flag read (`FUN_6f1edbbd`) is a stub that always returns 0, so the `REBOOT SYSTEM/USER UPDATE` paths are dead code on the E-P2.
+    - `FUN_6f1edb87` returns 1 only if the key state at power-on is `0xC`, `0x1000001` or `0x1000002`, **and** the byte at RAM `0x603896E4` is 0. Then it logs `[usr]firmup` and starts task `FIRMUP_CLI`; otherwise it starts the camera normally (`USTART1`).
+    - Holding OK at power-on starts the update (confirmed on the camera Dec 12), so OK is one of these codes. Which code is which button has not been decoded. What the `0x603896E4` flag means is unknown.
+  - **Finding the file (`ghidra/filesearch_dump.txt`).** The update task `FUN_6f1ecaba` (task 0x16, priority 8, stack 0x800; task table at 0x6F1A9110):
+    - It mounts the card, then walks 6 search entries (table at 0x6F302CE4, 28 bytes each) and looks in `DCOLYMP` for each entry's filename patterns (`FUN_6f1eccd5`).
+    - The patterns come from a table copied to RAM `0x6038A140` from ROM 0x6F369A60 (index: S, E, G, H, W, A, M, –, –, V, N, all `?070????BIN`). The mapping is inferred from the matching counts and gaps.
+    - **Body firmware is entry 3: patterns `E070????BIN`, `G070????BIN`, `H070????BIN`, `W070????BIN`, file size up to 64 MB.** So `DCOLYMP/E0709999.BIN` matches.
+    - The other entries are S (384 KB), A (1 MB), M (128 KB), V (28 MB) and N (16 KB), probably sub-CPU, lens and accessory firmwares.
+    - Each file found is loaded into a RAM buffer at `0xA0AE1EE0` + offset (`Hakken`) and sent as a request to `FIRMUP_SRV` (the checks above).
+    - If nothing is found, it exits to normal start (`exit`, `USTART1`).
+  - **Feedback (`FUN_6f1ba1fe`, `FUN_6f1ba000`/`FUN_6f1ba09e`/`FUN_6f1ba0fb`).** Progress is shown on a sub-CPU LED (steady, fast, medium or slow blink, or off). Success logs `Seikou`, failure logs `Shippai`. Both end in `Owariyade` ("it's over"), after which the camera **waits in an endless loop: power off by hand** when the update finishes. On the camera the LED is steady while it writes and then blinks fast at the end. That fits the success path: `FUN_6f1ba000` sets the fast blink, mode 2.
+- **fovea's packer round-trips the E-P2 image exactly (Dec 12).** `tools/roundtrip.py` runs fovea's own `py/fovea/firmware.py` (commit `2d9d3b8`, unmodified) on the stock 1.3 image:
+  - Unpack → pack in memory, and unpack → `save_unpacked` → `load_unpacked` → pack (the `fovea unpack` + `fovea pack` path), both give back the input byte for byte (sha256 `c2b0adb1…51df7`). Scrambling inverts on every block.
+  - fovea's unpacked bodies are identical to `unpacked/`.
+  - fovea needs Python 3.12 and only 3.10 is installed. The script loads `firmware.py` with stubs for `tomllib` and the SDK path, which only feed fovea's list of known stock images.
+  - Per-block header versions differ: main code `0x1302`, language `0x1000`, `b106` and images `0x0100`, IBIS `0x0001`. The updater ignores them.

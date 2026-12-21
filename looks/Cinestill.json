@@ -1,0 +1,17 @@
+{
+  "label": "CineStill 800T",
+  "tag": "800T",
+  "menu": "CINE800",
+  "matrix": [
+    [4555, -351, -108],
+    [-17, 4008, 105],
+    [-63, 896, 3263]
+  ],
+  "picture": {"contrast": 0, "sharpness": -2, "saturation": 0, "noise_filter": "off"},
+  "curve": {"highlight": -3.5, "shadow": 0.5},
+  "wb_shift": [-4, 3],
+  "warmth": [-40, 30],
+  "grain": {"level": 3, "size": "coarse"},
+  "halation": 1,
+  "color_chrome": {"effect": 2, "fx_blue": 1}
+}

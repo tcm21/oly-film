@@ -1,0 +1,170 @@
+# Panasonic Lumix GF1 (firmware 1.22): first look
+
+Dec 19, 2026. Static only. There is no GF1 here, and nothing has been flashed and no patched image is kept. Question: could the film looks be ported?
+
+Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930 bytes, sha256 `c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3`). Its licence agreement forbids modifying and reverse engineering; the author was shown this before the download.
+
+## Found
+
+- **Container:** not encrypted, but framed: 32 data bytes + a big-endian u16, which is minus the sum of the 16 big-endian data words. All 262,145 frames match. `tools/gf1/gf1_deframe.py` strips it to `research/gf1/unpacked/gf1.bin` (8 MB + 32 bytes). Strip it before any analysis: on the raw file, code and strings look corrupted.
+- **Last 32 bytes:** not a hash. They are the last frame's payload, set so the global column checksum closes (see the updater section). The camera does check them.
+- **CPU:** MN10300 family. 99.2% of `call d32` targets reach a matching return (E-P2: 99.2%, random control 24.5%).
+- **Memory map:** file 0 to 0x510000 runs at 0x40000000. File 0x510000 to 0x6AB900 is copied to 0x7BC00000 by `FUN_400010e4`. Settings data at RAM 0x7400xxxx comes from the file's 0x7F0000 area (file = RAM - 0x74009CB4 + 0x7FA000). At boot `FUN_400c6f5c` copies file 0x7F4000 to 0x7FC000 to RAM 0x74003CB4, which is that offset. `FUN_40001000` copies file 0x4D1D90 to 0x4DE014 to RAM 0x741210F0 (menu lists and other initialised data).
+- **Shared code with the E-P2 is small:** 136 functions have the same masked first 40 bytes, out of about 9,200 on each side (E-P2 against XZ-1: 2,671). They sit in two clusters (GF1 0x4061xxxx and 0x4055xxxx); what they are has not been read.
+- **The image hardware registers differ:** the E-P2 colour unit is at 0x9B600A00 and its curve at 0x9B610000. The GF1 has no cluster of references to 0x9B60xxxx; its busy I/O pages are 0x9C00 to 0x9C02, 0x9A00 and 0xAB01.
+- **Film modes** are in the menu text (Dynamic, Nature, Smooth, Nostalgic, Vibrant, My Film 1 and 2). Their tables are found, see below.
+
+## Film mode to hardware (Ghidra trace, Dec 19)
+
+`FUN_7bc86360` reads a mode byte (settings +0x1E, 0 to 8) and a level (0 to 4, very likely contrast) and stores table pointers in a settings block:
+
+| Block | Table | Goes to |
+|---|---|---|
+| +0x08 | Curve, 70 bytes: 28 segments, each a 4-bit shift and a 16-bit slope | `FUN_7bc98a46`, then `FUN_7bcbaac2`: registers 0x9C002C10 (live view) and 0x9C002D10 (stills) |
+| +0x07 | Colour kind: 3 for modes 6, 7 and 8 (black and white), 4 for one scene setting | `FUN_7bc78bc3`, then registers 0xA6 (on), 0xA8 and 0xAA: a fixed colour, read as replacing the picture's own |
+| +0x14, +0x18 | Four cross terms, then four gains, 16 bits each; tungsten and daylight | `FUN_7bc7901e`, then registers 0x62 to 0x68 (cross terms) and 0x6A to 0x70 (gains) |
+| +0x24, +0x28 | 12 + 12 signed bytes; tungsten and daylight | `FUN_7bc78c75`, then registers 0x32 to 0x48 and 0x4A to 0x60 |
+| +0x2C, +0x30 | 12 + 12 signed bytes added to the two above; the ten tables read are all zero | `FUN_7bc78c75` |
+| +0x34 | The saturation setting: four equal bytes, 120, 124, 128, 132 or 136 for its five levels | `FUN_7bc87256`, then `FUN_7bc7901e`: each gain is multiplied by it and divided by 128 |
+
+Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path like the curve. `FUN_7bc98a46` fills the block that the writers
+`FUN_7bcba10e` (12 + 12), `FUN_7bcba1be` (cross terms), `FUN_7bcba1ec` (gains) and `FUN_7bcba35f` (fixed colour) copy out.
+
+- `python tools/gf1/gf1_film.py` prints the curves and the colour tables. The curves are plain data in the file: modes 0 to 5 near 0x7F9C00 to 0x7FA846, except mode 1 at 0x4A3640.
+- Why this is read as the tone curve: the slopes fall from shadows to highlights like a gamma curve. All 29 curves listed for modes 0 to 5 share one segment layout, and the slopes move steadily from level to level. The flags that switch the curve on are 1 in the file for both live view and stills.
+- Nine modes fits the menu's six colour and three black and white modes, and 6, 7 and 8 are the black and white ones: they get colour kind 3, whose fixed colour is (0, 0). Names: next section.
+- There is one curve per mode, not one per colour channel.
+
+### Which number is which film mode (Dec 19)
+
+| Mode byte | Film mode | Maker note 0x42 | Curve numbers (block +0x06), levels 0 to 4 | Curves in the file |
+|---|---|---|---|---|
+| 0 | Standard | 1 | 0 to 4 | 0x7FA000 |
+| 1 | Dynamic | 2 | 25 to 29 | 0x4A3640 |
+| 2 | Nature | 3 | 5 to 9 | 0x7FA15E, 0x7FA400 |
+| 3 | Smooth | 4 | 10 to 14 | 0x7FA4D2, 0x7FA800 |
+| 4 | Nostalgic | 10 | 35 to 39 | 0x7F9C8C |
+| 5 | Vibrant | 11 | 30 to 34 | 0x7F9F18, 0x7F9C00 |
+| 6 | Standard B&W | 5 | as mode 0 | the same tables as Standard |
+| 7 | Dynamic B&W | 6 | 15 to 19 | 0x7FA846 |
+| 8 | Smooth B&W | 7 | 20 to 24 | 0x7FA9A4, 0x7F9E00 |
+
+- Evidence 1: `FUN_7bc82d50` turns the same mode byte (0x74276E4E) into the photo's maker note tag 0x42 (FilmMode), through the jump table at
+  0x7BD0CA54. The names are those ExifTool lists for that tag ([Panasonic tags](https://exiftool.org/TagNames/Panasonic.html)).
+- Evidence 2: the curve number goes unchanged into tag 0x2C (contrast mode). ExifTool's GF1 list names the middle number of each group: 2 Normal,
+  7 Nature, 12 Smooth, 17 Dynamic B&W, 22 Smooth B&W, 27 Dynamic, 32 Vibrant, 37 Nostalgic. All eight agree.
+- **Standard and Standard B&W share every table**, so changing Standard changes both. Dynamic B&W and Smooth B&W have their own curves but use Standard's
+  level 0 colour tables. Some scene settings also borrow tables from Standard, Smooth, Nostalgic and Vibrant; none of those seen borrow from Dynamic or Nature.
+  Not every scene was followed.
+- The mode byte can also be 9 or 10, with tags 8 and 9, which ExifTool does not name. By their place they are My Film 1 and 2. `FUN_7bc86360` has no tables for
+  them, so something must swap in a real mode first; where is not traced.
+
+### What the colour tables do (traced Dec 19)
+
+**Known from the code**
+
+- Each table comes as a pair, blended by white balance (0x74275E1A). The first is used alone up to 172, the second from 260. By the camera's own Kelvin table
+  (0x74009194, 2500 K to 10000 K in steps of 500) that is about 3200 K and 5000 K. A look therefore needs both tables, or it changes with the light.
+- The gains are saturation: the saturation setting scales all four equally, about 3% a level.
+- Black and white modes have ordinary gains in their tables; what they add is the fixed colour, two words at file 0x7F94AC, (0, 0). Only `FUN_7bc78bc3`
+  reads them, and it uses them for all three modes.
+- My Color (mode 0x44, effect number at settings +0x52) has two pairs of its own: effect 4 uses 0x7F94A8 = 0x13, 0xF0 and effect 5 uses 0x7F94A0 = 6, 0xF0.
+  The names in the firmware's order (file 0x3A3A72, from 0) make 4 Sepia and 5 Monochrome. So the words are read as signed bytes, red then blue:
+  Sepia is (19, -16), more red and less blue.
+- `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE` sets the tint, -32 to 32 each. Not known: the size of a step, and whether the hardware takes
+  values past the stock ones the same way.
+
+**Likely, not proven**
+
+- Four gains and four cross terms fit the usual design: one pair for each half (plus and minus) of the two colour difference signals, where the cross term mixes
+  in the other signal and so turns the hue. Which pair is which half is not known. They are not tints: stock colour modes use -80 to 92, which would stain every grey.
+- The 12 + 12 values fit twelve hue sectors: the first twelve are mostly positive (0 to 72), the second spread around zero (-80 to 24), so probably saturation and hue
+  for each sector. Which is which, the starting hue and the units are not known. Mode 4 has all 24 at zero, so it is the neutral one to compare with.
+
+**Not there**
+
+- No 3x3 matrix for a film mode. The other blocks of 9 to 12 registers next to these were checked: two are read back from the hardware, one depends on ISO (noise),
+  and the six values at registers 0x24 to 0x2E are zero and not set by mode. Blocks outside the film mode path were only listed, not read.
+- No curve per colour channel, so no different tint in shadows and highlights.
+
+## Firmware updater (Ghidra trace, Dec 19)
+
+The card image (`GF1__122.bin`) is read and verified by `FUN_400c8583`, called from `FUN_400bbe4a`, from `FUN_400bbcac`. Before that, a header check decides whether the file is offered at all (below). The file itself is checked with **two plain checksums and no cryptography**, both confirmed against the file in Python:
+
+- **Per frame.** For each 34-byte frame, `FUN_400c82c8` sums the 16 big-endian data words and requires the trailing u16 to equal `(-sum) & 0xFFFF`. This is the container framing itself; all 262,145 frames pass.
+- **Global.** `FUN_400c8695` keeps a running big-endian sum of the payload words in 8 columns (it repeats every 16 bytes) across the whole file, and after the last frame `FUN_400c86be` requires them to be zero mod 0x10000. Panasonic's file meets a stricter rule, all 16 columns of a 32-byte payload at zero, and so does the patcher. The **last 32 bytes are the free term** that makes this hold; they are not a digest. The camera then sums the copy in RAM the same way a second time; the same trailer satisfies both.
+
+The accepted payload is copied straight into the flash staging windows (`0xB4A00000` / `0xB51Fxxxx`), then written by NOR-flash unlock sequences (`FUN_400c7e80`: `AA`/`55` to `0x...AAA`/`0x...554`), so there is no further gate between the checksum and the flash. What gets written is in "From the menu to the flash" below.
+
+- **MD5 is present but off this path.** The firmware has a full MD5 (`FUN_40003504`), but it is gated behind a coprocessor magic (`0x12345678` at `0x985ca6d4`) and tied to an `A:\md5.bin` debug string, not the SD-card updater.
+- **The header check does apply to this file** (corrected Dec 19; an earlier version of this page said it did not). `FUN_400bbd2b` calls `FUN_400c834c`, which reads the start of the card file. For a file that starts `fc dd 18 00`, as this one does, it takes the header at raw 0x70A, which is frame 53, image offset 0x6A0, and compares it with the running firmware's own at 0x400006A0:
+
+| Offset | Stock value | Check | Code if it fails |
+|---|---|---|---|
+| 0x6A0 | 0x0122 | None; sent with the result code, so likely the version shown | |
+| 0x6A2 | 0x30 (build) | Must be above the camera's own 0x6B2 | 0xE0 |
+| 0x6A2 | | Must differ from the camera's own 0x6A2 | 0x10; if 0x6AC differs, 0x33, which passes |
+| 0x6AA | 0xB3 | Must equal the camera's (likely the model) | 0xD0 |
+| 0x6B2 | 0x30 (floor) | Read only here | |
+
+  A new build gives 0x31. The update screen goes on only if `code & 0x30` is 0x30 and `code & 3` is not 0 (0x4004AA92), so 0x31 and 0x33 pass and 0xE0, 0xD0 and 0x10 do not. A camera on 1.22 refuses both the stock 1.22 file and a patched one with the stock header (0xE0).
+- **Way back.** The floor is in the image, so a patched image that kept 0x30 would make its camera refuse the stock file. The patcher sets build 0x31 and floor 0x2F, which lets the patch in and the stock file back. The build word has other readers, which copy it to settings or logs; that a new value does no harm is untested.
+
+**Verdict: a modified image should be accepted if its header is changed too.** To change a film mode's tables, edit the bytes, set the build and floor words, reset the 32-byte trailer so the 16 column sums return to zero, and recompute the frame checks. `gf1fw` in `` does this (below). This is the same class of obstacle as the E-P2 — a checksum, not a signature.
+
+## From the menu to the flash (Ghidra trace, Dec 19)
+
+1. `FUN_4015e32b` looks for update files on the card. `GF1__???.BIN` is type 0x20000; `GF1__122.bin` matches it.
+2. `FUN_4001dea3` sends message 0x4001, and `FUN_400bbc0c` runs the header check and sends the code back. `FUN_4001deed` stores it at 0x74132F50.
+3. The screen's handler (0x4004A9B0, reached from a table at file 0x4D204C) tests the code. If `FUN_4002fe47` fails (likely the battery) it shows message 0x6E instead. Otherwise it opens screen 0x6003.
+4. That screen's list (0x74124338, file 0x4D4FD8) has two entries: 0 goes on, 3 cancels. The cursor starts on 3.
+5. `FUN_4001df17` sends message 0x4002 with the entry as the mode, and `FUN_400bbe4a` checks the sums and calls `FUN_400c770b`.
+6. For type 0x20000, `FUN_400c770b` first puts the camera's own data in the staged image: 0x760000 to 0x7E0000 (all zeros in the file), parts of 0x7F0000 to 0x7F3FFF (settings), and 0x7F4000 to 0x7F6DFF.
+7. The writer (`FUN_400c7ad0`, `FUN_400c7c9f`) in mode 0 writes 0 to 0x7FC000. Mode 1 would leave out 0x7F0000 and up, where most film tables are, but this screen does not offer it.
+
+So an edited film table is written to flash, and at the next boot it is copied to the RAM address that the film mode code reads. Mode 1's tables at 0x4A3640 are read from flash directly.
+
+## Patcher
+
+`lumixfw/patch.py`, built Dec 19 at the author's request. Run from ``:
+
+```
+uv run gf1fw patch --stock ../firmware/gf1-1.22/GF1__122.bin --edit 0x7FA00E=1234
+uv run gf1fw check out/gf1/GF1__122.bin --camera ../firmware/gf1-1.22/GF1__122.bin
+```
+
+- Offsets are in the deframed image. `--edit OFFSET=@file` takes the bytes from a file.
+- It edits only the film mode tables, and takes only the stock file. `uv run gf1fw tables` lists them: 40 tone curves of 70 bytes, 60 colour
+  tables of 16 and 60 of 24. They are in 0x7F9C00 to 0x7FABF7, with unused gaps that are refused too, and in 0x4A3640 to 0x4A3C4D without gaps.
+  A test compares the list with every table address in the film mode code. An earlier version of these notes ended the second area at
+  0x4A3C1D; it missed the fifth level of mode 4 (`FUN_7bc871d6`).
+- Not included: tables shared with other features or not read (block +0x0C, +0x10, +0x1C, +0x20, +0x2C, +0x30). The My Color tints at 0x7F94A0 and 0x7F94A8 stay shut too.
+- A second patch for a camera that already has one needs another `--build` (0x32 and up).
+- With no edit and `--stock-header` it gives Panasonic's file back byte for byte. One edit changes its own frame, the header frame and the last frame only. The tests (`tests/gf1/test_gf1.py`) repeat the camera's checksums separately.
+- No patched image is kept; the tests delete theirs. **Nothing has run on a camera.**
+
+## Conclusion
+
+Realistic on paper, by a different route from the E-P2: replace an existing film mode's tables in the file, with no code added, then fix the header and the two checksums. That gives, in live view and stills, one tone curve, overall saturation, hue and saturation by colour region, separate settings for warm and cool light, and probably toned black and white. It does not give per-channel curves or split toning. The exact effect of the colour numbers can only be measured with a camera.
+
+None of this has run on a camera. The E-P2 plugin, loader and image builder do not carry over. The updater is now understood and is not the barrier; the open risk is that nothing has been tested on hardware. A recovery path exists in the firmware for a camera that still starts, but not for a broken flash, and `gf1usb` can back up the whole flash first (untested on a camera): [10-recovery.md](10-recovery.md).
+
+## Next, if wanted
+
+Open work, tools and the settled facts a fresh session needs: [05-next-steps.md](05-next-steps.md). ### A look's tone as a curve (Dec 19, never on a camera)
+
+`uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>` (from ``) writes a look's tone as the five curves of
+one film mode, in a text file for `gf1fw patch --edits`. It makes no update file.
+
+- Curve format: the 28 words are how far the curve rises over each segment; the knots run to 16384 in and 512 out (514 to 528 in a few). Decoding
+  and encoding all 40 stock curves gives the same bytes.
+- The look goes on top of Standard's curve of the same contrast level (`--base own`: the mode's own curve). The look's tone is its change of a grey
+  on the E-P2: the contrast step, and also Highlight / Shadow and the fitted maps, which the E-P2 plugin does not apply.
+- Result for all 26 looks in all 8 modes: within 3.3 of 255 of the wanted tone past the first segment, except Rose Matte (7) and Coral Haze (19).
+  The largest word in the stock curves is 82, so larger ones are held there. That affects looks that lift black: a GF1 curve starts at 0, so the
+  darkest tones rise steeply instead (those two looks).
+- Not known: whether the hardware applies the curve to brightness or to R, G and B each (then a harder curve also makes colours stronger), and
+  how wide the slope registers are.
+- Best modes to replace: Dynamic or Nature; Dynamic B&W or Smooth B&W for black and white looks. Standard also changes Standard B&W.
+
+In short: match the colours, with test shots. A camera comes last. Way back from a bad flash: [10-recovery.md](10-recovery.md).

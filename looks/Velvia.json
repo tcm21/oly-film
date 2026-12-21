@@ -1,0 +1,13 @@
+{
+  "label": "Velvia 50",
+  "tag": "V50",
+  "menu": "VELVIA",
+  "matrix": [
+    [5591, -1100, -395],
+    [-26, 4691, -569],
+    [591, -624, 4129]
+  ],
+  "picture": {"contrast": 2},
+  "color_chrome": {"effect": 2, "fx_blue": "in_matrix"},
+  "toning": {"shadow": [15, -11, 15]}
+}
