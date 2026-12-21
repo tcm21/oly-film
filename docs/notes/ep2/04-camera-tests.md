@@ -678,3 +678,24 @@ and script `tools/warmcheck.py`. One room scene (door, coats, bag), manual WB, J
   0.898, CineStill 0.963 / 0.915, Ektachrome 0.942 / 0.892, Pro 400H 0.976 / 0.936. The order follows the warmth values
   (Gold and Ultramax the lowest B/G, the three cool looks the lowest R/G). The matrices differ per look, so this is not
   warmth alone. The scene changed a little after the card swap (the last three are from set2). The author judged them (Dec 21): all fine, none to tone down.
+
+## Saturation steps from the card (Dec 21, no flash)
+
+Image `4fe6ca4b…` on the camera; `flashtest/ep2/71-saturation-steps/` (card files `FILMFX.LKS` and `FILMFX.CFG`; photos in
+`result/`, not in any repository; read with `tools/satcheck.py`). Five card looks `SATM2` .. `SATP2` replaced Velvia, Ektar100,
+Bleach, TealOrange and Aerochrome; they differ only in the look's saturation field (-2 to +2, contrast and sharpness kept)
+and a 1 to 3 % blue-into-red matrix nudge (the card refuses looks that compose to the same matrix). Room scene, tripod, P /
+Natural, manual WB, ISO 200, strength 100%, grain off. The camera took all five looks (names show in the EXIF text).
+
+**Result: the saturation field reaches the JPEG and the steps are even.** Whole-frame chroma against the look-OFF shot
+(PC215248), over pixels whose reference chroma is above a floor:
+
+| Look | SAT -2 | SAT -1 | SAT 0 | SAT +1 | SAT +2 | OFF again |
+|---|---|---|---|---|---|---|
+| Chroma | 0.799 | 0.889 | 0.988 | 1.084 | 1.195 | 0.959 |
+| Cb / Cr gain | 0.788 / 0.802 | 0.874 / 0.877 | 0.982 / 0.974 | 1.073 / 1.058 | 1.180 / 1.162 | 0.930 / 0.909 |
+
+Against SAT 0 each step is about x0.90 down and x1.10 up (0.809, 0.900, 1.097, 1.209), matching the +1 factor 1.09 from the
+stock menu. Cb and Cr scale alike and brightness stays within 1 (Y change -0.9 to +0.2). The OFF repeat reads 0.959, so
+shot-to-shot drift is about 4 %; the matrix nudge adds about 1 %. The optional shot 8 (camera saturation +1) did not do
+that: PC215255 records contrast +1 (maker note 0x521), not saturation, so it says nothing. Live view was not reported.
