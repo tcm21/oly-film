@@ -699,3 +699,17 @@ Against SAT 0 each step is about x0.90 down and x1.10 up (0.809, 0.900, 1.097, 1
 stock menu. Cb and Cr scale alike and brightness stays within 1 (Y change -0.9 to +0.2). The OFF repeat reads 0.959, so
 shot-to-shot drift is about 4 %; the matrix nudge adds about 1 %. The optional shot 8 (camera saturation +1) did not do
 that: PC215255 records contrast +1 (maker note 0x521), not saturation, so it says nothing. Live view was not reported.
+
+## Fn panel over a directional menu (Dec 22, no flash)
+
+Card test `flashtest/ep2/73-fn-over-menu`: image 4fe6ca4b (test 69) as it was, no card files. The ISO, AF, WB and Drive menus
+all behaved the same.
+
+**Result: the panel opens over the menu, and the menu stays alive under it.**
+
+- Fn with a menu open: the panel opens over the menu (not replaced, not ignored).
+- With the panel up, the direction keys move the panel, but the dials still change the menu's setting.
+- Closing the panel leaves the menu on screen. No leftover drawing.
+- Control: Fn on the normal shooting screen works. A double press and a 2 s hold gave nothing odd. A menu left to time out, then Fn: normal.
+- Panel open first, then a direction key: the panel keeps priority and the menu does not open.
+- Super Control Panel open, then Fn: the panel did not open.
