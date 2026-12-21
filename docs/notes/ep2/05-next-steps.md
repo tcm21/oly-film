@@ -125,7 +125,8 @@ Most useful first. Explained in the test files under `tests/`.
   (test 68's log), which may make that write late.
 - **Plan (Dec 21, the author): the Fn panel can still open while a directional menu is open** (the ISO, AF, WB or Drive
   pick, opened with a direction key on the shooting screen). The panel should not open then. Not looked into. Steps:
-  1. Reproduce on the camera for each of the four menus (ISO, AF, WB, Drive) and note whether the panel opens over the
+  1. Reproduce on the camera for each of the four menus (ISO, AF, WB, Drive; test card written Dec 21, not run:
+     `flashtest/ep2/73-fn-over-menu`, no flash, no card files) and note whether the panel opens over the
      menu, replaces it, or both stay up, and what the stock menu does after the panel closes.
   2. Find how the plugin's Fn press handler decides to open the panel, and what it can read to tell that a directional
      menu is up (a stock state flag or the menu's task, from the Ghidra project; the press handler is at 0x6F3E0B27).
