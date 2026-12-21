@@ -37,19 +37,22 @@ shot's look (needs the photo's text read back from RAM).
 
 Explained in [oly-film/README.md](../../../README.md) (Warmth) and [12-phase2](12-phase2-film-simulation.md). Open:
 
-- The menu steps of test 43 were not reported.
+- Menu steps: tried Dec 21 (04, strength and warmth session): steady and near linear; the 20% and 10% steps are within
+  0.6% of OFF.
 - The two other callers of the gain code (`FUN_6f1fed89`) are traced as far as the call sites (Dec 21,
   `research/ep2/ghidra/out/wb_calls2.txt`, `wb_calls3.txt`): both read IMG_PARAM (A1) as the hooked builders do.
   `FUN_6f1fea0d` is called only from `FUN_6f1fcc87` (6F1FCCA3), which works on another block (0x603F6ECC, not the curve
   block 0x603F55BC); the site at 6F1FCF58 is in code Ghidra has no function for. Which pass or mode reaches them is not
   found. Test 43 matched the model in JPEG and live view, so they are not needed there. Open: whether either runs on
-  RAW Data Edit. RAW Data Edit with the shift is untested. The maker note shows the unscaled gains (confirmed Dec 21 with `tools/warmcheck.py` on test 43's eleven photos: all read
+  RAW Data Edit. RAW Data Edit with the shift works (Dec 21: same R/G and B/G as a live shot within about 0.5%); whether either of the two
+  callers runs there is moot. The maker note shows the unscaled gains (confirmed Dec 21 with `tools/warmcheck.py` on test 43's eleven photos: all read
   424 / 356 / 256 / 258 whatever the look, while R/G and B/G of the frames differ). Nothing reads them back so far.
   The shoot sheet for items A to C is `flashtest/ep2/70-warmth-session/README.txt` (not committed).
 - Fit of a warmth (Dec 21, host): `looklab fit` gives the warmth back from an `.xmp` as well as a `.cube` (Portra 400
   `[20, -40]` exported to both: xmp fit R +19 B -40, cube fit R +20 B -40, error 0.03 and 0.00). Not tried on a
   Lightroom edit from outside, where a colour shift may be fitted as warmth or as the matrix.
-- The ten recipe looks given warmth in test 43 have not been judged in a scene of your own.
+- The ten recipe looks given warmth in test 43 were shot in a room scene on Dec 21 (04); the numbers follow the warmth
+  values. Not judged yet: the author's keep / tone down, and a scene with sky, sea or foliage.
 - Saturation (traced Dec 21, static): the camera reads local+0x21, the field filmlook replaces, in `FUN_6f1ffa4c` (Cb
   gain) and `FUN_6f1ffa85` (Cr gain), called from both builders `filmlook` wraps (6F1FD473 in `FUN_6f1fd3a7`,
   6F1FE8EB in `FUN_6f1fe82f`) and from `FUN_6f2024dc` (6F20254D). Gain = `*table[DAT_6f310330[local+0x25] + local+0x21]`

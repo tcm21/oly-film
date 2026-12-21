@@ -658,3 +658,24 @@ is shown; only twice was a line found drawn over in the buffer already on screen
 The log reads "28068 bytes" (`69-panelflash/result/`, with RAW+JPEG shots and a movie). One quirk, kept for later: with
 the panel open, moving the camera around quickly tears the live view; with the panel closed it does not. Not compared
 with the earlier plugin.
+
+## Strength and warmth session (Dec 21, no flash)
+
+Image `4fe6ca4b…` already on the camera; photos in `flashtest/ep2/70-warmth-session/result/` (not in any repository), sheet
+and script `tools/warmcheck.py`. One room scene (door, coats, bag), manual WB, JPEG+RAW; card sets `set1` and `set2`
+(FILMFX.CFG, eight slots each; the author's FILMFX.LKS swapped out for Ultramax).
+
+- **A, strength steps (Portra 400; PC215223, 225-230; 224 not taken).** Whole-frame R/G and B/G: 100% 1.057 / 0.859, 80%
+  1.045 / 0.865, 60% 1.036 / 0.867, 40% 1.017 / 0.876, 20% 1.006 / 0.879, 10% 1.001 / 0.880, OFF 1.000 / 0.878 (an OFF
+  RAW+JPEG, PC215235: 0.999 / 0.877). Monotonic and near linear. 20% and 10% are within 0.6% of OFF, so the last two steps
+  hardly show. EXIF text reads `Portra 400 <n>% Grain Off`, `0%` at OFF.
+- **C, RAW Data Edit (PC215236, Portra 400 picked, executed on the OFF shot) against a live Portra 400 JPEG (PC215237):**
+  R/G 1.050 against 1.055, B/G 0.863 against 0.859, and the live shot at 100% (PC215223) 1.057 / 0.859. The same within
+  about 0.5%. The EXIF text has the look. So the shift reaches RAW Data Edit.
+- **D, maker note:** all 20 JPEGs read 424 / 356 / 256 / 258, whatever the look and strength.
+- **B, the ten looks at 100% (PC215238-247).** R/G, B/G: Gold 1.060 / 0.779, Kodachrome 1.050 / 0.852, Reggie Portra
+  1.057 / 0.884, Reggie Superia 1.036 / 0.870, Ultramax 1.013 / 0.825, Classic Neg 1.050 / 0.915, Vision3 250D 0.998 /
+  0.898, CineStill 0.963 / 0.915, Ektachrome 0.942 / 0.892, Pro 400H 0.976 / 0.936. The order follows the warmth values
+  (Gold and Ultramax the lowest B/G, the three cool looks the lowest R/G). The matrices differ per look, so this is not
+  warmth alone. The scene changed a little after the card swap (the last three are from set2). Keep / tone down is the
+  author's call: not given yet.
