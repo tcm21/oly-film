@@ -43,7 +43,9 @@ Explained in [oly-film/README.md](../../../README.md) (Warmth) and [12-phase2](1
   `FUN_6f1fea0d` is called only from `FUN_6f1fcc87` (6F1FCCA3), which works on another block (0x603F6ECC, not the curve
   block 0x603F55BC); the site at 6F1FCF58 is in code Ghidra has no function for. Which pass or mode reaches them is not
   found. Test 43 matched the model in JPEG and live view, so they are not needed there. Open: whether either runs on
-  RAW Data Edit. RAW Data Edit with the shift is untested. The maker note still shows the unscaled gains.
+  RAW Data Edit. RAW Data Edit with the shift is untested. The maker note shows the unscaled gains (confirmed Dec 21 with `tools/warmcheck.py` on test 43's eleven photos: all read
+  424 / 356 / 256 / 258 whatever the look, while R/G and B/G of the frames differ). Nothing reads them back so far.
+  The shoot sheet for items A to C is `flashtest/ep2/70-warmth-session/README.txt` (not committed).
 - Fit of a warmth (Dec 21, host): `looklab fit` gives the warmth back from an `.xmp` as well as a `.cube` (Portra 400
   `[20, -40]` exported to both: xmp fit R +19 B -40, cube fit R +20 B -40, error 0.03 and 0.00). Not tried on a
   Lightroom edit from outside, where a colour shift may be fitted as warmth or as the matrix.
