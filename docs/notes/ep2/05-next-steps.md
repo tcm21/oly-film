@@ -103,8 +103,9 @@ Velvia at 3200: all passed. Open:
   - **Next: camera test 85** (`flashtest/ep2/85-filmgrain`, from the card, nothing flashed; written, not run): the grain in `filmlook`
     (`grain.c`), on the FILM GRAIN row: LOW 0x20, STANDARD 0x40, HIGH 0x80, each with its curve. The noise filter grain stays as the fallback (ISO
     above 2304, other sizes, no room, a failed step). `filmlook.graintexture=off` turns it off. `main` is ahead of what is flashed (test 78's image).
-  - **To decide before a flash:** HIGH at Large Fine, which the camera compresses hard (test 82, the room: quality number 62). Test 85 has one such photo.
-  - Not tried: a burst (its frames would mix both kinds of grain), other sizes (they get the noise filter grain).
+  - **To decide before a flash:** HIGH at Large Fine, which the camera compresses hard (test 82, the room: quality number 62; test 85 has that
+    scene, OFF and HIGH). And bursts: frames that find no room get the noise filter grain, so one burst would mix two kinds; the flashed plugin does not.
+  - Not tried: a burst, other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to
   give every frame grain, the picture's blocks must be taken before the JPEG's (in `FUN_6f59f7b6`) or held for the burst.
