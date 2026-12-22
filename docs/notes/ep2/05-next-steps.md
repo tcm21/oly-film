@@ -144,6 +144,9 @@ Most useful first. Explained in the test files under `tests/`.
      and 3 of 3. Built Dec 22 (`osdname_dirmenu`, used by the Fn hook only; simulator checks added; 513 tests pass): plugin
      4bddf0d1, image d1b0c1dd. Card test 75 written, not run (`flashtest/ep2/75-fn-menu-fix`: part A from the card as FILMDEV.BIN, part B flash with a fallback image). The check is a flip parity, not a
      menu flag, so the risk is Fn doing nothing on a plain screen; the test hunts for that. Not in `[known.*]` until it passes.
+  1c. Test 75 part A from the card (Dec 22): **failed**, the panel still opened in the menus (stopped, no log). So the flip
+     check of 1b does not hold (a parity of flips, from one run), or the plugin differs when run from FILMDEV.BIN. Next: part
+     A2 with the log on (`cardlog/`) to see `shown` per Fn. Not flashed; the image `d1b0c1dd` is not to be flashed.
   2. Find how the plugin's Fn press handler decides to open the panel, and what it can read to tell that a directional
      menu is up (a stock state flag or the menu's task, from the Ghidra project). The Super Control Panel already blocks
      the panel, so find what that check reads and whether the four menus can use the same one.
