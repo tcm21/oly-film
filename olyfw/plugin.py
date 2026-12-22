@@ -21,7 +21,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import align, fwapi, isa
+from . import align, fwapi, irqoff, isa
 from .toolchain import Toolchain
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -150,7 +150,7 @@ def build(plugin_dir: Path, outdir: Path, tc: Toolchain, arch: Path = ARCH) -> P
     errors, offsets = align.check(isa.of_elf(elf, tc))
     if errors:
         raise BuildError("the plugin has misaligned memory accesses:\n" + "\n".join(errors))
-    for note in notes + offsets:
+    for note in notes + offsets + irqoff.check_elf(elf, plugin_dir, arch, tc):
         print(f"note: {plugin_dir.name}: {note}")
     image.write_bytes(pack_elf(elf.read_bytes(), tgt))
     return image

@@ -349,6 +349,7 @@ the repository.
 | `test_fwapi.py`, `test_container.py`, `test_payload.py` | Firmware API generator, `.BIN` container, FILMFX.BIN packing |
 | `test_isa.py` | Only instructions the camera's CPU has: every plugin and both loaders against the forms Olympus's own code uses (`olyfw/isa.py`). `olyfw plugin` and `build` stop on a foreign one and print a note on an unproven one: after a camera test has run it, name it in `cameras/ep2/arch/target.toml` `[isa]` |
 | `test_align.py` | No word or halfword access at a misaligned address, which the camera may trap on and the simulator does not: every plugin and both loaders (`olyfw/align.py`). `olyfw plugin` and `build` stop on a certain one and print a note on an odd offset from an unknown base |
+| `test_irqoff.py` | No loop, firmware call or call through a pointer while interrupts are off, but for the ones named in `[irq_off]` of `target.toml` and `plugin.toml` (`olyfw/irqoff.py`). `olyfw plugin` and `build` print a note on any other: keep it short and name it with the reason, or move it out |
 | `test_plugin_build.py`, `test_image.py` | The plugin builds; the image built from stock passes `olyfw check` |
 | `test_camera.py` | The camera model: the composed matrices match the camera's, photo grouping, and the error on real photos (skips without the photos: `$EP2_PHOTOS` or `flashtest/ep2/cameramodel`, and `flashtest/ep2/cameramodel2`) |
 | `test_cube.py` | `.cube` read, write and apply, the export, and exported cubes against the real photos (skips like `test_camera.py`) |

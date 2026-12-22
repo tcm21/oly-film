@@ -13,3 +13,9 @@ max_size = 0x3E000                     # 0x6F4F0000-0x6F52E000; the loader stack
 # Instruction forms the stock firmware does not use (insn-forms.tsv, olyfw/isa.py) but the camera has run: both are
 # in the Fn panel's drawing (osdname.c, the osd_at table), which passed camera test 78.
 camera_tested = ["mov (#,an),an /6", "mov an,(#,an) /6"]
+
+[irq_off]
+# What the runtime may do with interrupts off (olyfw/irqoff.py), in every plugin and on the camera since the first tests:
+# the cache write-back, which the firmware also runs with interrupts masked, and hooks.c's patch of a few bytes with its
+# bounded waits for the I-cache.
+allowed = ["dcache_purge_all", "oly_code_patch"]

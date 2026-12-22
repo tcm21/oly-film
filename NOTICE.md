@@ -31,7 +31,7 @@ branch (commit 94e91bd) and changed only where noted:
   [CUBE-to-XMP](https://github.com/OwenWhw/CUBE-to-XMP) (`lut_core.py`, MIT, OwenWhw); no code is copied
 - `cameras/ep2/loader/loader.S`, `loader.ld`, `flash.toml` (header comment and `original_sha256` lines added)
 - `olyfw/isa.py`: written new after the idea of fovea's `toolchain/isacheck/`
-- `olyfw/align.py`: written new after the idea of check A3 in
+- `olyfw/align.py` and `olyfw/irqoff.py`: written new after the ideas of checks A3 and T1 in
   [preflash-mn103](https://github.com/nsud-dev/preflash-mn103) (Apache-2.0, nsud-dev); not from fovea, no code is copied
 - `olyfw/fwapi.py`, `olyfw/container.py` and `olyfw/plugin.py` (cut down from `fwapi.py`,
   `firmware.py`, `plugin.py`, `payload.py` and `sdk.py`)

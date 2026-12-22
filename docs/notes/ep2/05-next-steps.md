@@ -115,8 +115,8 @@ Most useful first. Explained in the test files under `tests/`.
   `SIM_SCRATCH` (`test_ep2.c`).
 - Alignment: checked on the linked plugin since Dec 22 (`olyfw/align.py`, [01](01-firmware-and-cpu.md)). Not seen: a misaligned
   pointer from memory, an argument or a computed index; the simulator does not trap on one.
-- **Loops with interrupts off** are not looked for (compare test 67).
-  [preflash-mn103](https://github.com/nsud-dev/preflash-mn103) (Apache-2.0) has such a check (T1).
+- Loops and unknown calls with interrupts off: noted by the build and refused by the tests since Dec 22 (`olyfw/irqoff.py`,
+  [07](07-lessons.md), test 67). Not seen: hooks the firmware itself calls with interrupts off, and the loaders.
 - **Hooks across a 16-byte line:** the 5-byte jump does so at `img_curve_build89`, `img_curve_upload` and `exif_serialize`.
   This matters only if a second core runs that code while the hook is written. [olympus-firmware-notes](https://github.com/nsud-dev/olympus-firmware-notes) finds the CPU1 and CPU2
   interrupt controllers only from the E-P3 on, which hints that the E-P2 has one core: a lead, not checked here.

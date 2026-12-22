@@ -5,3 +5,8 @@
 # Toning: img_curve_upload, after which the three channel tables take the look's tint.
 # The look's name goes into each photo's ImageDescription through exif_serialize.
 hooks = ["img_curve_build", "img_curve_build89", "fn_release", "queue_send", "nr_build", "exif_serialize", "img_curve_upload"]
+
+[irq_off]
+# May loop with interrupts off (olyfw/irqoff.py): at most 4 curves of 256 values compared and one copied, for each picture
+# with Highlight or Shadow set. On the camera since test 64.
+allowed = ["tonecurve_slot"]
