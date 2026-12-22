@@ -88,10 +88,11 @@ Tasks 5 and 6 need a camera.
 4. **Mode numbers to names: done** (README, "Which number is which film mode"). 0 Standard, 1 Dynamic, 2 Nature, 3 Smooth, 4 Nostalgic,
    5 Vibrant, 6 Standard B&W (same tables as 0), 7 Dynamic B&W, 8 Smooth B&W. Open: where My Film 1 and 2 (9, 10) become a real mode.
    Then, also done: `looklab gf1` turns a look's tone into a film mode's curves (README, "A look's tone as a curve"). Colour has to wait for
-   test shots. Nothing needed for a first camera test is left to do without a camera. Open but not needed: how My Film 1 and 2 pick a mode.
+   test shots. Left to do without a camera: add Standard's second colour set (0x7F72E0 to 0x7F72FF) to `gf1fw`, or test colours with Dynamic or Nature. Open but not needed: how My Film 1 and 2 pick a mode.
 5. **Try the USB reader on a real GF1.** Needs a camera, but writes nothing. `gf1usb info` first, then `read --stock`. On 1.22 the
    dump should match the stock file outside the camera's own areas. It confirms service mode, the handshake and the memory map.
    Then look at 0x7F64C0 to 0x7F69F7 in the dump: the camera's own colour tables, zero in Panasonic's file (README).
+   Also 0x7F43DA and the setting word 0x74001FAE (0x7F02FA, 0x7F22FA): 1 and 0x102 there mean Standard uses its second colour set in P, A, S and M.
 6. **Camera, last.** Only with the author's explicit go-ahead to build and flash (and against the licence note above), on a
    spare body, full battery. Order: the recovery keys with a card that
    has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER), a backup over USB, then a `GF1.AHX` of that unchanged backup, then a
@@ -102,7 +103,7 @@ Tasks 5 and 6 need a camera.
 - Colour: which gain, cross term or sector is which colour, and the units, are unknown. Whether a mode swap alone gives a usable
   look is unproven.
 - A changed build word (0x6A2) having no side effect is untested; five other functions copy it.
-- 0x760000 to 0x7DFFFF is the face recognition data (traced Dec 22, 10-recovery). What 0x7E0000 to 0x7EFFFF holds is unknown; every update zeroes it.
+- 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). What 0x7E0000 to 0x7EFFFF holds is unknown; Panasonic's file zeroes it, and `gf1ahx` does not say so yet.
 - The USB backup is read from the code, not tried. Less sure than the rest: that state 1 is recording, and the exact timing of the handshake.
 - The recovery keys come from the service manual and the firmware, not from a camera. Whether the chip has its own boot ROM is unknown.
 - `FUN_4002fe47` is assumed to be the battery check. The flash type byte 0x7414CED5 the writer needs to be 2 is always 2 (`FUN_400c6f45`, its only writer).
