@@ -4,7 +4,7 @@ id = "xz1"
 name = "Olympus XZ-1"
 model_code = "071"                     # E071????BIN is in the main code (seen Dec 17, 2026)
 update_file = "DCOLYMP/E0719999.BIN"   # by analogy with the E-P2's E0709999.BIN; accepted on the camera (stock reflash, Dec 17, 2026)
-plugin = "hello"                       # the film-look plugin is not ported to the XZ-1 yet
+plugin = "hello"                       # the looks are plugin/xzlook (card test 5 passed), not flashed yet
 
 [stock]
 file = "OLY_E_071_1502_0000_0000.BIN"
@@ -15,7 +15,7 @@ size = 55509056
 [firmware]
 base = 0x6EC81420                      # run address of block 0; 3,586 string-pointer hits (tools/basefind.py)
 # Candidates from the static analysis (docs/notes/xz1/README.md): the blank run after the last section USTART1 copies.
-# A 3 KB plugin ran there (test 2), but the area is not canary-tested; the loader's own sizes follow the E-P2's.
+# A 3 KB plugin ran there (test 2), and the area stayed untouched for 390 s of use (test 3); the loader's own sizes follow the E-P2's.
 plugin_load = 0x6F4C0000
 plugin_region = 0x3E000
 

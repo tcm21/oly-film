@@ -1,6 +1,6 @@
 # XZ-1 camera test 5: the first film looks
 
-Written Dec 23, 2026, **not run**. `plugin/xzlook` from the card as `FILMDEV.BIN`; nothing is flashed. Steps: `flashtest/xz1/5-first-look/README.txt`.
+Written and run Dec 23, 2026: **passed**. `plugin/xzlook` from the card as `FILMDEV.BIN`; nothing is flashed. Steps: `flashtest/xz1/5-first-look/README.txt`.
 sha256 `43721715b04fc6f839214503cbca083f9f084449ddf21c3d7ed62dce921efe44`, 8,200 bytes.
 
 **The picture mode picks the look**, as the XZ-1 has no menu row for it yet: Vivid is Teal Orange (easy to see), Flat is Portra 400, Portrait is Tri-X.
@@ -25,9 +25,29 @@ Natural stays stock, so a stock photo is one step away. Monotone, art filters an
 builder is given; that the work block and the gains are back afterwards; art, scene and unknown modes, a bad setting, odd and too large matrices left stock; the
 matrices of all 26 looks on both stock matrices of test 4 equal to the editor's model.
 
-## What the test answers
+## Result (Dec 23)
 
-- Do live view and the JPEG show the same look, and do the looks read right on this sensor?
-- Which `ucExpose` the modes A and M have. The plugin takes 8 and up for scene modes (P is 3); if A or M show no look, that is why.
-- Does RAW Data Edit take the look of the picture mode set at the time? Then photo 1 gives a stock and a look JPEG from one RAW file.
-- Are the purple shadows at ISO 1600 there without a plugin?
+Log and photos: `flashtest/xz1/5-first-look/result/` (PC230132 to PC230145). Hooks 0/0, all five settings lines read, slowest own code 1.1 ms, nothing refused
+(rows, range, pointer all 0). An indoor scene in dim light, without skin and with few strong colours.
+
+- **The looks are in the JPEG.** `python ../tools/xz1/look_check.py` predicts each one from the stock photo 1, with the editor's model and the XZ-1's own curves and
+  Sunny matrix. Mean difference (Oklab x 100), model against photo, beside the stock photo against it:
+
+  | Photo | Look | Model | Stock |
+  |---|---|---|---|
+  | 142, RAW Data Edit of photo 1 | Portra 400 | 0.26 | 1.00 |
+  | 143, RAW Data Edit of photo 1 | Teal Orange | 0.38 | 1.28 |
+  | 134 | Portra 400 | 0.38 | 1.00 |
+  | 133 | Teal Orange | 0.59 | 1.36 |
+  | 135 | Tri-X | 1.38 | 2.92 |
+
+  Tri-X is exactly grey, but the photo is 3.7 levels of 255 darker than the model. Not explained (another shot, not the same RAW file).
+- **RAW Data Edit takes the look** of the picture mode set at the time: the copies match the photos taken with the look (134, 133).
+- **Modes A and M show the look** (photos 137, 138), as do ISO 1600 and Tungsten. So their `ucExpose` is below the limit of 8.
+- **Natural is stock:** no look on any of its passes, and photo 5 is like photo 1 after three looks. Pop Art got no look.
+- **Live view:** the look went onto every pass of Vivid, Flat and Portrait and onto none of Natural and Monotone (log). How the screen looked was not reported.
+- **The purple shadows at ISO 1600 are the camera's own.** Without `FILMDEV.BIN` (PC230145) the dark parts have red 10 and blue 7 levels above green; with Portra 400
+  (PC230139) 8 and 4.
+- Without the plugin, Flat (PC230144) is stock again.
+
+Not shown: skin, daylight, strong colours; movies; a long time in use.

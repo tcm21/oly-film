@@ -1,15 +1,15 @@
 # XZ-1: next steps (open items only)
 
-Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, not run)](04-first-look-test.md).
+Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md).
 
 **Where it stands:** the loader and the `hello` plugin are on the camera (test 2). They load from flash, wait for the card and write a log.
 The plugin's memory stayed untouched
 in test 3, and the loader runs `FILMDEV.BIN` from the card. The hooks work on the camera
-(test 4). Nothing changes a picture yet.
+(test 4). The first looks work from the card (test 5): the JPEG matches the editor's model, RAW Data Edit takes them too.
 
 **Goal of the first stage:** one film look in the JPEG and in live view, chosen in a card file. Menu, on-screen name and grain come later.
 
-**Next: run test 5 on the camera** (item 5; `flashtest/xz1/5-first-look/README.txt`, about 15 minutes). 1 and 3 are done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
+**Next: flash `xzlook` in place of `hello`** (item 5), so that no `FILMDEV.BIN` is needed. 1 and 3 are done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
 as `FILMDEV.BIN` flashes nothing.
 
 ## 1. Memory check (camera test 3, passed Dec 23)
@@ -44,10 +44,11 @@ The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are no
 - [x] The read-only probe is `plugin/colourprobe`, with simulator tests and `decode.py` for its log (Dec 23).
 - [x] Run (Dec 23): hooks in place, all 15 photos and one RAW Data Edit in the log ([03](03-memory-and-colour-test.md), part B).
 - [x] The test's photos are as they should be, and the RAW Data Edit has the same pixels as the camera's JPEG.
-- [ ] ISO 1600 has purple shadows. Take one without `FILMDEV.BIN` to show that it is the camera itself (easy to add to test 5).
+- [x] The purple shadows at ISO 1600 are the camera's own (test 5, a photo without the plugin).
 - [x] Stock matrix against the E-P2's: much stronger (265 on the diagonal, not 166), and it follows the white balance. All looks stay below `filmlook`'s limit
-      (largest entry 371 of 512). Whether they look right on this sensor is for the photos of test 5.
-- [ ] A camera model for the preview (`looklab/camera.py` knows only the E-P2), from RAW plus JPEG pairs (test 4 left 15). The XZ-1's tone and gamma curves are its own
+      (largest entry 371 of 512). Three looks match the model on this sensor (test 5).
+- [ ] A camera model for the preview (`looklab/camera.py` knows only the E-P2). The E-P2's model with the XZ-1's gamma, tone curves and matrix is already
+      close (test 5, `tools/xz1/look_check.py`); its chroma gains are still the E-P2's, and Tri-X comes out 3.7 levels too bright. The XZ-1's tone and gamma curves are its own
       (addresses in the test 4 log).
 
 ## 5. First film look on the camera
@@ -55,10 +56,11 @@ The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are no
 - [x] `cameras/xz1/arch/hooks.c`: the E-P2's code (Dec 23). Works on the camera (test 4).
 - [x] The plugin is `plugin/xzlook`, a small one of its own with simulator tests (Dec 23). `filmlook` is left alone: it is the E-P2's flashed plugin and needs parts
       the XZ-1 lacks. The picture mode picks the look; `FILMFX.CFG` says which.
-- [ ] Run it: camera test 5, [04](04-first-look-test.md).
+- [x] Run it: camera test 5, passed (Dec 23), [04](04-first-look-test.md).
+- [ ] Photos with skin, daylight and strong colours: test 5 had a dim room.
 - [ ] Highlight and Shadow, and toning, for the seven looks that need them. For toning the upload hook and the three tables are open on the XZ-1.
 - [ ] Looks from `FILMFX.LKS`.
-- [ ] Flash it only after the card test passes.
+- [ ] Flash it (the card test has passed). First: set `plugin = "xzlook"` in `cameras/xz1/camera.toml`, then `olyfw check` for the XZ-1 (item 7) and the fallback image.
 
 ## 6. Later, once a look works
 
@@ -68,7 +70,7 @@ In the order suggested; each is its own piece of work.
    search of its English menu text found no "Fn" or "Function", so the way to choose is open: menu rows, or another button.
 2. **The look's name in EXIF.** `exif_serialize` has a strong lead.
 3. **The look's name on the screen.** Needs the display layers and their pixel format.
-4. **Looks on RAW Data Edit.** The XZ-1 has it, under MENU, Playback Menu, Edit, Sel. Image.
+4. **Looks on RAW Data Edit.** Works: it takes the look of the picture mode set at the time (test 5). Choosing one there is open.
 5. **Grain.** The E-P2's way weakens the noise filter. The search found no "Noise Filter" text in the XZ-1's menu, so it may have no such setting.
 6. **Highlight and Shadow, toning.** They need the curve upload and the three channel tables.
 
