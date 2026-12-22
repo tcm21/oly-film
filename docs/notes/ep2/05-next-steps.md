@@ -84,9 +84,18 @@ Velvia at 3200: all passed. Open:
   space while holding the JPEG buffer (hang). First step: camera test 81
   (`flashtest/ep2/81-memshot`, `plugin/memshot`, from the card, nothing flashed): every second shot by way of
   memory with no grain. Passed: same picture, 0.13 s longer, and a burst of 7 without a
-  freeze. Next: camera test 82 (`flashtest/ep2/82-grainmix`,
-  `plugin/grainmix`, from the card, nothing flashed; written, not run): the texture at weights 0x20, 0x40 and 0x80 beside stock shots.
-  Open after it: taking the texture's mean off in the look's curve (it lifts blacks by 3, 6, 13 of 255). Open for bursts: one frame of three that asked found no room and would have no grain; to
+  freeze. Camera test 82 (`flashtest/ep2/82-grainmix`,
+  `plugin/grainmix`, from the card, nothing flashed): the texture at weights 0x20, 0x40 and 0x80. Run A (single shots) passed: exact
+  grain, same colours, no seams, 1.35 s longer. Open after it:
+  - Which strength (the author's choice). 0x80 at Large Fine can make the camera compress far more than it needs to (4.15 MB of
+    about 6.1).
+  - The lifted blacks (3, 6, 13 of 255). The look's curve comes before the mix, so it can correct the midtones but not the deepest
+    blacks. To look into: whether Grainy Film's curve after the mix (test 80) can be used, and its cost.
+  - Time: widening 0.37 s and mixing 0.79 s (Grainy Film mixes in 0.48 s; ours is 21 passes) are the parts to shorten.
+  - The random sequence restarts at every power-on; a finished version needs a start that varies.
+  - Not tried: together with a film look, higher ISO, other sizes and qualities, a burst (run B, optional).
+
+  Open for bursts: one frame of three that asked found no room and would have no grain; to
   give every frame grain, the picture's blocks must be taken before the JPEG's (in `FUN_6f59f7b6`) or held for the burst.
 - Some shots felt slower (not identified). Untimed; to check, time Super Fine grain OFF against HIGH with a stopwatch.
 

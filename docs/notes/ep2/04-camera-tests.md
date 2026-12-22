@@ -831,3 +831,35 @@ means within 5 of 255 of the first, colour within 1.4).
 - After the first frame a burst encodes in one call (mode 0, the quality of the frame before), so the detour costs 0.15 s.
 - The raw frames were in pool buffers 1 to 7, 0xA0AE1EE0 to 0xA7EA53E0: a burst does use Grainy Film's working area.
 - Only every second frame asked for memory here. With grain on every frame, more would find no room.
+
+## The camera's grain texture on colour stills (test 82, Dec 22, no flash): run A passed
+
+`flashtest/ep2/82-grainmix` (`plugin/grainmix` at `f75d1d1`, plugin `8d743d32`). Eight single Large Fine shots at ISO 200, 1/15 s: a room
+(f/3.5) and a plant at a window (f/7.1), each stock, then weight 0x20, 0x40, 0x80. No failed step, no freeze, heap empty after each scene.
+
+| | Develop | Load | Widen | Mix | Encode | In all |
+|---|---|---|---|---|---|---|
+| Stock (2 shots) | | | | | 0.33 to 0.34 s | 0.33 to 0.34 s |
+| With grain (6 shots) | 0.16 to 0.17 s | 0.01 to 0.02 s | 0.37 to 0.38 s | 0.78 to 0.80 s | 0.33 to 0.37 s | 1.66 to 1.72 s |
+
+- **The mix is exact:** picture + (texture x weight >> 8), all 192 logged bytes; colour bytes unchanged. Replaying the plugin's random
+  sequence on the PC gives the same texture address and all 48 logged samples in the six shots, so the whole grain field is known.
+- **The grain is in every part of the JPEGs:** 0.93 to 1.0 of the computed grain is left up to brightness 220, 0.75 to 0.89 at 220 to 240,
+  none in clipped white (18% of the plant scene), where a sum cannot go higher.
+- **Colour:** median Cb and Cr within 0.04 of the stock shot. Brightness goes up by about 3, 6 and 13, the texture's mean.
+- **No seams and no visible repeat:** steps at the pass edges are no larger than between any other rows; the largest repeat is
+  5 to 9% of the grain. No extra 8-pixel JPEG block edges at any strength.
+- **Compression** (the camera's own rate control, two calls as always):
+
+| Scene | | Stock | 0x20 | 0x40 | 0x80 |
+|---|---|---|---|---|---|
+| Room | quality number | 9 | 12 | 22 | 62 |
+| | JPEG | 5.35 MB | 5.55 MB | 5.16 MB | 4.15 MB |
+| Plant | quality number | 8 | 9 | 12 | 22 |
+| | JPEG | 3.70 MB | 4.93 MB | 5.38 MB | 5.29 MB |
+
+  At 0x80 in the room the camera compresses more than its budget (about 6.1 MB) asks for. With the computed grain taken off, the
+  fine brightness difference from the stock shot is 7.4 there, against 3.3 at 0x20 and 3.9 at 0x40 (plant: 2.7, 2.9, 3.6). This
+  includes the two shots' own noise.
+- The JPEG sizes are the log's; the files are 0.5 to 0.6 MB larger.
+- Not covered: a film look with the grain, higher ISO, other sizes and qualities, bursts (run B).
