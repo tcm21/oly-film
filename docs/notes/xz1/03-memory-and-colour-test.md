@@ -36,7 +36,8 @@ no picture changes. The steps for the camera are in `flashtest/xz1/4-memory-and-
   IMG_PARAM. Stills are recorded when they differ from the last pass of the same mode, live view once per set of settings.
 - **First use of hooks on the XZ-1** (`cameras/xz1/arch/hooks.c`, the E-P2's code).
 - **Log:** `FILMFX.LOG`, written after 60 s without a still pass. Tables from it: `python plugin/colourprobe/decode.py FILMFX.LOG`.
-- **Passed:** both hooks report 0, the photos look as usual, and the passes of the 16 photos are in the log.
+- **Passed:** both hooks report 0, the photos look as usual, and the passes of the 15 photos are in the log.
+- **Picture modes on the XZ-1** (seen on the camera, Dec 23): Vivid, Natural, Flat, Portrait, Monotone. No i-Enhance, so the photo list starts at 2.
 - **What it answers:** the stock matrix for each picture mode, whether it follows ISO or white balance, the modes of a still, of an Art Filter and of
   RAW Data Edit, and when the extra tone curve step runs (shot flag 0x2).
 - **Not covered:** movies. Their frames look like live view to the plugin, so it could write the card while the camera records.
