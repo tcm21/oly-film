@@ -82,8 +82,8 @@ Velvia at 3200: all passed. Open:
   take this route** (static, Dec 22; [ep2-port](../../ep2-port.md), "A normal colour still by way of memory"): one hook, the picture and
   a strip of texture in the JPEG heap. Not Grainy Film's own buffers: they are raw frames 2 to 4 of a burst. Never wait for heap
   space while holding the JPEG buffer (hang). First step: camera test 81
-  (`flashtest/ep2/81-memshot`, `plugin/memshot`, from the card, nothing flashed; written, not run): every second shot by way of
-  memory with no grain, against stock ones (same picture? time?), and a burst. Then the mix at a few strengths.
+  (`flashtest/ep2/81-memshot`, `plugin/memshot`, from the card, nothing flashed): every second shot by way of
+  memory with no grain. Run A passed: same picture, 0.13 s longer. Run B, a burst, is open. Then the mix at a few strengths.
 - Some shots felt slower (not identified). Untimed; to check, time Super Fine grain OFF against HIGH with a stopwatch.
 
 ## 5. Look editor, conversions and card looks

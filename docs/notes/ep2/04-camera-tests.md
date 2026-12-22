@@ -794,3 +794,21 @@ the loading bar on screen.
 - The passes explain 0.6 to 0.7 s of the wait the user saw. The rest is the loading or something outside `img_exec`; not measured.
 - The mix buffer (0xAA53BAE0, 24 MB, from `FUN_6f204720`) covers the place a P shot's JPEG goes to (0xAA544AE0). Grainy Film
   frees it before it encodes to the same address.
+
+## A colour still by way of memory (test 81, Dec 22, no flash): run A passed, run B (burst) not run
+
+`flashtest/ep2/81-memshot` (`plugin/memshot` at `6a73e8c`, plugin `5cc5172f`). Six Large Fine shots in mode M, f/8, 1/4 s at ISO 200 (four)
+and 1/30 s at ISO 1600 (two); every second one developed to memory (mode 4) and encoded from there (mode 21), no grain.
+
+| | Develop | Encode (two calls) | In all |
+|---|---|---|---|
+| Stock (3 shots) | | 0.36 to 0.37 s | 0.36 to 0.37 s |
+| By way of memory (3 shots) | 0.17 to 0.18 s | 0.31 to 0.33 s | 0.49 to 0.50 s |
+
+- **Same picture, as far as measured.** Mean colour within 0.1 in Cb and Cr; mean brightness within 0.8 of 255 (two stock shots
+  differ by 0.3). At ISO 1600 the noise is the same in every band, brightness and colour. Same quality steps (8 or 9), same
+  quantizer entries checked, no missing edge rows or columns, no clear shift of colour against brightness.
+- One memory shot (`PC225289`) is softer on the wall than the other three at ISO 200, but the other memory shot there
+  (`PC225287`) is the sharpest of the four. At 1/4 s that is most likely movement, not the route.
+- **The detour costs 0.12 to 0.14 s.** With the mix (0.49 s in test 80) a shot with grain would take about 0.6 s longer, plus loading.
+- The heap was as expected: JPEG in blocks 0 to 2, picture from block 3 (0xAACA5EE0), empty at the report.
