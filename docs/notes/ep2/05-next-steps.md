@@ -109,13 +109,16 @@ Explained in [14-lut-editor](../common/14-lut-editor.md), [16-card-looks](16-car
 Most useful first. Explained in the test files under `tests/`.
 
 - Start failures: a hook or task start failing in `plugin_main` and `panel_start`, and the others being undone.
-- Card settings: nothing reads the shipped `card/FILMFX.CFG` and `card/everyday/FILMFX.CFG` against the option names.
-  No test of a bad look name or an unknown key.
-- Small panel cases: Up with the panel open, a second press after a lost release, more than 16 queued keys.
-- The logger: a failing card write is not covered, and nor is a too-large `FILMFX.CFG` (low priority, since the plugin
+  The mocked `OlyTaskCreate` always succeeds, and no test makes an install fail.
+- Card settings: nothing reads the shipped `card/FILMFX.CFG` and `card/everyday/FILMFX.CFG` against the option names
+  and look ids (both files are right, checked by hand Dec 22; the look editor replaces a wrong name without a word, so
+  its test would not notice). No test of a bad look name. An unknown key is covered.
+- Small panel cases: a second press after a lost release, more than 16 queued keys.
+- The logger: that its lines stay for the next flush after a failing card write is not covered (the file layer's own
+  failed write is), and nor is a `FILMFX.CFG` of 4096 bytes or more (low priority, since the plugin
   logs only for camera tests).
 - The real plugin binary never runs in a test; the simulator links the sources against mocks.
-- Instruction set: fovea checks a built plugin with Ghidra (`toolchain/isacheck/`); the E-P2 plugin has no such check,
+- Instruction set: fovea checks a built plugin with Ghidra (`fovea/toolchain/isacheck/`); the E-P2 plugin has no such check,
   and the simulator may accept instructions the camera's CPU does not.
 
 ## 7. Look tag and the name flash
