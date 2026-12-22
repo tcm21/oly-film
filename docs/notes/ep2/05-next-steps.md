@@ -109,8 +109,6 @@ Explained in [14-lut-editor](../common/14-lut-editor.md), [16-card-looks](16-car
 Most useful first. Explained in the test files under `tests/`.
 
 - The real plugin binary never runs in a test; the simulator links the sources against mocks.
-- Instruction set: fovea checks a built plugin with Ghidra (`fovea/toolchain/isacheck/`); the E-P2 plugin has no such check,
-  and the simulator may accept instructions the camera's CPU does not.
 - Not the simulator: `test_every_look_comes_back_from_its_exported_cube` (`test_fit.py`) says it holds warmth and Highlight
   and Shadow, but its looks come from `test_camera.py`, which takes both out. They are fitted on made-up looks only.
 - Room: the simulator test links into the plugin's own 248 KB, with about 4 KB left (Dec 22). Put large buffers at

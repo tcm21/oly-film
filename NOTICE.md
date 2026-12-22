@@ -30,6 +30,7 @@ branch (commit 94e91bd) and changed only where noted:
   [pf3-converter](https://github.com/ImDeokyong/pf3-converter) (`xmp_bridge.py`, MIT, ImDeokyong) and
   [CUBE-to-XMP](https://github.com/OwenWhw/CUBE-to-XMP) (`lut_core.py`, MIT, OwenWhw); no code is copied
 - `cameras/ep2/loader/loader.S`, `loader.ld`, `flash.toml` (header comment and `original_sha256` lines added)
+- `olyfw/isa.py`: written new after the idea of fovea's `toolchain/isacheck/`
 - `olyfw/fwapi.py`, `olyfw/container.py` and `olyfw/plugin.py` (cut down from `fwapi.py`,
   `firmware.py`, `plugin.py`, `payload.py` and `sdk.py`)
 - `docs/ep2-port.md` (fovea's `sdk/arch/ep2/README.md`)

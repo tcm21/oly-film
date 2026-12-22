@@ -21,7 +21,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import fwapi
+from . import fwapi, isa
 from .toolchain import Toolchain
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -144,5 +144,10 @@ def build(plugin_dir: Path, outdir: Path, tc: Toolchain, arch: Path = ARCH) -> P
     image = outdir / "FILMFX.BIN"
     image.unlink(missing_ok=True)
     elf = link(plugin_dir, outdir, tc, tgt, arch=arch)
+    errors, notes = isa.check_elf(elf, arch, tc)
+    if errors:
+        raise BuildError("the plugin has instructions the camera's CPU does not have:\n" + "\n".join(errors))
+    for note in notes:
+        print(f"note: {plugin_dir.name}: {note}")
     image.write_bytes(pack_elf(elf.read_bytes(), tgt))
     return image

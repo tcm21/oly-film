@@ -8,3 +8,8 @@ load = 0x6F4F0000                      # the gap 0x6F4EF77C-0x6F533000 between t
                                        # stills, movie, playback and menus. HDMI not tested.
 max_size = 0x3E000                     # 0x6F4F0000-0x6F52E000; the loader stack (0x4000) sits above it, top 0x6F532000.
                                        # Smaller than the E-PL3's 0x7A000: payloads over 248 KB will not fit.
+
+[isa]
+# Instruction forms the stock firmware does not use (insn-forms.tsv, olyfw/isa.py) but the camera has run: both are
+# in the Fn panel's drawing (osdname.c, the osd_at table), which passed camera test 78.
+camera_tested = ["mov (#,an),an /6", "mov an,(#,an) /6"]
