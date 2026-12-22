@@ -103,12 +103,13 @@ Velvia at 3200: all passed. Open:
   - **Camera test 85, run A passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/85-filmgrain`, from the card, nothing flashed): the grain in `filmlook`
     (`grain.c`), on the FILM GRAIN row: LOW 0x20, STANDARD 0x40, HIGH 0x80, each with its curve. The noise filter grain stays as the fallback (ISO
     above 2304, other sizes, no room, a failed step). `filmlook.graintexture=off` turns it off. `main` is ahead of what is flashed (test 78's image).
-  - **Next: the curve in bright areas.** At HIGH, brightness 200 to 240 comes out 6 to 9 higher, and more of a bright wall turns white (Tri-X:
-    0.3% to 18% of the picture). On the PC, easing back with a cube instead (t^3 from 190) gives +3.8 instead of +8.7 at 220 and +6.4 instead of
-    +10.3 at 230, with the same grain in the middle; the grain at 220 to 240 gets a little stronger. Needs a card test. Then run B of test 85
-    (RAW + JPEG, RAW Data Edit), not run.
-  - **To decide before a flash:** HIGH at Large Fine, which the camera compresses hard (the room: quality number 62 in test 82, 60 in test 85, about
-    twice the error in fine detail of Super Fine). And bursts: frames that find no room get the noise filter grain, so one burst would mix two kinds; the flashed plugin does not.
+  - LOW and STANDARD are right as steps, and the detail HIGH loses at Large Fine is acceptable (both the author, Dec 22, after test 85: quality
+    number 60, about twice the error in fine detail of Super Fine). **Bursts are shelved** (the author, Dec 22): a frame that finds no room gets the noise filter
+    grain, so one burst can mix two kinds. Neither holds up a flash.
+  - **Next: camera test 86** (`flashtest/ep2/86-filmgrain2`, from the card, nothing flashed; written, not run). The curve eases back to white with a cube:
+    on test 85's photos, worked out on the PC, HIGH lifts brightness 200 to 240 by 5 instead of 9. The share of near-white pixels hardly changes
+    (Tri-X 18%, from 0.3% without grain): grain dots that reach 255 in the mix are cut off there. Then RAW + JPEG and RAW Data Edit, not run in test 85.
+  - **Then: the flash,** if test 86 passes.
   - Not tried: a burst, other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to

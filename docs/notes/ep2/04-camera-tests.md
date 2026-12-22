@@ -952,6 +952,6 @@ every photo has its own look and grain in EXIF, none left over. Run B (RAW) was 
 - **Colours:** Super Fine median Cb and Cr within 0.5 of the photo without grain, for all four looks, toning (Velvia) and Highlight / Shadow (CineStill)
   included. Tri-X stays neutral. Brightness 6 to 200 within 1.4.
 - **Bright areas get brighter at HIGH:** where the photo without grain is 200 to 240: Portra 221 -> 230 (LOW 223, STANDARD 226), Velvia 223 -> 231,
-  CineStill 210 -> 216, Tri-X 222 -> 231. Pixels at 254 and up: Portra 0 -> 2.7%, Tri-X 0.3 -> 18%. It is our curve's way back to white, as worked out
-  (the PC predicts the photos' mean within 1), not a fault of the camera. Tests 83 and 84 had too little in that range to show it.
+  CineStill 210 -> 216, Tri-X 222 -> 231. Pixels at 254 and up: Portra 0 -> 2.7%, Tri-X 0.3 -> 18%. The brighter mean is our curve's way back
+  to white, as worked out (the PC predicts the photos' mean within 1), not a fault of the camera; the near-white pixels are mostly grain cut off at 255 in the mix. Tests 83 and 84 had too little in that range to show it.
 - **Large Fine at HIGH** compresses as in test 82: the error in fine detail is 6.1 against 2.3 to 3.3 for the colour looks in Super Fine.

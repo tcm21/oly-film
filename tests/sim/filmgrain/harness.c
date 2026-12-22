@@ -439,6 +439,8 @@ void harness_main(void)
 			check(off < 700 && off > -700, 59);
 		}
 		check(c[0] == 0 && c[255] == 1023, 59);
+		/* 220 with the mean grain on it: lifted by a third of that mean at most */
+		check(c[220 + mean / 1280] * 255 * 3 < (220 * 3 + mean / 1280) * 1023, 60);
 	}
 	check(gr_weight[1] == 0x20 && gr_weight[2] == 0x40 && gr_weight[3] == 0x80 && !gr_weight[0], 59);
 
