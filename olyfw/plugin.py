@@ -21,7 +21,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import fwapi, isa
+from . import align, fwapi, isa
 from .toolchain import Toolchain
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -147,7 +147,10 @@ def build(plugin_dir: Path, outdir: Path, tc: Toolchain, arch: Path = ARCH) -> P
     errors, notes = isa.check_elf(elf, arch, tc)
     if errors:
         raise BuildError("the plugin has instructions the camera's CPU does not have:\n" + "\n".join(errors))
-    for note in notes:
+    errors, offsets = align.check(isa.of_elf(elf, tc))
+    if errors:
+        raise BuildError("the plugin has misaligned memory accesses:\n" + "\n".join(errors))
+    for note in notes + offsets:
         print(f"note: {plugin_dir.name}: {note}")
     image.write_bytes(pack_elf(elf.read_bytes(), tgt))
     return image
