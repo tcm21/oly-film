@@ -325,7 +325,7 @@ pick, the photo on the dialog changes to that look (`plugin/filmlook/preview.c`;
   reads go through one server, so it might be safe; not tried), and Execute needs the memory.
 - With the debug log on, nothing is written to the card while the dialog is up and for 15 s after OK (2 s after MENU); the dialog then shows the preview's step or why there is none.
 - A photo the camera shows turned (upright, or upside down) is developed at 960 x 720 and turned by the camera's own function before it goes on
-  screen; which way, the plugin has seen in the camera's own turn pass (built Dec 23, not flashed, test 92).
+  screen; which way, the plugin has seen in the camera's own turn pass (passed from the card, test 92; not flashed).
 - Only the name changes, as before, for a photo that is not 4:3, without a free raw frame or heap room, or
   when a step fails. The log says which.
 - Not shown: the grain, and fine detail (the preview is small). Art filters and picture mode 0x43 (as mode 9) may differ from Execute:

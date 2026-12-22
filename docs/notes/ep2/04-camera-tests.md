@@ -1117,7 +1117,7 @@ a dialog left without OK.
 - MENU from a preview, a movie, and Fn's panel: no trouble in the log. Both ORFs decode, no empty rows.
 - Not reported: the dialog without the log's words, with the author's own settings.
 
-## The preview for upright photos (test 92, run 1 on Dec 23; run 2 not run)
+## The preview for upright photos (test 92, Dec 23): passed from the card
 
 `flashtest/ep2/92-upright-preview`, from the card, nothing flashed.
 
@@ -1129,4 +1129,12 @@ a dialog left without OK.
   next load clears it, as its first step (`FUN_6f5815a4`). With no load after, it stays set. It can happen with any photo, also with the flashed test 91.
 - No Execute and no upside-down photo in this run.
 
-**Run 2** (laid out, not run): the flag is cleared before the load, as the camera does, after half a second.
+**Run 2 (plugin `8f6eb1e8`): passed.** The flag is cleared before the load, as the camera does, after half a second. The author: nothing odd on screen.
+
+- **R works** (turned 6), L and landscape too; no failed step in six dialogs. Develop and turn 0.29 to 0.33 s, landscape 0.26 s.
+- **The leftover flag came up once,** in L's dialog opened right after leafing: cleared after 0.5 s, then the preview came as usual.
+- Execute of R with Velvia: PC235440 is named Velvia 50 and has R's orientation (6).
+- The log lost 52 lines at 67 to 72 s: it holds 512 and is not written while a dialog is up. No effect on the preview.
+- Not covered: an upside-down photo.
+
+The flash is test 93, `flashtest/ep2/93-upright-flash` (laid out, not run).
