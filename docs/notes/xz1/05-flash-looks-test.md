@@ -1,6 +1,6 @@
 # XZ-1 camera test 6: flash the first film looks
 
-Prepared Dec 23, 2026, **not run**. Steps: `flashtest/xz1/6-flash-looks/README.txt`. Part A runs the plugin from the card, part B flashes it.
+Prepared Dec 23, 2026. **Part A passed** (Dec 23), **part B (the flash) not run**. Steps: `flashtest/xz1/6-flash-looks/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |
 |---|---|
@@ -14,3 +14,23 @@ Prepared Dec 23, 2026, **not run**. Steps: `flashtest/xz1/6-flash-looks/README.t
   without the file it is Tri-X, the plugin's default. Reggie Portra is not complete: its Highlight -1 is missing. No plugin change, so test 5 still stands for it.
 - **Part A is there for what test 5 left out:** movies (the log was on, so none were allowed), a burst, flash, scene modes, sleep and wake, daylight and skin.
 - **Part B:** the looks without a file on the card, after a restart, and with the settings file. The loader waits for a card, so without one there are no looks.
+
+## Result of part A (Dec 23)
+
+The author reports it passed. Photos and movies: `flashtest/xz1/6-flash-looks/result/` (PC230146 to PC230159). The log was off, so there is none.
+
+- **Movies:** Flat and Natural, 20.4 s each, 1280 x 720 at 30 fps. All 612 and 611 frames are there and decode, with no jump in brightness or colour. The look is
+  in the movie: the brown leather is orange in Flat, red-brown in Natural.
+- **Burst** (3 photos, ISO 1600), **flash** and a photo **after sleep** (PC230159): saved, with the look.
+- **Scene mode and iAUTO** (PC230152, 153): no look seen, as intended. PC230152 reads Vivid in its EXIF and does not have Teal Orange's colours.
+- **Skin by a window** (a hand in shade against the light), median of one patch. The model starts from the Natural photo, with its exposure matched, as each photo had its own:
+
+  | Photo | Look | Hue, photo | Hue, model | Chroma, photo | Chroma, model |
+  |---|---|---|---|---|---|
+  | 155 | Natural | 28 | | 0.041 | |
+  | 154 | Teal Orange | 45 | 42 | 0.044 | 0.057 |
+  | 156 | Portra 400 | 44 | 43 | 0.034 | 0.037 |
+  | 157 | Reggie Portra | 26 | 29 | 0.033 | 0.039 |
+
+  The hues agree within 3 degrees. The photos have less chroma than the model; the hand moved and the patch is dark, so this is not a finding yet.
+- Not shown: bright, direct daylight and strong colours.
