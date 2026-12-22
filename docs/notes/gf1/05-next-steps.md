@@ -62,15 +62,20 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   recovery claims hold. The colour path had gaps: Intelligent exposure, Adobe RGB, live view gains, and +0x2C/+0x30, which are the camera's own data and not
   known to be zero. See README, "What else changes the colour of a shot". The other cited functions were read the same day (not places the notes give only as an address, such as 0x4004A9B0). Wrong or missing: the MD5 and 0x760000 claims, and
   **Standard's second set of colour tables in P, A, S and M** (README). `gf1fw` covers that set too (0x7F72E0 to 0x7F72FF).
+- C of the functions dumped on Dec 22 (all cited ones and their helpers): `python research/gf1/ghidra-mn103/show.py <address> ...`.
 - Compact view of a dump: `python research/gf1/ghidra/show.py <FILE> [maxchars] [func-substr ...]`.
 - Raw little-endian pointer search: `python tools/gf1/gf1_xref.py LO_HEX [HI_HEX]`.
 - `tools/` scripts stay out of git (they live outside the repos).
 
-## Where it stands (handoff, Dec 19, 2026)
+## Where it stands (handoff, Dec 22, 2026)
 
 - Done: container and checksums, header check, menu to flash, table loading at boot, image patcher, recovery trace,
   USB backup trace, USB reader, recovery file writer.
-- Code: `oly-film` at `4851084` (`lumixfw/patch.py`, `usbread.py`, `ahx.py`, `looklab/gf1.py` and `tests/gf1/`). Full suite in WSL after the move: 452 passed, none skipped.
+- Dec 22: every function the notes cite was reread with the new Ghidra module and the notes corrected. `gf1fw` gained Standard's second colour set and its
+  notes about edits that P, A, S and M may not show; `gf1ahx` names everything Panasonic's file replaces.
+- Code: `oly-film` at `e087d56` (`lumixfw/patch.py`, `usbread.py`, `ahx.py`, `looklab/gf1.py` and `tests/gf1/`). Full suite in WSL: 628 passed, none skipped.
+- Not reread: places the notes give only as an address, such as the update screen's handler 0x4004A9B0.
+- **Next: task 5, on a real GF1** (it only reads). Nothing more is needed first without a camera.
 - Not started: tasks 5 and 6 below.
 - The recovery file writer has run only against a model of the camera's reader; no recovery file is kept.
 - The USB reader has run only against a model of the camera.
