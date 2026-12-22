@@ -228,6 +228,15 @@ returns = "unsigned"
 args = ["a void *request"]
 note = "mixes two pictures in memory into a third with a hardware pass (ucMode 24), through img_exec's entry: out = in1 * w1/256 + in2 * w2/256 on plain bytes, clipped at 255 (seen with w1 = w2 = 0x100, camera test 80; which weight belongs to which input is inferred). Request: +0 in1, +4 in2, +8 out, +0xC the cancel word's address, u16 +0x12 width, +0x14 height, +0x16, +0x18 the same again, +0x1A w1, +0x1C w2, u8 +0x1E 0x10, +0x1F 0. Soft Focus mixes in place (out = in1). ret [d2,a2],8 at 0x6F592C3F; all 7 CALLs use it"
 
+[img_pass]
+address = 0x6F1EE184
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x1C
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *ctrl"]
+note = "img_exec without its semaphore (s16 id at 0x6F1AC6EE) and its look at the cancel word (*(ctrl+0x38)): builds the pass, starts it and waits for its end. ret [d2,d3,a2,a3],0x1C at 0x6F1EE1F1; its one CALL (0x6F1EDDFE, in img_exec) uses the same. Only while holding that semaphore: every pass of the camera takes it [static only]"
+
 [img_block_convert]
 address = 0x6F1FEC7F
 saves = ["d2", "a2", "a3"]

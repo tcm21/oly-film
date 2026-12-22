@@ -12,6 +12,23 @@
 	add	4,sp
 	ret	[d2,a2],12
 
+	.section .fw.img_pass,"ax"
+	mov	0x5eedbad2,d2
+	mov	0x5eedbad3,d3
+	mov	d2,a2
+	mov	d3,a3
+	mov	a0,d0
+	add	-8,sp
+	call	_mock_img_pass,[],0
+	add	8,sp
+	ret	[d2,d3,a2,a3],0x1c
+	.section .fw.dcache_purge_all,"ax"
+	mov	0x5eedbad2,d2
+	add	-4,sp
+	call	_mock_purge,[],0
+	add	4,sp
+	ret	[d2],8
+
 	.section .fw.img_block_convert,"ax"
 	mov	a0,a2			/* the instructions the hook moves */
 	mov	a1,d2

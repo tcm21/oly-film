@@ -1,16 +1,18 @@
 /*
- * grainmix: colour stills with the camera's own grain texture (the one Grainy Film adds), with and
- * without a curve that takes its brightness off again. A card diagnostic (FILMDEV.BIN), not in the firmware image. Built on plugin/memshot,
+ * grainmix: colour stills with the camera's own grain texture (the one Grainy Film adds), and a curve
+ * that takes its brightness off again. A card diagnostic (FILMDEV.BIN), not in the firmware image. Built on plugin/memshot,
  * whose route passed camera test 81.
  *
- * Counted from switching on, shots go: the camera's own, weight 0x80, 0x80 with the curve, the camera's
- * own... (Camera test 82, at f75d1d1, had 0x20, 0x40 and 0x80, no curve.)
+ * Counted from switching on, shots go: the camera's own, grain (weight 0x80), grain mixed as 16-bit
+ * pixels, the camera's own... The third is a trial: the hardware has half as many pixels to mix, but a
+ * brightness that goes past 255 may run over into the colour byte.
+ * (Camera tests: 82 at f75d1d1, weights 0x20, 0x40, 0x80 without the curve; 83 at 53e59e1, with it.)
  * For a shot with grain, the hook on img_exec
  *   1. takes 10 blocks of the JPEG heap without waiting (memshot says why); no room: camera's own;
  *   2. develops the raw frame there (ucMode 4);
  *   3. reads 241,152 bytes of the texture from flash into the space left before the picture, and
- *      makes a strip of 160 picture rows from it, each row from a random place;
- *   4. mixes the strip into the picture in place, 144 rows a pass (img_mix, the camera's ucMode 24),
+ *      makes a strip of 84 picture rows from it, each row from a random place;
+ *   4. mixes the strip into the picture in place, 72 rows a pass (img_mix, the camera's ucMode 24),
  *      starting each pass at a random place in the strip, so that no repeat shows;
  *   5. for the curve: runs the picture through the camera's convert pass (ucMode 23, as Grainy Film does
  *      after its mix) in 21 bands from the top, each written GM_SHIFT bytes lower, over the strip. The
@@ -32,6 +34,7 @@
 #define GM_FLAGS_OK 0x00800000u		/* the one flag plain P shots have */
 #define GM_TOO_BIG 0x2D70u		/* and 0x2D71: FUN_6f1ede17 runs the pass again */
 #define GM_HEAP_SEM 0x6F1AC6ECu		/* s16, as FUN_6f204720 reads it */
+#define GM_IMG_SEM 0x6F1AC6EEu		/* s16, as img_exec reads it: one pass at a time */
 #define GM_HEAP_USED 0x603F7C84u	/* 16 bytes, one per block */
 #define GM_HEAP_LOW 0xAA53BAE0u
 #define GM_HEAP_END (GM_HEAP_LOW + 16u * 0x278C00u)
@@ -112,6 +115,61 @@ static void gm_set16(uint8_t *c, unsigned int at, unsigned int v)
 	*(uint16_t *)(c + at) = (uint16_t)v;
 }
 
+/*
+ * Our short passes in a row. Through img_exec each one also waited about 15 ms (test 83, against one full
+ * pass in test 80), most likely for a live view pass that was let in between. So the semaphore is held over
+ * several, and given up after GM_HOLD_US, less than the camera's own stills passes take.
+ */
+static unsigned int gm_hold(void)
+{
+	uint32_t t = OLY_TIMER_NOW();
+
+	if (gm_st.held)
+		return 0;
+	if (fw_sem_wait(*(volatile int16_t *)GM_IMG_SEM, -1))
+		return 0xFFFE;
+	gm_st.held = 1;
+	gm_st.held_since = OLY_TIMER_NOW();
+	if (gm_st.time) {
+		gm_st.time->waits++;
+		gm_st.time->wait_us += OLY_TIMER_ELAPSED(t, gm_st.held_since);
+	}
+	return 0;
+}
+
+static void gm_release(void)
+{
+	if (gm_st.held) {
+		gm_st.held = 0;
+		fw_sem_signal(*(volatile int16_t *)GM_IMG_SEM);
+	}
+}
+
+/* img_exec, for a pass of ours while we hold its semaphore */
+static unsigned int gm_pass(void *ctrl)
+{
+	const volatile uint32_t *cancel = ((const volatile uint32_t **)ctrl)[0x38 / 4];
+	uint32_t t = OLY_TIMER_NOW(), took;
+	unsigned int r;
+
+	if (cancel && *cancel)
+		return 0x2D10;
+	r = (uint16_t)fw_img_pass(ctrl);
+	took = OLY_TIMER_ELAPSED(t, OLY_TIMER_NOW());
+	if (gm_st.time) {
+		gm_st.time->us += took;
+		if (took > gm_st.time->longest)
+			gm_st.time->longest = took;
+	}
+	return r;
+}
+
+static void gm_breathe(void)
+{
+	if (OLY_TIMER_ELAPSED(gm_st.held_since, OLY_TIMER_NOW()) > GM_HOLD_US)
+		gm_release();
+}
+
 static unsigned int gm_develop(const uint32_t *ctrl)
 {
 	uint32_t *w = gm_st.sub;
@@ -184,7 +242,7 @@ static unsigned int gm_convert(const uint32_t *ctrl, uint32_t in, uint32_t out, 
 	w[0x68 / 4] = w[0x74 / 4] = (uint32_t)rows << 16 | 4032u;
 	gm_set16(c, 0x8A, 100);
 	gm_set8(c, 0x9B, 23);
-	return OLY_ORIG(img_exec)(w);
+	return gm_pass(w);
 }
 
 /* Our curve, in our convert passes only (img_exec hands the caller's ctrl on), and no sharpening of the
@@ -211,13 +269,17 @@ static unsigned int gm_random(unsigned int below)
 
 /*
  * The strip: brightness from the texture, colour 0, because the mix adds plain bytes (test 80). Whole
- * words, as FUN_6f59d1dd does it: the memory is uncached. False when a byte is not the texture's.
+ * words, as FUN_6f59d1dd does it: the memory is uncached. Only the source is read by way of the cache
+ * (twice as fast, test 32): flushed first, for the last shot's lines are still there, and never written.
+ * False when a byte is not the texture's.
  */
 static bool gm_widen(uint32_t source, uint32_t strip)
 {
 	volatile uint32_t *to = (volatile uint32_t *)strip;
 	uint32_t seen = 0;
 
+	source -= 0x40000000u;		/* 0xA... to its cached address, 0x6... */
+	oly_dcache_flush();
 	for (unsigned int row = 0; row < GM_STRIP_ROWS; row++) {
 		const volatile uint32_t *from =
 			(const volatile uint32_t *)source + gm_random((GM_SOURCE - 4032u) / 4 + 1);
@@ -254,7 +316,7 @@ static void gm_sample(struct gm_shot *s, unsigned int which)
 }
 
 /* Develop, texture, mix, curve. 0, or the step that failed, with its status. */
-static unsigned int gm_make(uint32_t *ctrl, struct gm_shot *s, unsigned int weight, bool curve,
+static unsigned int gm_make(uint32_t *ctrl, struct gm_shot *s, unsigned int weight, bool wide,
 			    unsigned int *status)
 {
 	uint32_t strip = gm_st.picture, source = strip + GM_STRIP;
@@ -289,6 +351,7 @@ static unsigned int gm_make(uint32_t *ctrl, struct gm_shot *s, unsigned int weig
 	if (!ok)
 		return GM_CHECK;
 
+	gm_st.time = s ? &s->mixes : 0;
 	for (unsigned int i = 0; i < GM_PASSES; i++) {
 		/* in steps of 0x100 bytes: the camera's own second inputs are aligned well */
 		gm_st.start[i] = gm_random((GM_STRIP_ROWS - GM_MIX_ROWS) * GM_ROW / 0x100u + 1) * 0x100u;
@@ -300,29 +363,37 @@ static unsigned int gm_make(uint32_t *ctrl, struct gm_shot *s, unsigned int weig
 		m->weight1 = 0x100;
 		m->weight2 = (uint16_t)weight;
 		m->code = 0x10;
-		m->kind = 0;
-		*status = (uint16_t)fw_img_mix(m);
+		m->kind = wide;		/* 0: 8064 bytes a row; 1: 4032 pixels of `code` bits */
+		*status = gm_hold();
+		if (!*status)
+			*status = (uint16_t)fw_img_mix(m);	/* comes back to gm_exec */
 		if (*status)
 			return GM_MIX;
+		gm_breathe();
 	}
+	gm_release();
 	t1 = OLY_TIMER_NOW();
 	if (s)
 		s->mix_us = OLY_TIMER_ELAPSED(t, t1);
 	gm_sample(s, 2);
-	if (!curve)
-		return 0;
 
 	t = OLY_TIMER_NOW();
 	gm_st.bands = 0;
-	for (unsigned int i = 0; i < GM_PASSES; i++) {
-		uint32_t band = i * GM_MIX_ROWS * GM_ROW;
+	gm_st.time = s ? &s->curves : 0;
+	for (unsigned int i = 0; i < GM_CURVES; i++) {
+		uint32_t band = i * GM_CURVE_ROWS * GM_ROW;
 
-		*status = gm_convert(ctrl, gm_st.image + band, gm_st.picture + band, GM_MIX_ROWS);
+		*status = gm_hold();
+		if (!*status)
+			*status = gm_convert(ctrl, gm_st.image + band, gm_st.picture + band,
+					     GM_CURVE_ROWS);
 		if (!*status && gm_st.bands != i + 1)
 			*status = 0xFFFF;	/* the route had no curve */
 		if (*status)
 			return GM_CURVE;
+		gm_breathe();
 	}
+	gm_release();
 	gm_st.image = gm_st.picture;
 	t1 = OLY_TIMER_NOW();
 	if (s) {
@@ -361,6 +432,8 @@ static void gm_begin(uint32_t *ctrl, struct gm_shot *s)
 		}
 		if (gm_st.picture) {
 			step = gm_make(ctrl, s, weight, turn == 2, &status);
+			gm_release();		/* a step that failed */
+			gm_st.time = 0;
 			gm_st.route = step ? GM_FAILED : GM_GRAIN;
 		}
 	}
@@ -372,7 +445,7 @@ static void gm_begin(uint32_t *ctrl, struct gm_shot *s)
 		s->wh = ctrl[0x68 / 4];
 		s->heap = heap;
 		s->weight = (uint16_t)weight;
-		s->curve = turn == 2;
+		s->wide = turn == 2;
 		s->fail_step = (uint8_t)step;
 		s->fail_status = (uint16_t)status;
 		s->route = gm_st.route;
@@ -389,6 +462,9 @@ static unsigned int gm_exec(void *p)
 	struct gm_shot *s = 0;
 	unsigned int r;
 
+	/* our mix, on its way through img_mix */
+	if (gm_st.held && mode == 24 && ctrl[0] - gm_st.image < GM_PICTURE)
+		return gm_pass(p);
 	if ((uint32_t)p != GM_CTRL || mode > 1)
 		return OLY_ORIG(img_exec)(p);
 
@@ -436,11 +512,17 @@ void gm_report(void)
 	for (uint32_t i = 0; i < gm_st.shots; i++) {
 		const struct gm_shot *s = &gm_st.shot[i];
 
-		oly_log("shot %u %s weight %02x curve %u", i, route[s->route], s->weight, s->curve);
+		oly_log("shot %u %s weight %02x wide %u", i, route[s->route], s->weight, s->wide);
 		oly_log("  develop %u us load %u us widen %u us", s->develop_us, s->load_us, s->widen_us);
 		oly_log("  mix %u us encode %u us in all %u us", s->mix_us, s->encode_us, s->wall_us);
 		if (s->curve_us)
 			oly_log("  curve %u us, sharpening was %08x", s->curve_us, s->sharp);
+		for (unsigned int k = 0; k < 2 && s->curve_us; k++) {
+			const struct gm_time *m = k ? &s->curves : &s->mixes;
+
+			oly_log("  %s passes %u us, longest %u us", k ? "curve" : "mix", m->us, m->longest);
+			oly_log("    waited %u times, %u us", m->waits, m->wait_us);
+		}
 		oly_log("  raw %08x picture %08x heap %04x mode %u", s->in, s->picture, s->heap,
 			s->first_mode);
 		oly_log("  jpeg %08x %u bytes quality %u calls %u", s->jpeg, s->bytes, s->quality,

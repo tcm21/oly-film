@@ -12,14 +12,18 @@
 /* What the picture leaves of the 10 blocks holds a strip of texture and its source. They come first, so that the
    curve can write each band of the picture GM_SHIFT bytes lower without reaching a row not yet read. */
 #define GM_BLOCKS (10u * 0x278C00u)
-#define GM_MIX_ROWS 144u			/* rows a pass; 21 passes */
+#define GM_MIX_ROWS 72u				/* rows a mix pass; 42 passes */
 #define GM_PASSES (3024u / GM_MIX_ROWS)
-#define GM_STRIP_ROWS 160u			/* 16 more than a pass takes, to start each elsewhere */
+#define GM_STRIP_ROWS 84u			/* 12 more than a pass takes, to start each elsewhere */
+#define GM_CURVE_ROWS 144u			/* rows a curve pass; 21 passes */
+#define GM_CURVES (3024u / GM_CURVE_ROWS)
+#define GM_HOLD_US 150000u			/* let the camera's own passes in after this long */
 #define GM_STRIP (GM_ROW * GM_STRIP_ROWS)
 #define GM_SOURCE (471u * 512u)
 #define GM_SHIFT (GM_BLOCKS - GM_PICTURE)
 _Static_assert(GM_STRIP + GM_SOURCE <= GM_SHIFT, "the texture fits before the picture");
-_Static_assert(GM_MIX_ROWS * GM_ROW <= GM_SHIFT, "a band never reaches the rows still to be read");
+_Static_assert(GM_CURVES * GM_CURVE_ROWS == 3024u, "the curve too");
+_Static_assert(GM_CURVE_ROWS * GM_ROW <= GM_SHIFT, "a band never reaches the rows still to be read");
 _Static_assert(GM_PASSES * GM_MIX_ROWS == 3024u, "the passes cover the picture");
 #define GM_TEXTURE 0x41560400u			/* flash: 1536 x 1536 bytes of 0..63 */
 #define GM_TEXTURE_SIZE 0x240000u
@@ -43,6 +47,11 @@ struct gm_mix {
 };
 _Static_assert(sizeof(struct gm_mix) == 0x20, "request");
 
+/* our passes of one kind in a shot, without the waits for the camera's own */
+struct gm_time {
+	uint32_t us, longest, waits, wait_us;
+};
+
 struct gm_shot {
 	uint32_t in, jpeg, picture;	/* raw frame, JPEG output, picture in memory (or 0) */
 	uint32_t flags, wh;		/* ctrl +0x34, +0x68 */
@@ -50,6 +59,7 @@ struct gm_shot {
 	uint32_t develop_us, load_us, widen_us, mix_us, curve_us, encode_us, wall_us;
 	uint32_t flash, source;		/* where in the texture; the first word read there */
 	uint32_t sample[GM_SAMPLES][4];	/* two pixels: picture, texture, mixed, after the curve */
+	struct gm_time mixes, curves;
 	uint32_t sharp;			/* the block's sharpening before we cleared it: the develop's? */
 	uint32_t bytes;			/* ctrl +0x2C after the last pass */
 	uint16_t weight;		/* of the texture, 0x100 = 1 */
@@ -57,7 +67,7 @@ struct gm_shot {
 	uint16_t quality;		/* ctrl +0x8C of the last pass */
 	uint8_t route, calls, first_mode;
 	uint8_t fail_step;		/* enum gm_step */
-	uint8_t curve;			/* the shot's turn has the curve */
+	uint8_t wide;			/* mixed as 16-bit pixels */
 };
 
 struct gm_state {
@@ -68,6 +78,9 @@ struct gm_state {
 	uint32_t random;
 	uint32_t start[GM_PASSES];		/* each pass's first texture byte in the strip */
 	struct gm_mix mix;
+	struct gm_time *time;			/* of the passes being run, or 0 */
+	uint32_t held_since;
+	uint8_t held;				/* we have the camera's image semaphore */
 	uint32_t picture;			/* the heap buffer held now, or 0 */
 	uint32_t image;				/* the finished picture in it */
 	uint32_t bands, sharp;			/* our curve passes the block hook saw; what it cleared */
