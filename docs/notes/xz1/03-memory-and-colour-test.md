@@ -1,6 +1,6 @@
 # XZ-1 camera tests 3 and 4: the plugin's memory, and the camera's own colour
 
-Written Dec 23, 2026, **not run**. Two plugins run from the card as `FILMDEV.BIN`, one after the other in one session. Nothing is flashed and
+Written Dec 23, 2026. **Part A (test 3) passed on the camera the same day; part B (test 4) not run.** Two plugins run from the card as `FILMDEV.BIN`, one after the other in one session. Nothing is flashed and
 no picture changes. The steps for the camera are in `flashtest/xz1/4-memory-and-colour/README.txt`.
 
 | Part | Plugin | sha256 | Size |
@@ -20,6 +20,13 @@ no picture changes. The steps for the camera are in `flashtest/xz1/4-memory-and-
 - **Changed:** the report has the first check that saw it, the range, and the first eight addresses with what they held. The blank run
   goes on to 0x6F663000, so the plugin can move. Do not run B.
 - It also shows that the loader takes `FILMDEV.BIN`, not tried on the XZ-1 before.
+
+**Result (Dec 23, 2026): passed.** Logs in `flashtest/xz1/4-memory-and-colour/result/a/`.
+
+- 369 checks in 390 s (240 needed): no word changed from 0x6F4C0F40 to 0x6F500000, and the plugin's code never changed.
+- Stack: at most 1,344 of 16,384 bytes. That includes a 1 KB margin the plugin leaves unwatched, so it is an upper limit, for this plugin.
+- The last log counts two card writes before it, the last with status 0, and `MEMSTART.LOG` is on the card: the loader ran `FILMDEV.BIN`, and the card writes work.
+- The logs do not show what was done with the camera meanwhile, so they do not say which functions (movie, burst, RAW Data Edit, HDMI) this covers.
 
 ## B: which matrix, curves and sharpening does the camera use?
 

@@ -1,24 +1,23 @@
 # XZ-1: next steps (open items only)
 
-Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (not run)](03-memory-and-colour-test.md).
+Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (part A passed, part B not run)](03-memory-and-colour-test.md).
 
 **Where it stands:** the loader and the `hello` plugin are on the camera (test 2). They load from flash, wait for the card and write a log.
-No hook has run on it yet, and nothing changes a picture.
+The plugin's memory stayed untouched
+in test 3, and the loader runs `FILMDEV.BIN` from the card. No hook has run on it yet, and nothing changes a picture.
 
 **Goal of the first stage:** one film look in the JPEG and in live view, chosen in a card file. Menu, on-screen name and grain come later.
 
-**Next: run tests 3 and 4 on the camera** (items 1 and 4, both written; `flashtest/xz1/4-memory-and-colour/README.txt`, about 20 minutes). Then 5. 3 is done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
+**Next: run test 4 on the camera** (item 4; part B of `flashtest/xz1/4-memory-and-colour/README.txt`, about 12 minutes). Then 5. 1 and 3 are done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
 as `FILMDEV.BIN` flashes nothing.
 
-## 1. Memory check (camera test 3, from the card)
+## 1. Memory check (camera test 3, passed Dec 23)
 
 Is the plugin's memory, 0x6F4C0000 to 0x6F4FE000, and the loader's stack above it (to 0x6F502000) left alone while the camera is used?
 Everything below depends on it.
 
 - [x] The plugin is `plugin/memcheck`, with simulator tests (Dec 23).
-- [ ] Run it: part A of [03](03-memory-and-colour-test.md).
-- Passed when no word changed over at least 240 checks. This also shows that the loader takes `FILMDEV.BIN` (not tried on the XZ-1).
-- If a word changed: its address says what to avoid. The blank run goes on to 0x6F663000, so there is room to move.
+- [x] Run: 369 checks in 390 s, nothing changed; the loader takes `FILMDEV.BIN` ([03](03-memory-and-colour-test.md), part A).
 
 ## 2. Recovery and the updater
 
@@ -42,7 +41,7 @@ Found and compared with the E-P2's: [README](README.md), "The image functions". 
 The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are not the E-P2's.
 
 - [x] The read-only probe is `plugin/colourprobe`, with simulator tests and `decode.py` for its log (Dec 23).
-- [ ] Run it: part B of [03](03-memory-and-colour-test.md), only if part A passed.
+- [ ] Run it: part B of [03](03-memory-and-colour-test.md). Part A passed, so it can go ahead.
 - [ ] Compare the logged stock matrix with the E-P2's. The 26 looks multiply the camera's own matrix, so they may carry over; the photos decide.
 - [ ] A camera model for the preview (`looklab/camera.py` knows only the E-P2), from RAW plus JPEG pairs.
 
