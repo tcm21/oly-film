@@ -19,8 +19,8 @@ Built (Dec 19); on the camera (test 54) the picker and the develop work.
   the camera has drawn into; whether that is the cause is not checked.
 - **Preview on the dialog (asked by the author, Dec 19):** the photo changes to the picked look while choosing. Built Dec 23
   (`preview.c`, [15](15-in-camera-editor.md)), works on the camera from the card: about 1 s for the first look, 0.3 s for each next
-  (test 90 run 2, [04](04-camera-tests.md)). **Next: the rest of test 90** (Execute, grain, EXIF names, Cancel, upright), nothing flashed:
-  `flashtest/ep2/90-raw-preview`. Flash only after its log has been read.
+  (test 90 run 2, [04](04-camera-tests.md)). Test 90 passed, with Execute, grain and EXIF names. **Next: flash it, test 91**,
+  `flashtest/ep2/91-raw-preview-flash` (laid out, not run).
 - Later, if the preview works: upright and non-4:3 photos (they keep the name only), and the grain in the preview.
 - Layout A is for the author to judge on the camera.
 - `osdtext_raw_dialog`, the pixel test that failed (test 48), is still used by the plugin (`osdname.c`, with `osdtext_raw_title`) and by rawprobe.

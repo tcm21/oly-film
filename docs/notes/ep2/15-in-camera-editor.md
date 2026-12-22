@@ -309,7 +309,7 @@ and 48. Test 54 checks it on the camera.
 - The photo behind changes to the pick: works from the card, not flashed (below).
 - The text goes when the dialog does, with nothing left on the progress screen or the OK menu.
 
-**Preview (asked by the author, Dec 19; built Dec 23; works from the card, test 90 run 2; Execute after it not tried).** While LEFT and RIGHT step the
+**Preview (asked by the author, Dec 19; built Dec 23; passed from the card, test 90; not flashed).** While LEFT and RIGHT step the
 pick, the photo on the dialog changes to that look (`plugin/filmlook/preview.c`; `filmlook.rawpreview=off` leaves it out).
 
 - **A real develop, not a recolouring.** The JPEG on screen has the look it was shot with, so changing its colours would put one
@@ -328,8 +328,7 @@ pick, the photo on the dialog changes to that look (`plugin/filmlook/preview.c`;
   when a step fails. The log says which.
 - Not shown: the grain, and fine detail (the preview is small). Art filters and picture mode 0x43 (as mode 9) may differ from Execute:
   the overlay's develop turns them off or changes them.
-- To see on the camera (test 90): how long the load and a develop take, whether MENU redraws the photo by itself, whether raw frames and
-  heap blocks are free in playback, and whether the preview has the colours of the developed JPEG.
+- On the camera: about 1 s for the first look, 0.3 s for each next one. MENU draws the photo again by itself.
 
 **Design.**
 

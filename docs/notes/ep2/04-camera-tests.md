@@ -1057,7 +1057,7 @@ model from its look-OFF JPEG (`looklab check --card`), Oklab x100 over 44,000 bl
 - The author: nothing odd in live view or on the camera.
 - Not covered: strong colours and bright highlights (the scene has few), Camera Saturation -2, -1 and +2 from the editor.
 
-## The picked look on RAW Data Edit's photo (test 90, Dec 23): works, the rest of the test open
+## The picked look on RAW Data Edit's photo (test 90, Dec 23): passed from the card
 
 `flashtest/ep2/90-raw-preview`, the plugin from the card, nothing flashed. Questions: does the photo behind the dialog change to the
 pick, in what time, with the colours Execute gives; does the photo come back after MENU; do Execute, its grain and the EXIF names
@@ -1079,8 +1079,18 @@ picks in each of two dialogs, no failed step:
 - 7552 of the stack's 8192 bytes were never used. One raw frame in use, ours.
 - After MENU ours was not put back: the frame on screen was no longer the one we drew in, or the camera had drawn it again.
 
-Not run: fast presses, OK (Execute, Cancel, OK at once), the grain, the EXIF names after it, upright photos, the INFO views, and a comparison of
-the preview's colours with the developed JPEG.
+**Run 3 (the same plugin): passed.** Six dialogs with a preview, no failed step, about 11.5 minutes without a freeze.
+
+- **Fast presses:** a pick that changed during the load or a develop was never shown; the last one was.
+- **Execute after a preview,** four times. The names are right: Velvia, Tri-X (twice, byte for byte the same JPEG), Portra with Grain High; a shot
+  taken straight after has the shooting look, Kodak Gold.
+- **The developed colours are the looks':** against the look-OFF JPEG (`looklab check`) Velvia 0.17, Tri-X 0.08.
+- **Grain HIGH after a preview** found room in the heap (texture, 1.2 s).
+- OK reached the camera 0.04 s after our memory was back, with the photo put back first. Cancel puts the photo back too.
+- Leaving with the shutter button and from another INFO view: no trouble in the log. All seven ORFs decode, with no empty rows.
+- **Upright photo:** the name only (NO RATIO), as meant. Its place is 540 x 240 at 210 0, already turned.
+- Not covered: an OK that came during a load or develop (the one meant for it came 0.1 s after the develop; simulator only), and the preview's colours
+  measured against the JPEG's (nobody photographed the screen).
 
 Changed for run 2: both checks gone; with the log on, the dialog shows the preview's step or the reason; the log is written 2 s after
 a dialog left without OK.
