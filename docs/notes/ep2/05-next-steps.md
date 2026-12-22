@@ -116,9 +116,9 @@ Velvia at 3200: all passed. Open:
     neighbouring raw frames that no shot uses, marked taken in the camera's own list so that the shutter goes round them ([ep2-port](../../ep2-port.md)).
   - **Flashed: camera test 88 passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/88-grain-flash`, image `7b160bbd`, the plugin of test 87). All levels at
     their strength, 20 RAWs whole, sequences and RAW Data Edit fine.
-  - **Open: the EXIF name of a photo can be wrong** when look, strength or grain is changed within about 1.5 s after the shot (found in test 88; the picture and the
+  - **For the next flash (the author, Dec 22): fix the EXIF name of a photo,** which can be wrong when look, strength or grain is changed within about 1.5 s after the shot (found in test 88; the picture and the
     RAW's name are right). To fix: note the settings when the picture is developed (modes 0, 1 and grain.c's own develop), and use them at the mode 4 pass
-    (`fl_note_still`). Then a card test, and a flash with whatever comes next.
+    (`fl_note_still`). Not started. Card test first, then in the next flash; not worth one of its own.
   - Not tried: other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to
