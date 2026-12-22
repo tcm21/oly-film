@@ -2,9 +2,10 @@
 
 What it shows is the camera model's answer (camera.py), worked out here, so the page holds no
 model of its own and nothing from the firmware. The controls are what a look can hold: the colour
-matrix (rows summing to 1), contrast, saturation, warmth (the R and B white balance gains, which
+matrix (rows summing to 1), contrast, saturation, sharpness, warmth (the R and B white balance gains, which
 the plugin scales), Highlight and Shadow (the tone curve) and toning (per channel, in shadows and
-highlights). A look's other fields (grain, halation, Color Chrome, white balance shift, colour maps)
+highlights). The page names and signs its sliders as Lightroom does (Temp and Tint, Shadows, Color
+Grading) and turns them into these. A look's other fields (grain, halation, Color Chrome, white balance shift, colour maps)
 are not edited, but a saved look keeps them. Saved looks go to out/edits/; a look can also be
 downloaded as a .cube or a Lightroom .xmp profile.
 
@@ -66,10 +67,11 @@ def controls_of(look: looks.Look) -> dict:
             "strength": 100.0, "hue": 0.0, "mono": mono,
             "weights": [float(m[0, 0]), float(m[0, 1])] if mono else [30.0, 59.0],
             "contrast": look.picture.get("contrast"), "saturation": look.picture.get("saturation"),
+            "sharpness": look.picture.get("sharpness"),
             "warmth": list(look.warmth),
             "curve": {k: float(look.curve.get(k, 0.0)) for k in looks.CURVES},
             "toning": list(look.toning),
-            "keep": {k: v for k, v in look.picture.items() if k in ("sharpness", "noise_filter")},
+            "keep": {k: v for k, v in look.picture.items() if k == "noise_filter"},
             "other": extras_of(look)}
 
 
@@ -137,7 +139,7 @@ def toning_of(controls: dict) -> list[int]:
 
 def picture_of(controls: dict) -> dict:
     out = dict(controls.get("keep") or {})
-    for key in ("contrast", "saturation"):
+    for key in ("contrast", "saturation", "sharpness"):
         if controls.get(key) is not None:
             out[key] = controls[key]
     return out

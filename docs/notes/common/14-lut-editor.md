@@ -227,6 +227,11 @@ that the camera model reads: Highlight and Shadow, toning, and warmth. A saved l
 not edit (grain, halation, Color Chrome, white balance shift, colour maps), and the export lists grain and halation
 as not in the cube. Preview, cube and card agree in the tests (host, 504 passed in WSL).
 
+**Dec 23 (`oly-film`):** the editor's sliders have Lightroom names and signs (Temp and Tint, Shadows + brightens, Color
+Grading, B&W Mix; the table is in the README). Only the page converts: the look files and the card format are as
+before. New: Sharpness (not in the preview), Camera Saturation -2 to +2, warmth to the look file's +-300. The channel
+mixer is under Advanced. Not remade as Lightroom's Calibration, which would need a conversion of the matrix.
+
 **Dec 20 (`oly-film`, fit):** `looklab fit` (cube to look) now searches warmth (R and B), Highlight and Shadow and
 the six toning values as well as the matrix, contrast and saturation, and writes them to the look file. The fitted
 look goes through `card.check_range`, `card.generate` and `card.read` in `tests/test_fit.py`. The round trip of the 25

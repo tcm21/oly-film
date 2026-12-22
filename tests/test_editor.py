@@ -95,6 +95,19 @@ def test_warmth_is_saved_and_checked(session):
             session.save(dict(controls, warmth=bad), "Bad", "Bad", "BAD", "BAD", "Gold200")
 
 
+def test_sharpness_and_every_saturation_step_reach_the_card(session):
+    for step in (-2, -1, 0, 1, 2):
+        controls = dict(editor.controls_of(LOOKS["Gold200"]), sharpness=step, saturation=step)
+        _, info = session.preview(0, controls)
+        assert info["warnings"] == []
+        path = session.save(controls, "Steps", "Steps", "STEP", "STEPS", "Gold200")
+        look = looks.parse("Steps", looks.read_file(path))
+        assert (look.picture["sharpness"], look.picture["saturation"]) == (step, step)
+        assert f"|{step},{look.picture['contrast']},{step}|" in card.generate(FLASHED, [("Gold200", look)])
+    controls = dict(editor.controls_of(LOOKS["Portra400"]), sharpness=None)
+    assert "sharpness" not in editor.picture_of(controls)
+
+
 def test_saving_keeps_what_the_card_takes(session, tmp_path):
     controls = editor.controls_of(LOOKS["Gold200"])
     controls["strength"] = 90.0

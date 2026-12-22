@@ -131,7 +131,7 @@ Explained in [14-lut-editor](../common/14-lut-editor.md), [16-card-looks](16-car
 [oly-film/README.md](../../../README.md). Open:
 
 - Looks made in the editor, and its slot picker (`FILMFX.CFG` and `FILMFX.LKS`), have not been on the camera.
-- The editor's warmth sliders have not been checked against a camera photo.
+- The editor's Temp and Tint sliders (the look's warmth) have not been checked against a camera photo.
 - The XZ-1 Natural look is a card file only and not in `looks/index.json`. To ship it flashed: add it to
   `looks/index.json`, rebuild, and run a camera test.
 - The camera's 6-colour saturation and hue stage ([14](../common/14-lut-editor.md)) is traced statically only (Dec 16) and

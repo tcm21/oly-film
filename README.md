@@ -247,7 +247,7 @@ The Amount slider fades it, and every other slider still works on top.
 uv run looklab edit path/to/PHOTO.JPG --stock path/to/OLY_E_070_1302_0000_0000.BIN [--target FILE]
 ```
 
-then open the address it prints (this computer only). Sliders for the colour matrix, contrast and saturation,
+then open the address it prints (this computer only). Sliders named as in Lightroom,
 shown on camera JPEGs as the camera would make them: the same model as `check`, which is what the picture is
 worth. With Kodak Gold on one stock shot it came within 0.18 (Oklab x100, block means, p90 0.32) of the camera's
 own Gold JPEG. Start from any flashed look or one in `out/fits/`; "Save look" writes `out/edits/<id>.json` and
@@ -261,7 +261,19 @@ shows the `card` command that puts it on the camera.
 
 *Further down the sidebar: saving a look for the camera, `.cube` and Lightroom exports, and the eight slots that "Write FILMFX.CFG" puts on the card.*
 
-Two sliders (red and blue gain, per mille) are the look's warmth. "Download .cube" and "Download Lightroom profile (.xmp)"
+The names are Lightroom's, the units are the camera's:
+
+| Sliders | In the look file |
+|---|---|
+| Temp, Tint | `warmth`: half the difference and half the sum of the red and blue gains, per mille |
+| Highlights, Shadows | `curve`, in steps; Shadows + brightens, the opposite sign of the file's `shadow` |
+| Saturation, Hue | `matrix`: colour strength less 100%, and a hue turn in degrees |
+| B&W Mix | `matrix`: the grey's red, green and blue weights |
+| Color Grading, Shadows and Highlights | `toning`: the three per mille offsets as hue, saturation and brightness |
+| Camera Contrast, Camera Saturation, Sharpness | `picture`, -2 to +2, or the camera's own |
+| Advanced: channel mixer | `matrix`: how much of each channel goes into the others |
+
+"Download .cube" and "Download Lightroom profile (.xmp)"
 (sidebar) give the look as on the page, from the stock JPEG at strength 100%, warmth included, with no card limits: the same
 files as `looklab cube` and `looklab xmp`.
 
@@ -269,7 +281,7 @@ files as `looklab cube` and `looklab xmp`.
 look, to steer towards.
 
 - Photos must be E-P2 JPEGs as the camera wrote them, taken with FILM LOOK off; the preview is at strength 100%.
-- Sharpness, the noise filter, and grain are not shown.
+- Sharpness, the noise filter, and grain are not shown in the preview.
 
 **The eight slots.** The bottom of the sidebar has a picker for the eight FILM LOOK slots: each takes a flashed look
 or one of your look files (`out/edits`, `out/fits`). "Write FILMFX.CFG" writes `out/slots/FILMFX.CFG` (the options of

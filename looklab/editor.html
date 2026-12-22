@@ -22,6 +22,10 @@ figure { margin: 0; min-width: 0; }
 figure img { width: 100%; display: block; }
 figcaption { padding: 2px 0 4px; color: #aaa; }
 .warn { color: #ffb347; }
+.hint { color: #999; margin: 4px 0; }
+summary { cursor: pointer; }
+summary h2 { display: inline-block; }
+input.hue { appearance: none; height: 8px; border-radius: 4px; background: linear-gradient(to right, #f55, #dd4, #4d4, #4dd, #66f, #d4d, #f55); }
 code, pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; user-select: all; }
 [hidden] { display: none !important; }
 @media (max-width: 800px) { body { display: block; } aside { width: auto; height: auto; } }
@@ -31,27 +35,34 @@ code, pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; user-
   <select id="start"></select>
   <div class="row"><button id="reset">Back to it</button></div>
 
-  <div id="colour">
-    <h2>Colour</h2>
-    <div id="simple"></div>
-    <h2>Channel mixer (%)</h2>
-    <div id="mix"></div>
-  </div>
-  <div id="grey" hidden><h2>Grey from (%)</h2><div id="weights"></div></div>
+  <h2>Basic</h2>
   <div class="row"><label><input type="checkbox" id="mono"> Black and white</label></div>
-
-  <h2>Warmth (per mille of the white balance gains)</h2>
   <div id="warmth"></div>
-
-  <h2>Highlight and Shadow (steps)</h2>
   <div id="curve"></div>
+  <div id="simple"></div>
 
-  <h2>Toning (per mille)</h2>
-  <div id="toning"></div>
+  <div id="grey" hidden>
+    <h2>B&amp;W Mix (%)</h2>
+    <div id="weights"></div>
+    <label class="s" title="What Red and Green leave of 100"><span>Blue</span><span class="hint">the rest</span><output id="blue"></output></label>
+  </div>
 
-  <h2>Picture mode</h2>
-  <div class="row">Contrast <select id="contrast"></select></div>
-  <div class="row">Saturation <select id="saturation"></select></div>
+  <h2>Color Grading: Shadows</h2>
+  <div id="grade0"></div>
+  <h2>Color Grading: Highlights</h2>
+  <div id="grade1"></div>
+
+  <h2>Camera settings</h2>
+  <div class="row">Camera Contrast <select id="contrast"></select></div>
+  <div class="row">Camera Saturation <select id="saturation"></select></div>
+  <div class="row">Sharpness <select id="sharpness"></select></div>
+  <p class="hint">Sharpness is saved with the look, but the preview does not show it.</p>
+
+  <details id="advanced">
+    <summary><h2>Advanced</h2></summary>
+    <div>Channel mixer (%)</div>
+    <div id="mix"></div>
+  </details>
 
   <h2>Save for the camera</h2>
   <div class="row">File name <input type="text" id="ident" size="14" maxlength="14"></div>
@@ -86,7 +97,46 @@ code, pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; user-
 </main>
 <script>
 const $ = id => document.getElementById(id);
-let state, controls, busy = false, again = false, url = null, preview = null;
+let state, controls, grades, busy = false, again = false, url = null, preview = null;
+
+// The page's sliders are named and signed as in Lightroom; `controls` holds the look file's own values
+// (looklab/editor.py). Temp and Tint are half the difference and half the sum of the R and B gains.
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const WARMTH_MAX = 300, TONING_MAX = 100;  // as in looklab/looks.py
+const temp = () => (controls.warmth[0] - controls.warmth[1]) / 2;
+const tint = () => (controls.warmth[0] + controls.warmth[1]) / 2;
+function setTemp(v) {
+  const n = tint(), t = clamp(v, Math.abs(n) - WARMTH_MAX, WARMTH_MAX - Math.abs(n));
+  controls.warmth = [n + t, n - t];
+}
+function setTint(v) {
+  const t = temp(), n = clamp(v, Math.abs(t) - WARMTH_MAX, WARMTH_MAX - Math.abs(t));
+  controls.warmth = [n + t, n - t];
+}
+
+// Color Grading: three toning offsets (R, G, B) as hue, saturation and luminance. The colour part has
+// no brightness (BT.601), so Hue and Saturation leave Luminance alone. Hue is kept while Saturation is 0.
+const LUMA = [0.299, 0.587, 0.114];
+const luma = c => c.reduce((sum, v, k) => sum + LUMA[k] * v, 0);
+function tintOf(hue) {
+  const c = [0, 120, 240].map(a => Math.cos((hue - a) * Math.PI / 180)), y = luma(c);
+  return c.map(v => v - y);
+}
+function gradeOf(rgb) {
+  const a = 2 / 3 * (rgb[0] - (rgb[1] + rgb[2]) / 2), b = (rgb[1] - rgb[2]) / Math.sqrt(3), sat = Math.hypot(a, b);
+  return { hue: sat < 1e-9 ? 0 : (Math.atan2(b, a) * 180 / Math.PI + 360) % 360, sat, lum: luma(rgb) };
+}
+function setGrade(part, key, v) {
+  const g = grades[part];
+  g[key] = v;
+  const colour = tintOf(g.hue);
+  // stay within what a look can hold: the slider that moved stops, or Saturation gives way to Hue
+  if (key === "lum")
+    g.lum = clamp(v, -TONING_MAX - Math.min(...colour) * g.sat, TONING_MAX - Math.max(...colour) * g.sat);
+  else
+    g.sat = Math.min(g.sat, ...colour.map(c => Math.abs(c) < 1e-9 ? Infinity : (TONING_MAX - Math.sign(c) * g.lum) / Math.abs(c)));
+  colour.forEach((c, k) => controls.toning[3 * part + k] = clamp(g.lum + g.sat * c, -TONING_MAX, TONING_MAX));
+}
 
 function slider(box, name, min, max, step, get, set, digits = 0) {
   const l = document.createElement("label");
@@ -94,47 +144,54 @@ function slider(box, name, min, max, step, get, set, digits = 0) {
   l.innerHTML = `<span></span><input type="range" min="${min}" max="${max}" step="${step}"><output></output>`;
   l.firstChild.textContent = name;
   const input = l.querySelector("input"), out = l.querySelector("output");
-  input.addEventListener("input", () => { stopPreview(); set(+input.value); out.value = (+input.value).toFixed(digits); draw(); });
+  input.addEventListener("input", () => { stopPreview(); set(+input.value); show(); draw(); });
   input.addEventListener("dblclick", () => { stopPreview(); set(+(input.dataset.start ?? 0)); show(); draw(); });
-  l.show = () => { input.value = get(); out.value = get().toFixed(digits); };
+  l.show = () => {
+    const v = get();
+    input.value = v;
+    out.value = (Math.abs(v) < 0.5 / 10 ** digits ? 0 : v).toFixed(digits);
+  };
   $(box).append(l);
   return l;
 }
 const sliders = [
-  slider("simple", "Strength", 0, 200, "any", () => controls.strength, v => controls.strength = v),
-  slider("simple", "Hue turn", -60, 60, "any", () => controls.hue, v => controls.hue = v),
+  slider("warmth", "Temp", -WARMTH_MAX, WARMTH_MAX, 0.5, temp, setTemp, 1),
+  slider("warmth", "Tint", -WARMTH_MAX, WARMTH_MAX, 0.5, tint, setTint, 1),
+  slider("curve", "Highlights", -4, 4, 0.1, () => controls.curve.highlight, v => controls.curve.highlight = Math.round(v * 10) / 10, 1),
+  // the camera's Shadow + darkens
+  slider("curve", "Shadows", -4, 4, 0.1, () => -controls.curve.shadow, v => controls.curve.shadow = -Math.round(v * 10) / 10, 1),
+  slider("simple", "Saturation", -100, 100, "any", () => controls.strength - 100, v => controls.strength = v + 100),
+  slider("simple", "Hue", -60, 60, "any", () => controls.hue, v => controls.hue = v),
   ...["Red + G", "Red + B", "Green + R", "Green + B", "Blue + R", "Blue + G"].map((name, i) =>
     slider("mix", name, -150, 150, "any", () => controls.mix[i], v => controls.mix[i] = v)),
   slider("weights", "Red", -50, 150, "any", () => controls.weights[0], v => controls.weights[0] = v),
   slider("weights", "Green", -50, 150, "any", () => controls.weights[1], v => controls.weights[1] = v),
-  slider("warmth", "Red gain", -100, 100, 1, () => controls.warmth[0], v => controls.warmth[0] = v),
-  slider("warmth", "Blue gain", -100, 100, 1, () => controls.warmth[1], v => controls.warmth[1] = v),
-  slider("curve", "Highlight", -4, 4, 0.1, () => controls.curve.highlight, v => controls.curve.highlight = Math.round(v * 10) / 10, 1),
-  slider("curve", "Shadow", -4, 4, 0.1, () => controls.curve.shadow, v => controls.curve.shadow = Math.round(v * 10) / 10, 1),
-  ...["Shadow R", "Shadow G", "Shadow B", "Highlight R", "Highlight G", "Highlight B"].map((name, i) =>
-    slider("toning", name, -100, 100, 1, () => controls.toning[i], v => controls.toning[i] = v)),
+  ...[0, 1].flatMap(part => [["Hue", "hue", 0, 360], ["Saturation", "sat", 0, 100], ["Luminance", "lum", -100, 100]].map(
+    ([name, key, min, max]) => slider(`grade${part}`, name, min, max, "any", () => grades[part][key], v => setGrade(part, key, v)))),
 ];
+for (const part of [0, 1]) $(`grade${part}`).querySelector("input").classList.add("hue");
 
 function options(select, list) {
   select.replaceChildren(...list.map(([value, text]) => new Option(text, value)));
 }
 const steps = [["", "camera's"], ["-2", "-2"], ["-1", "-1"], ["0", "0"], ["1", "+1"], ["2", "+2"]];
-options($("contrast"), steps);
-options($("saturation"), steps.filter(s => ["", "0", "1"].includes(s[0])));
+const settings = ["contrast", "saturation", "sharpness"];
+settings.forEach(key => options($(key), steps));
 
 function show() {
   sliders.forEach(s => s.show());
   $("mono").checked = controls.mono;
-  $("colour").hidden = controls.mono;
+  $("simple").hidden = $("advanced").hidden = controls.mono;
   $("grey").hidden = !controls.mono;
-  $("contrast").value = controls.contrast ?? "";
-  $("saturation").value = controls.saturation ?? "";
+  $("blue").value = (100 - controls.weights[0] - controls.weights[1]).toFixed(0);
+  settings.forEach(key => $(key).value = controls[key] ?? "");
 }
 
 function begin() {
   stopPreview();
   const s = state.starts.find(x => x.key === $("start").value);
   controls = structuredClone(s.controls);
+  grades = [gradeOf(controls.toning.slice(0, 3)), gradeOf(controls.toning.slice(3))];
   // a name of its own, so that saving does not collide with the look it started from
   const flashed = !s.key.includes("/");
   $("ident").value = flashed ? (s.id + "_2").slice(0, 14) : s.id;
@@ -228,7 +285,7 @@ $("start").addEventListener("change", begin);
 $("reset").addEventListener("click", begin);
 $("photo").addEventListener("change", photoChanged);
 $("mono").addEventListener("change", e => { stopPreview(); controls.mono = e.target.checked; show(); draw(); });
-for (const key of ["contrast", "saturation"])
+for (const key of settings)
   $(key).addEventListener("change", e => { stopPreview(); controls[key] = e.target.value === "" ? null : +e.target.value; draw(); });
 $("open").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", async e => {
