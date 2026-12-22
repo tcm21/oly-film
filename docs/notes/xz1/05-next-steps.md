@@ -32,8 +32,7 @@ Everything below depends on it.
 Found and compared with the E-P2's: [README](README.md), "The image functions". The hook points for the matrix, tone curve and sharpening are in
 `cameras/xz1/arch/firmware.toml`, in RAM, with bytes that can be moved. Left open:
 
-- [ ] Whether the XZ-1 offers RAW Data Edit at all (OK in playback does nothing; look under MENU, Playback Menu, Edit), and if so whether it uses
-      the same builders, and in which mode (test 4 makes one). It was not used in the memory check.
+- [ ] Whether RAW Data Edit (MENU, Playback Menu, Edit, Sel. Image) uses the same builders, and in which mode (test 4 makes one). It was not used in the memory check.
 - [ ] What the extra tone curve step is for (IMG_PARAM flag 0x2, `FUN_6ed4a78b`). A look's curve replaces its result.
 - [ ] Which settings the ids of `camera_info_get` name, and which queue carries the buttons (for choosing a look on the camera).
 
@@ -63,7 +62,7 @@ In the order suggested; each is its own piece of work.
    search of its English menu text found no "Fn" or "Function", so the way to choose is open: menu rows, or another button.
 2. **The look's name in EXIF.** `exif_serialize` has a strong lead.
 3. **The look's name on the screen.** Needs the display layers and their pixel format.
-4. **Looks on RAW Data Edit.** The menu text is in the XZ-1's firmware; whether the camera offers it is open (item 3).
+4. **Looks on RAW Data Edit.** The XZ-1 has it, under MENU, Playback Menu, Edit, Sel. Image.
 5. **Grain.** The E-P2's way weakens the noise filter. The search found no "Noise Filter" text in the XZ-1's menu, so it may have no such setting.
 6. **Highlight and Shadow, toning.** They need the curve upload and the three channel tables.
 

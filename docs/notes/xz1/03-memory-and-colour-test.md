@@ -27,8 +27,8 @@ no picture changes. The steps for the camera are in `flashtest/xz1/4-memory-and-
 - Stack: at most 1,344 of 16,384 bytes. That includes a 1 KB margin the plugin leaves unwatched, so it is an upper limit, for this plugin.
 - The last log counts two card writes before it, the last with status 0, and `MEMSTART.LOG` is on the card: the loader ran `FILMDEV.BIN`, and the card writes work.
 - The logs do not show what was done with the camera meanwhile, so they do not say which functions (movie, burst, HDMI) this covers.
-- **Not covered: RAW Data Edit.** The author found that OK in playback does nothing on the XZ-1. The firmware has the texts "RAW Data Edit" and "JPEG Edit",
-  and other Olympus cameras have them under MENU, Playback Menu, Edit, Sel. Image. Not yet confirmed on this camera; part B tries that way.
+- **Not covered: RAW Data Edit.** OK in playback does nothing on the XZ-1. It is under MENU, Playback Menu, Edit, Sel. Image, a RAW photo, OK
+  (seen on the camera by the author, Dec 23). Part B makes one.
 
 ## B: which matrix, curves and sharpening does the camera use?
 
