@@ -142,7 +142,7 @@ Most useful first. Explained in the test files under `tests/`.
   1b. Probe run Dec 22 ([04](04-camera-tests.md), test 74): with a directional menu up the last OSD flip is to the first
      buffer (0xAF010000), on the plain screen (also with the histogram or the level gauge) to the second (0xAF064600): 6 of 6
      and 3 of 3. Built Dec 22 (`osdname_dirmenu`, used by the Fn hook only; simulator checks added; 513 tests pass): plugin
-     4bddf0d1, image d1b0c1dd. Flash test written, not run: `flashtest/ep2/75-fn-menu-fix`. The check is a flip parity, not a
+     4bddf0d1, image d1b0c1dd. Card test 75 written, not run (`flashtest/ep2/75-fn-menu-fix`: part A from the card as FILMDEV.BIN, part B flash with a fallback image). The check is a flip parity, not a
      menu flag, so the risk is Fn doing nothing on a plain screen; the test hunts for that. Not in `[known.*]` until it passes.
   2. Find how the plugin's Fn press handler decides to open the panel, and what it can read to tell that a directional
      menu is up (a stock state flag or the menu's task, from the Ghidra project). The Super Control Panel already blocks
