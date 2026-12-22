@@ -2,7 +2,7 @@
 parses and names code in the stock image, the hello plugin builds, and the image differs from stock in
 the loader's two edits and the plugin's room only, and reads back.
 
-Static only: nothing here has run on the camera (docs/notes/xz1/README.md)."""
+The image functions in the table are static only (docs/notes/xz1/README.md)."""
 
 import os
 import struct
@@ -41,6 +41,44 @@ def test_the_loaders_own_symbols_agree_with_the_table():
     table = {f.name: f.address for f in fwapi.load(ARCH / "firmware.toml").functions}
     for name in ("OlyTaskSleep", "OlyTaskCreate", "fat_load_file", "irq_mask", "dcache_purge_all"):
         assert f"{name.lower()} = 0x{table[name]:x};" in ld, name
+
+
+def calls_and_jumps(code: bytes, base: int) -> dict[int, list[tuple[int, int, int | None]]]:
+    """Every byte pattern of a CALL, JMP or branch by its target: (address, register mask, frame), None for no CALL."""
+    out: dict[int, list[tuple[int, int, int | None]]] = {}
+    for i in range(len(code) - 7):
+        op = code[i]
+        if op in (0xDD, 0xDC):
+            size = 5
+        elif op in (0xCD, 0xCC):
+            size = 3
+        elif 0xC0 <= op <= 0xCA:
+            size = 2
+        else:
+            continue
+        target = base + i + int.from_bytes(code[i + 1:i + size], "little", signed=True)
+        call = (code[i + size], code[i + size + 1]) if op in (0xDD, 0xCD) else (0, None)
+        out.setdefault(target, []).append((base + i, *call))
+    return out
+
+
+@needs_stock
+def test_functions_and_hooks_against_the_stock_code():
+    """Register list and frame of each function are those of all its CALLs; a hook's span holds the declared bytes
+    and nothing jumps into it."""
+    code = container.unpack(STOCK.read_bytes()).blocks[0].body
+    to = calls_and_jumps(code, CAM.base)
+    functions = fwapi.load(ARCH / "firmware.toml").functions
+    assert {f.name for f in functions if f.hook} >= {"img_exec", "img_curve_build", "img_curve_build89"}
+    for f in functions:
+        mask = sum({"d2": 0x80, "d3": 0x40, "a2": 0x20, "a3": 0x10}[r] for r in f.saves)
+        calls = {(regs, frame) for _, regs, frame in to.get(f.address, []) if frame is not None}
+        assert calls <= {(mask, f.frame)}, f.name
+        if f.hook:
+            assert calls, f.name
+            off, n = f.address - CAM.base, len(f.hook.relocate)
+            assert code[off:off + n] == f.hook.relocate, f.name
+            assert not any(to.get(f.address + k) for k in range(1, n)), f.name
 
 
 @needs_stock

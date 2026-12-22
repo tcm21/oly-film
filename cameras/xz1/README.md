@@ -18,5 +18,6 @@ The card updater was read (Dec 17): same checks as the E-P2 (model bytes 0x0710,
 
 `arch/` is the plugin runtime (the E-P2's ported: `target.toml`, `link.ld`, `crt0.S`, `file.c`, `usb.c`, `oly_target.h`, and `firmware.toml` with the functions and data the runtime uses) and `plugin/hello/` is a test payload that logs to `C:\FILMFX.LOG`. `uv run olyfw --camera xz1 build --stock ../firmware/xz1-1.5/OLY_E_071_1502_0000_0000.BIN` builds `out/card/DCOLYMP/E0719999.BIN` (stock plus the hook, the stub and the 3 KB plugin; the rest of the image is stock). No hooks (`hooks.c`), no menu rows and no film-look plugin on the XZ-1 yet. The update file name and key (OK) are camera-tested (stock reflash). Seen working in test 2: the mounted flag, the whole-file write, the timer, the task priority. Unverified in `arch/`: the base-directory offset 0x1C of `fat_drive_info` (read at the XZ-1's own caller at 0x6EC9DEC2), the delete call (`oly_fremove`), the boot-cause word (the wake-reason index, as the XZ-1 has no located power-on factor), the USB-boot test.
 
-Not known yet: the power-on key, a free RAM area for the plugin, the loader patch sites, the file I/O
-functions, the image pipeline hooks. Plan: `docs/notes/xz1/`.
+The image functions and hook points (colour matrix, tone curve, sharpening, noise filter, EXIF) are in `arch/firmware.toml`, static only (Dec 22); `arch/insn-forms.tsv` is the XZ-1's own instruction table.
+
+Not known yet: whether the plugin's RAM stays free, the menu tables, the display layers. Plan: `docs/notes/xz1/`.

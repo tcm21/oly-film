@@ -1,5 +1,5 @@
-# Olympus XZ-1 (TruePic V) v1.5 with the flashed loader (cameras/xz1/loader/flash.toml). NOT TRIED ON THE
-# CAMERA. Every value comes from the XZ-1 firmware (docs/notes/xz1/README.md).
+# Olympus XZ-1 (TruePic V) v1.5 with the flashed loader (cameras/xz1/loader/flash.toml); ran on the
+# camera in test 2. Every value comes from the XZ-1 firmware (docs/notes/xz1/README.md).
 model = "XZ-1"                       # FILMFX.BIN header model field, checked by the loader (<= 8 ASCII chars)
 cflags = "cflags"                      # beside this file
 elf_machine = 89                       # EM_MN10300

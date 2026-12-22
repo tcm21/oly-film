@@ -58,13 +58,13 @@ def test_every_plugin_uses_what_has_run_on_the_camera(name, tmp_path):
 @needs_toolchain
 @pytest.mark.parametrize("cam", ["ep2", "xz1"])
 def test_the_loader_too(cam, tmp_path):
-    """Both against the E-P2's table: the XZ-1 has none yet. The texts behind the code are left out."""
+    """Each against its own camera's table. The texts behind the code are left out."""
     obj = tmp_path / "loader.o"
     run_tool([TOOLCHAIN.tool("as"), "-o", str(obj), str(ROOT / "cameras" / cam / "loader" / "loader.S")])
     texts = int(re.search(r"^([0-9a-f]+) \w fname$", run_tool([TOOLCHAIN.tool("nm"), str(obj)]), re.M)[1], 16)
     code = [i for i in isa.of_elf(obj, TOOLCHAIN) if i.address < texts]
     assert len(code) > 100
-    assert isa.check(code, isa.used_forms(plugin.ARCH)) == ([], [])
+    assert isa.check(code, isa.used_forms(plugin.arch_dir(cam))) == ([], [])
 
 
 @needs_toolchain

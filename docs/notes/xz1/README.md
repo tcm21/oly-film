@@ -94,6 +94,78 @@ Every piece the E-P2's FLASH loader ([06-port-notes.md](../ep2/06-port-notes.md)
 
 The loader, the mounted flag, priority 11 and the file write then worked on the camera (test 2, Dec 22). Still not shown: that RAM at 0x6F4C0000 stays free. The plugin runtime (`cameras/xz1/arch`), a `hello` test plugin and the image builder now exist (Dec 17, 2026): `olyfw --camera xz1 build` gives a card file `E0719999.BIN` that differs from stock in the hook (6 B), the stub (369 B) and the 3,040-byte plugin only, and reads back with valid checksums (`tests/test_xz1_image.py`). Still no hooks, menu rows or film-look plugin. The next camera test is the RAM canary check, from the card as `FILMDEV.BIN`.
 
+## The image functions (static, Dec 22, 2026)
+
+The image module is the E-P2's, in the same order in memory (about 0x6ED36400 to 0x6ED45000; the E-P2's 0x6F1EDD00 to 0x6F200000), so what
+[ep2-port.md](../../ep2-port.md) says about the pass holds here except as below. Functions were paired by their decompiled C
+(`tools/cmatch.py`), then compared line by line. In `cameras/xz1/arch/firmware.toml` with their register lists and hook bytes;
+`tests/test_xz1_image.py` checks those against every CALL in the stock image. Nothing here has run on the camera.
+
+| What | E-P2 | XZ-1 | The C compared |
+|---|---|---|---|
+| `img_exec`, `img_pass` | 0x6F1EDDC0, 0x6F1EE184 | 0x6ED36527, 0x6ED36A90 | the same |
+| Handler by `ucMode` | table 0x6F3105B8 | table 0x6EE6276C | modes grouped the same way |
+| Curve block, stills (modes 0 to 5) | 0x6F1FD3A7 | **0x6ED40603** | same steps; `[d2,a2,a3],0x20`, not the E-P2's list and frame |
+| Curve block, modes 8 and 9 | 0x6F1FE82F | **0x6ED42E90** | same steps; `[d2,a2,a3],0x18` |
+| Curve block, developed pictures (16, 21 to 23, 28) | 0x6F1FEC7F | 0x6ED43328 | the same but for constants |
+| Tone setup, matrix builder | 0x6F1FEED5, 0x6F1FEFF7 | 0x6ED43690, 0x6ED43819 | same steps |
+| 3x3 multiply, normaliser | 0x6F1FF366, 0x6F1FF5C5 | 0x6ED43B8E, 0x6ED43DED | the same |
+| Tone curve selector | 0x6F1FFDA2 | 0x6ED449A3 | one more step (below) |
+| Sharpening: threshold, strength | 0x6F1FF638, 0x6F1FF6C2 | 0x6ED43E60, 0x6ED43EEB | the same; other tables |
+| Write the block to the image processor | 0x6F1F4D97 | 0x6ED380F8 | the same |
+| Upload the curves | 0x6F1F5B0F | 0x6ED38E70 | one more condition (below); frame 0x10 |
+| Noise filter block, modes 0 to 5 and 8/9 | 0x6F1FD4C2, 0x6F1FE945 | 0x6ED40751, 0x6ED42FC3 | the same; two more filter codes skip it |
+| EXIF writer | 0x6F59364C | 0x6F07FF28 | same shape; ImageDescription at rec+0x5A8 |
+| `camera_info_get` | 0x6F373A3A | 0x6EDDE447 | same steps; frame 0x10; the setting ids are not checked |
+| `queue_send` | 0x6F190232 | 0x6EC9023D | same steps |
+| `sem_wait`, `sem_signal` | 0x6F190354, 0x6F1903AA | 0x6EC9036F, 0x6EC903C5 | the same |
+
+Also paired, for grain later, not in the table: the JPEG heap's find and free 0x6ED4EA69 and 0x6ED4D5D7 (16 blocks of 0x3310C0 bytes), the
+mix pass (mode 24) 0x6F07F4C2.
+
+**The curve block has the E-P2's layout:** matrix +0x38 to +0x49, sharpening +0x4C/+0x4E, tone curve pointer +0xE0, gamma curve pointer
++0xE4, Cross Process +0xE8 to +0xF0. The registers are the same too (0x9B610000, 0x9B612800).
+
+**What moved** (a plugin with the E-P2's offsets would read and write the wrong fields):
+
+| Field | E-P2 | XZ-1 |
+|---|---|---|
+| Handler's work block: ISO value (shSv) | +0x18 | +0x2C |
+| sharpness, contrast, gradation | +0x1D, +0x1E, +0x1F | +0xBD, +0xBE, +0xBF |
+| `ucExpose`, saturation | +0x20, +0x21 | +0xC0, +0xC1 |
+| `ucType`, noise filter, picture mode | +0x22, +0x23, +0x25 | +0xC2, +0xC3, +0xC5 |
+| `ucFunc`, `ucTcp` | +0x26, +0x2B | +0xC6, +0xCD |
+| IMG_PARAM: flags, matrix | +0x0C, +0x10 | +0x10, +0x14 |
+| sharpness, contrast, gradation, `ucExpose`, saturation, noise filter | +0x58 to +0x5D | +0x60 to +0x65 |
+| picture mode | +0x5F | +0x67 |
+
+IMG_CTRL's fields that were compared (+0, +0x1C, +0x34, +0x3C, +0x99, +0x9B) did not move.
+
+**What is different:**
+
+- **Tone curve.** After choosing the curve the selector can put it through a function (0x6ED4A78B) with five values from the shot, when IMG_PARAM's
+  flags have bit 0x2; the result is in RAM (0x608741D0 or 0x608743D0). What it is for is not read. A hook that replaces +0xE0 after
+  the builder also replaces this. The upload then sends +0xE0 whenever that step ran, and otherwise only when the pointer changed, as on the E-P2.
+- **ISO.** Sharpening tables have 12 ISO points, not 8. The strength's gain stops at 256 (1.0): the E-P2's goes on to 448.
+- **Filter codes** 0x5B to 0x5E, 0x60, 0x61, 0x68 and 0x69 are new.
+
+**Modes:**
+
+- Live view and movie frames: 8 or 9 (`FUN_6ee066a9`), as on the E-P2: 9 only when the request has bit 0 and not bit 0x20.
+- The still's JPEG (`FUN_6f089cd2`): mode 1, or 0 in one case (words +0x9D4 = 2 and +0x9D8 above 1 of the shot state), through the
+  retry loop 0x6ED3657E. The smaller pictures: 4 (`FUN_6f08b017`), and 3 or 4 (`FUN_6f08ed28`).
+- Art filters that go by way of memory (`FUN_6f089f65`): a develop in mode 4 to 0xAC02E9A0, then an encode in mode 21, the route the E-P2's
+  grain texture uses.
+- The still's IMG_CTRL is on the task's stack; the E-P2's is at a fixed address, which its grain code looks for.
+- RAW Data Edit: not traced.
+
+So the two builders cover live view and stills, as on the E-P2.
+
+**In RAM, and safe to patch at our start:** the reset code copies 0x6EC90000 to 0x6EF047A0 before anything else runs, `USTART1` 0x6F03B000 to
+0x6F4B5E0C before our hook. All hook points are inside. No branch lands in the bytes a hook replaces, and no block holds a pointer to them.
+
+**Instruction forms:** `cameras/xz1/arch/insn-forms.tsv`, from 1.54 million instructions. The builds now check XZ-1 plugins and the loader against it.
+
 ## Phase 0 steps
 
 1. *(Done.)* Import block 0 into Ghidra at 0x6EC81420 (seeds with `tools/seeds.py`, `NoReturnOff.java` as pre-script); project under `research/xz1/ghidra/`.
@@ -109,4 +181,4 @@ Step 5 passed, so Phase 1 follows the E-P2, after the RAM canary check.
 - The `sign:` string at 0x6EE89674. (The update key is OK, camera-tested Dec 17.)
 
 - Whether the XZ-1 can be recovered if a flash fails.
-- Sensor and raw format (10 MP CCD, TruePic V): the colour-matrix and tone-curve hooks must be found again.
+- Sensor and raw format (10 MP CCD, TruePic V). The colour-matrix and tone-curve hook points are found (above).

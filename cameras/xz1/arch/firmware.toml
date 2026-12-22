@@ -1,7 +1,9 @@
-# Firmware functions callable from plugins (XZ-1 v1.5 main-code-01 run addresses). NOT TRIED ON THE
-# CAMERA. Only what the runtime and the hello plugin use. Each address was found from the E-P2's by a
-# masked byte match (tools/xmatch.py) or read at the updater's call sites (docs/notes/xz1/README.md); the
-# register lists and frames are those of the functions' own RETs and of their call sites.
+# Firmware functions callable from plugins (XZ-1 v1.5 main-code-01 run addresses). What the runtime and the
+# hello plugin use ran on the camera in test 2 (docs/notes/xz1/02-loader-hello-test.md), except where a note
+# says otherwise; the image functions below are static only. Each address was found from the E-P2's by a
+# masked byte match (tools/xmatch.py) or by comparing the decompiled C (tools/cmatch.py), or read at the
+# updater's call sites (docs/notes/xz1/README.md); the register lists and frames are those of the functions'
+# own RETs and of all their CALLs (tests/test_xz1_image.py). They differ from the E-P2's in places.
 
 [dbg_puts]
 address = 0x6ED064C8
@@ -135,6 +137,194 @@ evidence = "medium"
 returns = "unsigned"
 args = ["d unsigned code"]
 note = "the callee of the 4 call sites that load 0x2020400 (the E-P2's check_usb_connect key) into D0; [d2,d3],0xc as the E-P2's. Not checked further"
+
+# --- the image pass (static, Dec 22, 2026; docs/notes/xz1/README.md, The image functions) ---
+# No branch byte pattern in main-code-01 lands inside a hook's span, and no unpacked block stores a pointer
+# into one (cached 0x6E/0x6F, uncached 0xAE/0xAF, and the 0x2E/0x2F, 0x8E/0x8F and 0xEE/0xEF aliases).
+
+[img_curve_build]
+address = 0x6ED40603
+saves = ["d2", "a2", "a3"]
+frame = 0x20
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *blk", "a void *ctrl", "d unsigned work"]
+note = "the E-P2's 0x6F1FD3A7 (there [d2,d3,a2,a3],0x1C). 3 CALLs, the img_exec handlers for ucMode 0/1/2/4, 3 and 5 (table 0x6EE6276C). A0 = the curve block, A1 = IMG_CTRL ((0x3c,A1) = IMG_PARAM), D0 = the handler's work block. On return: matrix +0x38..+0x49 (9 s16), sharpening +0x4C/+0x4E, tone curve pointer +0xE0, gamma curve pointer +0xE4, as on the E-P2 [static only]"
+
+[img_curve_build.hook]
+relocate = "47 04 f8 29 3c"
+note = "mov a1,(4,sp); mov (0x3c,a1),a2, the E-P2's bytes"
+
+[img_curve_build89]
+address = 0x6ED42E90
+saves = ["d2", "a2", "a3"]
+frame = 0x18
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *blk", "a void *ctrl", "d unsigned work"]
+note = "the E-P2's 0x6F1FE82F (there [d2,d3,a2,a3],0x1C): img_curve_build's twin for ucMode 8 and 9, live view and movie frames. 1 CALL (0x6ED3FAD8) [static only]"
+
+[img_curve_build89.hook]
+relocate = "47 04 f8 29 3c"
+note = "as img_curve_build"
+
+[img_exec]
+address = 0x6ED36527
+saves = ["d2", "a2"]
+frame = 0xC
+evidence = "high"
+returns = "unsigned"
+args = ["a void *ctrl"]
+note = "the image pass, exact match of the E-P2's 0x6F1EDDC0; all 95 CALLs use [d2,a2],0xc. A0 = IMG_CTRL: ucMode +0x9B, flags +0x34, IMG_PARAM +0x3C, input +0, output +0x1C. Its semaphore's s16 id is at 0x6ECF7ABE [static only]"
+
+[img_exec.hook]
+relocate = "92 f8 02 34 f8 ec 02"
+note = "mov a0,a2; mov (0x34,a2),d0; btst 2,d0, the E-P2's bytes; the BEQ behind them tests the btst's flags"
+
+[img_pass]
+address = 0x6ED36A90
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x1C
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *ctrl"]
+note = "img_exec without its semaphore, the E-P2's 0x6F1EE184 (the same C); its one CALL is in img_exec [static only]"
+
+[img_block_convert]
+address = 0x6ED43328
+saves = ["d2", "a2", "a3"]
+frame = 0x10
+evidence = "medium"
+returns = "void"
+args = ["a void *blk", "a void *ctrl"]
+note = "the block builder for passes that start from a developed picture (ucMode 16, 21-23, 28), the E-P2's 0x6F1FEC7F; 1 CALL (0x6ED3FDBC) [static only]"
+
+[img_block_convert.hook]
+relocate = "92 f1 d6 fc cc 02 01 01 00"
+note = "mov a0,a2; mov a1,d2; mov 0x10102,d0, the E-P2's bytes"
+
+[img_curve_upload]
+address = 0x6ED38E70
+saves = ["d2", "d3", "a2"]
+frame = 0x10
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *ctrl"]
+note = "the E-P2's 0x6F1F5B0F (there frame 0xC): +0xE0 to 0x9B610000, +0xE4 to 0x9B612800 or, for Cross Process, +0xE8..F0 to 0x9B610400/0800/0C00. +0xE0 is sent only when the pointer differs from the last one (0x60621DA4), is 0x60873FD0, or the word FUN_6ed3f818 reads is set (new here: the curve was made in RAM for this pass). 1 CALL (0x6ED37321) [static only]"
+
+[img_curve_upload.hook]
+relocate = "fc a1 f0 15 87 60"
+note = "mov (0x608715f0),a1: an absolute load, one instruction"
+
+[nr_build]
+address = 0x6ED40751
+saves = ["d2", "a2", "a3"]
+frame = 0x1C
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *blk", "a void *ctrl", "d unsigned work"]
+note = "the noise filter's block builder, modes 0-5, the E-P2's 0x6F1FD4C2; 2 CALLs. For ucExpose 0x4A, 0x53, 0x68 and 0x69 (work+0xC0) it only sets block+0x18 bits 0-3 to 3 and returns [static only]"
+
+[nr_build.hook]
+relocate = "82 9a c0 f1 6a"
+note = "mov d0,d2; mov 0xc0,a2; add d2,a2 (the E-P2 has 0x20)"
+
+[exif_serialize]
+address = 0x6F07FF28
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x24
+evidence = "medium"
+returns = "void"
+args = ["a void *rec", "a void *out"]
+note = "the writer of a photo's TIFF/EXIF structure, the E-P2's 0x6F59364C; 3 CALLs. ImageDescription is char[32] at rec+0x5A8 (tag table 0x6F39EC04), the file kind is the u16 at rec+0x8F08 (the E-P2's +0x6EB8) [static only]"
+
+[exif_serialize.hook]
+relocate = "43 0c 2c 49 49"
+note = "mov a0,(12,sp); mov 0x4949,d0, the E-P2's bytes"
+
+[camera_info_get]
+address = 0x6EDDE447
+saves = ["d2", "d3"]
+frame = 0x10
+evidence = "medium"
+returns = "int"
+args = ["d unsigned info"]
+note = "a setting by its id, the E-P2's 0x6F373A3A (there frame 0xC): the same steps, with the same special ids 6000 and 9; all 973 CALLs use [d2,d3],0x10. Whether the ids mean the same settings is not checked [static only]"
+
+[queue_send]
+address = 0x6EC9023D
+saves = ["d2", "d3", "a2"]
+frame = 0x10
+evidence = "medium"
+returns = "int"
+args = ["d unsigned queue", "d unsigned timeout", "a const unsigned *msg"]
+note = "the E-P2's 0x6F190232 (the same error texts, OlyQeWr); all 172 CALLs use [d2,d3,a2],16. Which queue carries the buttons is not known [static only]"
+
+[sem_wait]
+address = 0x6EC9036F
+saves = ["d2", "d3"]
+frame = 0xC
+evidence = "medium"
+returns = "int"
+args = ["d int id", "d int timeout"]
+note = "exact match of the E-P2's 0x6F190354; all 106 CALLs use [d2,d3],0xc [static only]"
+
+[sem_signal]
+address = 0x6EC903C5
+saves = ["d2", "d3"]
+frame = 0xC
+evidence = "medium"
+returns = "int"
+args = ["d int id"]
+note = "the E-P2's 0x6F1903AA. Its bytes match four functions; this is the one the JPEG heap calls after sem_wait. All 107 CALLs use [d2,d3],0xc [static only]"
+
+[data.main_code_start]
+address = 0x6EC81420
+type = "bound"
+evidence = "high"
+note = "main-code-01 text as the reset code runs it"
+
+[data.main_code_end]
+address = 0x6F4B5E0C
+type = "bound"
+evidence = "medium"
+note = "end of the code in RAM when the loader runs: the reset code copies 0x6EC90000-0x6EF047A0 and 0x6F02AE00-0x6F03AE00, USTART1 then 0x6F03B000-0x6F4B5E0C, before the loader's hook. 0x6EF047A0-0x6F02AE00 is not in the copies read"
+
+[data.chctr]
+address = 0x8070
+type = "u16 MMIO"
+evidence = "high"
+note = "CHCTR, the cache control register, as on the E-P2: its four cache driver functions are here byte for byte (cache_enable 0x6ECA2D7C, cache_disable 0x6ECA2D90, cache_invalidate 0x6ECA2DAC, cache_busy 0x6ECA2DD2)"
+
+[data.curve_e4]
+address = 0x608715F4
+type = "const u16 *"
+evidence = "medium"
+note = "curve block +0xE4 as the upload reads it: the gamma curve, 256 u16 [static only]"
+
+[data.curve_cross]
+address = 0x608715F8
+type = "const u16 *[3]"
+evidence = "medium"
+note = "curve block +0xE8, +0xEC, +0xF0: Cross Process's R, G and B curves [static only]"
+
+[data.curve_mark]
+address = 0x60621DA8
+type = "u32"
+evidence = "medium"
+note = "the curve the upload last sent to 0x9B612800; 0 makes the next pass send +0xE4 again [static only]"
+
+[data.curve_tables]
+address = 0x9B610400
+type = "u32 MMIO [3][256]"
+evidence = "medium"
+note = "the R, G and B curve tables, 0x400 apart: the E-P2's address, written by the XZ-1's upload too [static only]"
+
+[data.curve_tables_all]
+address = 0x9B612800
+type = "u32 MMIO [256]"
+evidence = "medium"
+note = "where +0xE4 goes, the E-P2's address [static only]"
 
 [data.timer_now]
 address = 0x99200050
