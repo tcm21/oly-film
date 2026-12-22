@@ -1002,3 +1002,16 @@ photo, then four with the shutter 1 to 2 s apart (EXIF times). No freeze, no fai
     is each photo's own seed (correlation 0.95 to 0.98).
   - No frame is lost: after the pause only the next photo's own frame was marked (`01`).
   - Not tried: a sequence started while a single photo's grain is still being made (two of the eight frames are then borrowed).
+
+## The flash of the grain texture (test 88): part A passed (Dec 22, from the card), part B, the flash, open
+
+`flashtest/ep2/88-grain-flash` (image `7b160bbd`, plugin `6fdd3f54`, the one of test 87). Part A: sequential shooting, one photo, then a held sequence; done
+twice (the second time with two or three single photos before it). 14 RAW + JPEG photos, no freeze, no failed step.
+
+- **All 14 RAWs whole,** by test 87's checks (no two share data: at most 3.3% equal pixels in any 24-row band). All ten texture JPEGs have their own seed's grain
+  (correlation 0.94 to 0.98). The first two photos of each sequence got the old grain (`ff` and `3c`), the other three the texture, as in test 87.
+- **The overlap it was made for did not happen.** Every single photo's grain was finished, its frames given back (`now 01`), before the sequence took any. The
+  sequences began about 3 s after the photo before them by EXIF, though the finger waited 1 to 2 s; whether the camera holds the shutter back in sequential
+  shooting while a photo is processed, and whether it does so without the plugin too, is not known.
+- **From the code** (static): `FUN_6f408549` reserves the frames of a sequence one at a time through the allocator that skips marked frames, and stops asking when it
+  gets none. So with two borrowed it would reserve six, not write into ours. In test 87 a single shot did take a frame during the grain, and went round them.
