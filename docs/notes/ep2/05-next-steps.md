@@ -89,12 +89,13 @@ Velvia at 3200: all passed. Open:
   grain, same colours, no seams, 1.35 s longer. Open after it:
   - **Strength: 0x80, the strongest tried (the author, Dec 22).** So the compression comes first: at Large Fine the camera can
     compress far more than it needs to (quality number 62, 4.15 MB of about 6.1, fine detail damaged; test 82, the room).
-    To trace: how the number for the second call is worked out from the first call's measurement. Super Fine is untried.
+    To trace: how the number for the second call is worked out from the first call's measurement. Super Fine does not have
+    the problem on the plant scene (4 at 0x80, 8.75 MB; the room not tried), so it is the way round it until then.
   - The lifted blacks (3, 6, 13 of 255). The look's curve comes before the mix, so it can correct the midtones but not the deepest
     blacks. To look into: whether Grainy Film's curve after the mix (test 80) can be used, and its cost.
   - Time: widening 0.37 s and mixing 0.79 s (Grainy Film mixes in 0.48 s; ours is 21 passes) are the parts to shorten.
   - The random sequence restarts at every power-on; a finished version needs a start that varies.
-  - Not tried: together with a film look, higher ISO, other sizes and qualities, a burst (run B, optional).
+  - Not tried: together with a film look, higher ISO, other sizes, a burst (run B, optional).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to
   give every frame grain, the picture's blocks must be taken before the JPEG's (in `FUN_6f59f7b6`) or held for the burst.

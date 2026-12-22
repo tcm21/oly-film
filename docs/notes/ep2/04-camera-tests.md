@@ -862,4 +862,20 @@ means within 5 of 255 of the first, colour within 1.4).
   fine brightness difference from the stock shot is 7.4 there, against 3.3 at 0x20 and 3.9 at 0x40 (plant: 2.7, 2.9, 3.6). This
   includes the two shots' own noise.
 - The JPEG sizes are the log's; the files are 0.5 to 0.6 MB larger.
-- Not covered: a film look with the grain, higher ISO, other sizes and qualities, bursts (run B).
+- Not covered: a film look with the grain, higher ISO, other sizes, bursts (run B).
+
+**Super Fine** (the author, same day): four more shots of the plant (focused elsewhere, same exposure), after switching on again.
+All three grain shots took the grain route, no failed step.
+
+| | Stock | 0x20 | 0x40 | 0x80 |
+|---|---|---|---|---|
+| Quality number | 2 | 3 | 4 | 4 |
+| JPEG | 5.37 MB | 6.28 MB | 7.22 MB | 8.75 MB |
+| Fine brightness difference left (Large Fine) | | 2.2 (2.7) | 2.2 (2.9) | 2.3 (3.6) |
+| Time | 0.33 s | 1.69 s | 1.74 s | 1.72 s |
+
+- **At 0x80 the camera hardly compresses harder** (4 against 22 at Large Fine), and the difference left does not grow with the grain.
+  The files are 5.9 to 9.2 MB. The room, where Large Fine did worst, was not shot in Super Fine.
+- The JPEG buffer takes blocks 0 to 3 (0 to 2 at Large Fine) and the picture starts at block 4, so 14 of 16 blocks are in use: a burst has
+  less room still.
+- The random sequence starts over at power-on, as known: these shots have the same grain as the first scene.
