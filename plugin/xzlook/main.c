@@ -1,0 +1,330 @@
+/*
+ * xzlook: the first film looks on the XZ-1 (camera test 5). The way is filmlook's (its main.c): around the camera's two
+ * curve block builders, for live view and stills, the look's matrix goes on top of the camera's own, its contrast,
+ * sharpness and saturation replace the picture mode's, and its warmth scales the red and blue gains.
+ *
+ * The XZ-1 has no menu row for looks yet, so the picture mode picks the look:
+ *
+ *   Vivid -> xzlook.vivid (TealOrange), Flat -> xzlook.flat (Portra400), Portrait -> xzlook.portrait (TriX),
+ *   Natural -> xzlook.natural (Off: the camera's own picture). Monotone is never touched.
+ *
+ * FILMFX.CFG in the card root changes them, for example xzlook.flat=Gold200. With a look the build sees Natural, gradation
+ * Normal, instead of the mode that picked it: the look was made for Natural, and the curve, the 6-colour stage and the
+ * sharpening all follow that one byte of the work block. The byte goes back after the build. The builder compares the work
+ * block with what it used last, and that is what it is given here, so nothing goes stale.
+ *
+ * Left out, so these looks are not complete: Highlight and Shadow (Cinestill, ReggiePortra, ReggieSuperia, Vision250D) and
+ * toning (Ektachrome, Kodachrome, Velvia). Art filters and scene modes stay stock.
+ *
+ * It writes nothing to the card, but with xzlook.log=on: FILMFX.LOG, once 60 s after the last still (the camera's own writes
+ * are not safe against ours, E-P2 camera test 25). Then no movies: their frames look like live view from here.
+ */
+#include <oly.h>
+#include <cfg.h>
+#include <log.h>
+
+#include "xzlook.h"
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-variable"
+#pragma GCC diagnostic ignored "-Wunused-const-variable"
+#include "../filmlook/film_looks.h"
+#pragma GCC diagnostic pop
+
+#ifndef OLY_WORK_SHARP		/* the E-P2's places, so that it builds there too; the XZ-1's are in its oly_target.h */
+#define OLY_WORK_SHARP 0x1Du
+#define OLY_WORK_PICMODE 0x25u
+#define OLY_PARAM_GAIN_R 0x22u
+#define OLY_PARAM_GAIN_B 0x28u
+#endif
+
+#define XL_OFF 0
+#define XL_NATURAL 1u
+#define XL_MONOTONE 4u
+#define XL_CONTRAST (OLY_WORK_SHARP + 1u)
+#define XL_GRADATION (OLY_WORK_SHARP + 2u)
+#define XL_EXPOSE (OLY_WORK_SHARP + 3u)
+#define XL_SATURATION (OLY_WORK_SHARP + 4u)
+#define XL_SCENES 8u		/* ucExpose from here on: scene modes and art filters (P is 3, test 4) */
+#define XL_ART 0x20000000u	/* ctrl +0x34: an art filter pass */
+#define XL_MAT 0x38u		/* block: 9 s16, 1.0 = 0x80 */
+#define XL_LIMIT 0x200		/* as filmlook */
+#define XL_QUIET_US 60000000u
+
+struct xl_state xl_st;
+
+OLY_CFG_ENUM(xl_vivid, "xzlook.vivid", 19, main_film_ids);	/* TealOrange */
+OLY_CFG_ENUM(xl_natural, "xzlook.natural", XL_OFF, main_film_ids);
+OLY_CFG_ENUM(xl_flat, "xzlook.flat", 1, main_film_ids);		/* Portra400 */
+OLY_CFG_ENUM(xl_portrait, "xzlook.portrait", 22, main_film_ids);	/* TriX */
+static OLY_CFG_BOOL(xl_logging, "xzlook.log", 0);
+
+const int16_t *xl_matrix(unsigned int look)
+{
+	return main_film_mat[look];
+}
+
+static int32_t xl_q12(int32_t a)
+{
+	return a >= 0 ? (a + 2048) >> 12 : -((-a + 2048) >> 12);
+}
+
+static int32_t xl_abs(int32_t v)
+{
+	return v < 0 ? -v : v;
+}
+
+/* out = L x M, filmlook's fl_compose: each row's rounding goes into its largest entry, m1 and m7 are even as the
+   firmware's normalizer leaves them. False if an entry reaches XL_LIMIT. */
+bool xl_compose(int16_t *out, const int16_t *l, const int16_t *m)
+{
+	int32_t msum[3];
+
+	for (unsigned int k = 0; k < 3; k++)
+		msum[k] = m[3 * k] + m[3 * k + 1] + m[3 * k + 2];
+	for (unsigned int r = 0; r < 3; r++) {
+		int32_t want = 0, got = 0, v[3];
+		unsigned int big = 0;
+
+		for (unsigned int k = 0; k < 3; k++)
+			want += l[3 * r + k] * msum[k];
+		want = xl_q12(want);
+		for (unsigned int c = 0; c < 3; c++) {
+			int32_t acc = 0;
+
+			for (unsigned int k = 0; k < 3; k++)
+				acc += l[3 * r + k] * m[3 * k + c];
+			v[c] = xl_q12(acc);
+			got += v[c];
+			if (xl_abs(v[c]) > xl_abs(v[big]))
+				big = c;
+		}
+		v[big] += want - got;
+		if (r != 1 && big != 1 && (v[1] & 1)) {
+			v[1] -= 1;
+			v[big] += 1;
+		}
+		for (unsigned int c = 0; c < 3; c++) {
+			if (xl_abs(v[c]) >= XL_LIMIT)
+				return false;
+			out[3 * r + c] = (int16_t)v[c];
+		}
+	}
+	return true;
+}
+
+/* The look of this pass, or off. */
+static unsigned int xl_pick(uint32_t ctrl, const volatile uint8_t *work)
+{
+	uint32_t look;
+
+	if ((oly_rd32(ctrl + 0x34) & XL_ART) || work[XL_EXPOSE] >= XL_SCENES) {
+		xl_st.art++;
+		return XL_OFF;
+	}
+	switch (work[OLY_WORK_PICMODE]) {
+	case 0:
+		look = (uint32_t)xl_vivid;
+		break;
+	case XL_NATURAL:
+		look = (uint32_t)xl_natural;
+		break;
+	case 2:
+		look = (uint32_t)xl_flat;
+		break;
+	case 3:
+		look = (uint32_t)xl_portrait;
+		break;
+	default:
+		return XL_OFF;
+	}
+	return look < MAIN_FILM_N ? look : XL_OFF;
+}
+
+/* One gain and the look's per mille of it. */
+static uint16_t xl_gain(uint16_t g, int32_t pm)
+{
+	int32_t v = g + (int32_t)g * pm / 1000;
+
+	return (uint16_t)(v > 0xFFFF ? 0xFFFF : v);
+}
+
+/* The look's matrix on the camera's. */
+static bool xl_apply(uint32_t blk, unsigned int look, struct xl_rec *rec)
+{
+	volatile int16_t *m = (volatile int16_t *)(blk + XL_MAT);
+	int16_t in[9], out[9];
+
+	for (unsigned int i = 0; i < 9; i++)
+		rec->stock[i] = rec->ours[i] = in[i] = m[i];
+	if (look == XL_OFF)
+		return false;
+	for (unsigned int r = 0; r < 3; r++)
+		if (in[3 * r] + in[3 * r + 1] + in[3 * r + 2] != 0x80) {
+			xl_st.odd++;
+			return false;
+		}
+	if (!xl_compose(out, xl_matrix(look), in)) {
+		xl_st.range++;
+		return false;
+	}
+	for (unsigned int i = 0; i < 9; i++)
+		rec->ours[i] = m[i] = out[i];
+	return true;
+}
+
+typedef unsigned int xl_builder(void *blk, void *ctrl, unsigned int work);
+
+static unsigned int xl_build(xl_builder *stock, void *blk, void *ctrl, unsigned int at, unsigned int live)
+{
+	static const uint8_t place[] = { OLY_WORK_SHARP, XL_CONTRAST, XL_GRADATION, XL_SATURATION, OLY_WORK_PICMODE };
+	volatile uint8_t *work = (volatile uint8_t *)at;
+	uint32_t from = OLY_TIMER_NOW(), took, param = oly_rd32((uint32_t)ctrl + 0x3C);
+	unsigned int look = xl_pick((uint32_t)ctrl, work), pm = work[OLY_WORK_PICMODE], r;
+	struct xl_rec *rec = &xl_st.rec[live][pm < XL_PICMODES ? pm : XL_NATURAL];
+	volatile uint16_t *red = (volatile uint16_t *)(param + OLY_PARAM_GAIN_R);
+	volatile uint16_t *blue = (volatile uint16_t *)(param + OLY_PARAM_GAIN_B);
+	uint8_t saved[sizeof(place)];
+	uint16_t gain[2];
+
+	if (look != XL_OFF && ((param >> 28 != 0x6 && param >> 28 != 0xA) || (param & 1))) {
+		xl_st.bad++;
+		look = XL_OFF;
+	}
+	took = OLY_TIMER_ELAPSED(from, OLY_TIMER_NOW());
+	if (look == XL_OFF) {
+		memset(rec->gain, 0, sizeof(rec->gain));
+		r = stock(blk, ctrl, at);
+		from = OLY_TIMER_NOW();
+	} else {
+		from = OLY_TIMER_NOW();
+		for (unsigned int i = 0; i < sizeof(place); i++)
+			saved[i] = work[place[i]];
+		for (unsigned int i = 0; i < 3; i++) {	/* sharpness, contrast, saturation */
+			int8_t want = main_film_tones[look][i];
+
+			/* a look without the setting: the middle, not what the picking mode has */
+			work[place[i == 2 ? 3 : i]] = (uint8_t)(want >= -2 && want <= 2 ? want : 0);
+		}
+		if ((int8_t)saved[2] == 1 || (int8_t)saved[2] == -1)	/* High Key, Low Key; Auto stays */
+			work[XL_GRADATION] = 0;
+		work[OLY_WORK_PICMODE] = XL_NATURAL;
+		rec->gain[0] = gain[0] = *red;
+		rec->gain[1] = gain[1] = *blue;
+		rec->gain[2] = *red = xl_gain(gain[0], main_film_warmth[look][0]);
+		rec->gain[3] = *blue = xl_gain(gain[1], main_film_warmth[look][1]);
+		took += OLY_TIMER_ELAPSED(from, OLY_TIMER_NOW());
+
+		r = stock(blk, ctrl, at);
+
+		from = OLY_TIMER_NOW();
+		*red = gain[0];
+		*blue = gain[1];
+		for (unsigned int i = 0; i < sizeof(place); i++)
+			work[place[i]] = saved[i];
+	}
+	rec->builds++;
+	rec->look = (uint8_t)look;
+	rec->mode = oly_rd8((uint32_t)ctrl + 0x9B);
+	if (xl_apply((uint32_t)blk, look, rec))
+		rec->applied++;
+	rec->curve = oly_rd32((uint32_t)blk + 0xE0);
+	rec->sharp = oly_rd32((uint32_t)blk + 0x4C);
+	rec->pending = 1;
+	if (!live) {
+		xl_st.still_at = OLY_TIMER_NOW();
+		xl_st.busy = xl_st.fresh = 1;
+	}
+	took += OLY_TIMER_ELAPSED(from, OLY_TIMER_NOW());
+	if (took > xl_st.slowest_us)
+		xl_st.slowest_us = took;
+	return r;
+}
+
+static unsigned int xl_still(void *blk, void *ctrl, unsigned int work)
+{
+	return xl_build(OLY_ORIG(img_curve_build), blk, ctrl, work, 0);
+}
+OLY_HOOK(img_curve_build, xl_still);
+
+static unsigned int xl_live(void *blk, void *ctrl, unsigned int work)
+{
+	return xl_build(OLY_ORIG(img_curve_build89), blk, ctrl, work, 1);
+}
+OLY_HOOK(img_curve_build89, xl_live);
+
+/* No photo for a minute: the card is ours. */
+bool xl_quiet(void)
+{
+	if (xl_st.busy && OLY_TIMER_ELAPSED(xl_st.still_at, OLY_TIMER_NOW()) > XL_QUIET_US)
+		xl_st.busy = 0;
+	return !xl_st.busy;
+}
+
+static uint32_t xl_pair(const int16_t *v)
+{
+	return (uint32_t)(uint16_t)v[0] << 16 | (uint16_t)v[1];
+}
+
+static void xl_log_matrix(const char *what, const int16_t *m)
+{
+	oly_log("%s %08x %08x %08x", what, xl_pair(m), xl_pair(m + 2), xl_pair(m + 4));
+	oly_log("  %08x %04x", xl_pair(m + 6), (uint16_t)m[8]);
+}
+
+/* The last pass of each picture mode since the last report; false if there was none. */
+bool xl_report(void)
+{
+	bool any = false;
+
+	for (unsigned int live = 0; live < 2; live++)
+		for (unsigned int pm = 0; pm < XL_PICMODES; pm++) {
+			struct xl_rec *rec = &xl_st.rec[live][pm];
+
+			if (!rec->pending)
+				continue;
+			rec->pending = 0;
+			any = true;
+			oly_log("%s, picture mode %u: %s, mode %u", live ? "live view" : "still", pm,
+				  main_film_ids[rec->look], rec->mode);
+			oly_log("  builds %u, with the look %u, curve %08x, sharp %08x", rec->builds, rec->applied, rec->curve,
+				  rec->sharp);
+			oly_log("  gains R %u -> %u, B %u -> %u", rec->gain[0], rec->gain[2], rec->gain[1], rec->gain[3]);
+			xl_log_matrix("  camera", rec->stock);
+			xl_log_matrix("  ours  ", rec->ours);
+		}
+	if (any)
+		oly_log("left stock: art or scene %u, rows %u, range %u, pointer %u", xl_st.art, xl_st.odd, xl_st.range,
+			  xl_st.bad);
+	return any;
+}
+
+void plugin_main(uint32_t load_base, uint32_t image_size)
+{
+	struct oly_cfg_stats cfg;
+	int read = oly_cfg_init(), still, live;
+
+	/* live view first: a still between the two is stock, not half a look */
+	live = oly_hook_install(&oly_hook_img_curve_build89);
+	still = oly_hook_install(&oly_hook_img_curve_build);
+	if (!xl_logging)
+		return;
+	oly_log_start();
+	oly_cfg_get_stats(&cfg);
+	oly_log("xzlook: loaded at %08x, %u bytes", load_base, image_size);
+	oly_log("hooks: still %d, live %d (0 = in place)", still, live);
+	oly_log("settings: file %d, lines set %u, bad %u, unknown %u", read, cfg.applied, cfg.invalid, cfg.unknown);
+	oly_log("looks: vivid %s, natural %s, flat %s, portrait %s", main_film_ids[xl_vivid], main_film_ids[xl_natural],
+		  main_film_ids[xl_flat], main_film_ids[xl_portrait]);
+	oly_log_flush();
+	oly_log_gate(xl_quiet);
+	for (;;) {
+		oly_task_sleep(1000);
+		if (!xl_quiet() || !xl_st.fresh)
+			continue;
+		xl_st.fresh = 0;	/* one write for the stills so far, none while there is only live view */
+		if (xl_report())
+			oly_log("slowest %u us", xl_st.slowest_us);
+		oly_log_flush();
+	}
+}

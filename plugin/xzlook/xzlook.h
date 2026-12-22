@@ -1,0 +1,34 @@
+/* xzlook's parts that its simulator test calls (tests/sim/xzlook). */
+#ifndef XZLOOK_H
+#define XZLOOK_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define XL_PICMODES 5u	/* Vivid, Natural, Flat, Portrait, Monotone (camera test 4) */
+
+/* The last build of one picture mode, [0] stills, [1] live view. */
+struct xl_rec {
+	uint32_t builds, applied;
+	uint8_t look, mode, pending;
+	int16_t stock[9], ours[9];
+	uint16_t gain[4];	/* R and B: the camera's, then ours */
+	uint32_t curve, sharp;	/* block +0xE0, +0x4C */
+};
+
+struct xl_state {
+	struct xl_rec rec[2][XL_PICMODES];
+	uint32_t art, odd, range, bad;	/* left stock: art and scene passes, rows not 1.0, an entry too large, a bad pointer */
+	uint32_t slowest_us, still_at;
+	uint8_t busy, fresh;	/* a still within the last minute; one since the last report */
+};
+
+extern struct xl_state xl_st;
+extern int32_t xl_vivid, xl_natural, xl_flat, xl_portrait;	/* the options: a look's number */
+
+bool xl_compose(int16_t *out, const int16_t *l, const int16_t *m);
+const int16_t *xl_matrix(unsigned int look);
+bool xl_quiet(void);
+bool xl_report(void);
+
+#endif

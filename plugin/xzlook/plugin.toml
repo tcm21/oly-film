@@ -1,0 +1,2 @@
+# The first film looks on the XZ-1 (main.c): the camera's picture mode picks the look. Run it from the card as FILMDEV.BIN.
+hooks = ["img_curve_build", "img_curve_build89"]

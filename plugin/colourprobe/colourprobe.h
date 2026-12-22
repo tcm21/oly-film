@@ -24,7 +24,7 @@ struct cp_pass {
 	uint8_t set[8];			/* sharpness, contrast, gradation, ucExpose, saturation, ucType, NF, 0 */
 	uint8_t picmode, func, tcp, zero;
 	uint32_t flags, param_flags;	/* IMG_CTRL +0x34, IMG_PARAM's */
-	uint32_t wb[2];			/* block +0x24: four u16 */
+	uint32_t wb[2];			/* block +0x24: four u16, the black levels (usObr..), not the gains */
 	int16_t matrix[10];		/* block +0x38: nine s16, 1.0 = 0x80 */
 	int16_t base[10];		/* IMG_PARAM's matrix */
 	uint32_t curve[2], sum[2];	/* tone (+0xE0) and gamma (+0xE4): address, sum of the entries */

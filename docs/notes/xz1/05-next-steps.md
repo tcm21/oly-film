@@ -1,6 +1,6 @@
 # XZ-1: next steps (open items only)
 
-Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md).
+Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, not run)](04-first-look-test.md).
 
 **Where it stands:** the loader and the `hello` plugin are on the camera (test 2). They load from flash, wait for the card and write a log.
 The plugin's memory stayed untouched
@@ -9,7 +9,7 @@ in test 3, and the loader runs `FILMDEV.BIN` from the card. The hooks work on th
 
 **Goal of the first stage:** one film look in the JPEG and in live view, chosen in a card file. Menu, on-screen name and grain come later.
 
-**Next: item 5**, the first film look, run from the card. 1 and 3 are done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
+**Next: run test 5 on the camera** (item 5; `flashtest/xz1/5-first-look/README.txt`, about 15 minutes). 1 and 3 are done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
 as `FILMDEV.BIN` flashes nothing.
 
 ## 1. Memory check (camera test 3, passed Dec 23)
@@ -53,10 +53,11 @@ The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are no
 ## 5. First film look on the camera
 
 - [x] `cameras/xz1/arch/hooks.c`: the E-P2's code (Dec 23). Works on the camera (test 4).
-- [ ] `filmlook` reads the work block at the E-P2's offsets; the XZ-1's are in `oly_target.h` (`OLY_WORK_*`, `OLY_PARAM_*`).
-- [ ] Camera test 5, from the card: one obvious look, to see that live view and the JPEG change together. Then Portra 400 against a stock pair.
-- [ ] `filmlook` split so that the colour part builds without the parts the XZ-1 lacks (menu rows, Fn, panel, on-screen name, grain, EXIF).
-- [ ] The look chosen in `FILMFX.CFG`; the looks from `FILMFX.LKS`.
+- [x] The plugin is `plugin/xzlook`, a small one of its own with simulator tests (Dec 23). `filmlook` is left alone: it is the E-P2's flashed plugin and needs parts
+      the XZ-1 lacks. The picture mode picks the look; `FILMFX.CFG` says which.
+- [ ] Run it: camera test 5, [04](04-first-look-test.md).
+- [ ] Highlight and Shadow, and toning, for the seven looks that need them. For toning the upload hook and the three tables are open on the XZ-1.
+- [ ] Looks from `FILMFX.LKS`.
 - [ ] Flash it only after the card test passes.
 
 ## 6. Later, once a look works

@@ -49,7 +49,7 @@ def read(text: str) -> tuple[list[dict], dict[int, dict[int, list[int]]]]:
                 e[name] = _signed(v, 8)
             e["picture mode"], e["ucFunc"], e["ucTcp"], _ = _bytes(w[3])
         elif m[1] == "w":
-            e["wb"] = [w[0] & 0xFFFF, w[0] >> 16, w[1] & 0xFFFF, w[1] >> 16]  # in memory order
+            e["black"] = [w[0] & 0xFFFF, w[0] >> 16, w[1] & 0xFFFF, w[1] >> 16]  # in memory order
             e["coring"], e["strength"] = w[2], w[3]
         elif m[1] == "m":
             e["matrix"] = _halves(w)
@@ -75,7 +75,7 @@ def table(events: list[dict], curves: dict[int, dict[int, list[int]]]) -> str:
         out.append("  " + ", ".join(f"{k} {e[k]}" for k in ("sharpness", "contrast", "saturation", "gradation",
                                                             "noise filter", "ucType", "ucFunc", "ucTcp"))
                    + f", ucExpose 0x{e['ucExpose']:02X}")
-        out.append(f"  white balance {e['wb']}, sharpening strength {e['strength']} coring {e['coring']}, "
+        out.append(f"  black levels {e['black']}, sharpening strength {e['strength']} coring {e['coring']}, "
                    f"flags {e['flags']:08X}, shot flags {e['param flags']:08X}")
         for name in ("matrix", "base"):
             m = e[name]

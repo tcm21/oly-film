@@ -43,7 +43,7 @@ def test_the_hooks_read_and_change_nothing(tmp_path):
     assert [e[n] for n in names] == list(range(0x10, 0x17))
     assert (e["picture mode"], e["ucFunc"], e["ucTcp"]) == (0x21, 0x22, 0x23)
     assert e["matrix"] == [0xC3, -2, -3, -4, 0xC3, -6, -7, -8, 0xC3] and e["base"] == list(range(100, 109))
-    assert e["wb"] == [0x100, 0x110, 0x100, 0x180] and (e["coring"], e["strength"]) == (3, 0x120)
+    assert e["black"] == [0x100, 0x110, 0x100, 0x180] and (e["coring"], e["strength"]) == (3, 0x120)
     assert (e["flags"], e["param flags"]) == (0x00800000, 0x82)
     kept = {total: entries for sums in curves.values() for total, entries in sums.items()}
     assert len(kept) == 8 and kept[e["tone"][1]] == [4 * i for i in range(256)]
@@ -83,7 +83,7 @@ def test_decode():
     assert (e["sharpness"], e["contrast"], e["gradation"], e["ucExpose"]) == (1, -1, 0, 0x10)
     assert (e["saturation"], e["ucType"], e["noise filter"]) == (0, 2, 3)
     assert (e["picture mode"], e["ucFunc"], e["ucTcp"]) == (3, 0, 0)
-    assert e["wb"] == [0x100, 0x100, 0x110, 0x180] and e["coring"] == 3 and e["strength"] == 0x120
+    assert e["black"] == [0x100, 0x100, 0x110, 0x180] and e["coring"] == 3 and e["strength"] == 0x120
     assert e["matrix"] == [0xC3, -40, -11, -48, 0xD9, -41, -2, -64, 0xC2]
     assert e["base"][0] == 160 and e["base"][8] == 128 and e["param flags"] == 0x82
     assert e["tone"] == (0x6EE81234, 0x1111) and e["gamma"] == (0x608741D0, 0xABCD)
