@@ -55,6 +55,12 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   GrepInsns, ListInsns, CallSites, Callers `<out> <depth> <addr...>`, Stats, DumpFuncs, AddRam, SeedFunctions,
   NoReturnOff). Output paths must be Windows form, e.g. `'<project>\research\gf1\ghidra\out\x.txt'`.
   A regex with `|` must be passed as `"@<WIN-PATH>"` with the regex written to that file first (cmd.exe eats a bare `|`).
+- **For reading decompiled code, use the second project** `gf1_mn103` (Dec 22): `sh tools/gf1/ghm.sh run <Script>.java ...` or `gui`, the
+  nsud-dev/ghidra-mn103 module as on the E-P2 ([why](../ep2/01-firmware-and-cpu.md)). Import takes about 10 minutes, a run seconds. Of 644 sampled functions, 630
+  decompile with nothing unexplained, against 326 in `gf1_v122`; of 71 the notes cite, 69 against 29.
+- Not rechecked yet: the old module's C is wrong for `extb` and `exth`. Ten cited functions use them: `FUN_400bb1f7`, `FUN_400bbc0c`,
+  `FUN_400bbcac`, `FUN_400bbe4a`, `FUN_400c89f0`, `FUN_7bc78c75`, `FUN_7bc7901e`, `FUN_7bc82d50`, `FUN_7bc87256`, `FUN_7bc98a46`.
+  They cover the colour tables, the updater and the recovery path. Compare what the notes say with the new C before anything is flashed.
 - Compact view of a dump: `python research/gf1/ghidra/show.py <FILE> [maxchars] [func-substr ...]`.
 - Raw little-endian pointer search: `python tools/gf1/gf1_xref.py LO_HEX [HI_HEX]`.
 - `tools/` scripts stay out of git (they live outside the repos).
