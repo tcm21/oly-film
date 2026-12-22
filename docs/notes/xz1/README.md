@@ -2,7 +2,7 @@
 
 Dec 17, 2026 · TCM
 
-Camera: the stock reflash (test 1, [01-stock-reflash-test.md](01-stock-reflash-test.md)) passed on Dec 17, 2026, and our loader with the `hello` plugin (test 2, [02-loader-hello-test.md](02-loader-hello-test.md)) on Dec 22. Steps 1 and 2 below are done (static, Dec 17, 2026). This is the Phase 0 plan, the same shape as the E-P2's ([10-phase0-feasibility.md](../ep2/10-phase0-feasibility.md)). The code side is `cameras/xz1/`.
+Open work: [05-next-steps.md](05-next-steps.md). Camera: the stock reflash (test 1, [01-stock-reflash-test.md](01-stock-reflash-test.md)) passed on Dec 17, 2026, and our loader with the `hello` plugin (test 2, [02-loader-hello-test.md](02-loader-hello-test.md)) on Dec 22. Steps 1 and 2 below are done (static, Dec 17, 2026). This is the Phase 0 plan, the same shape as the E-P2's ([10-phase0-feasibility.md](../ep2/10-phase0-feasibility.md)). The code side is `cameras/xz1/`.
 
 ## What is known (static, from `firmware/xz1-1.5/OLY_E_071_1502_0000_0000.BIN`)
 

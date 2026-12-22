@@ -9,7 +9,7 @@ Film looks for Olympus cameras. Code and build, test and flash commands are in [
 | Camera | On the camera now | Last passed camera test | Open work |
 |---|---|---|---|
 | PEN E-P2 (firmware 1.3) | Image `ca0dfcf8…` flashed: the Fn panel stays shut while an ISO, AF, WB or Drive menu is open, no longer flickers on a change (rarely), Highlight, Shadow and toning from the card file, split toning, the look pick on RAW Data Edit, the look tag, and the look name in each photo's EXIF, also on a shot right after switch-on. Its plugin is `2fad6f66…`. Its card files are `FILMFX.CFG` and `FILMFX.LKS`. The hashes are `[known.*]` in `cameras/ep2/camera.toml`. | Test 78 | [ep2/05-next-steps.md](ep2/05-next-steps.md) |
-| XZ-1 (firmware 1.5) | Image `77705ccc…`: stock plus our loader and the `hello` plugin (`447e60c3…`), which only writes a log at each start. No film looks yet. | XZ-1 test 2 (Dec 22) | [xz1/README.md](xz1/README.md) |
+| XZ-1 (firmware 1.5) | Image `77705ccc…`: stock plus our loader and the `hello` plugin (`447e60c3…`), which only writes a log at each start. No film looks yet. | XZ-1 test 2 (Dec 22) | [xz1/05-next-steps.md](xz1/05-next-steps.md) |
 | Lumix GF1 (firmware 1.22) | No camera here. Static only: the film mode curves and colour tables are traced to the hardware (saturation, hue and colour regions, no per-channel curves), every film mode is matched to its tables, and an image patcher exists (`gf1fw` in ``). `looklab gf1` turns a look's tone into a film mode's curves (not the colour). It fixes the two checksums and the updater's header check (no crypto). The firmware can also reflash itself from the card at power-on, if it still starts, `gf1usb` can back up its flash over USB, and `gf1ahx` makes the recovery file. Untested on hardware. | None | [gf1/README.md](gf1/README.md) |
 
 Camera test results, with dates and hashes: [ep2/04-camera-tests.md](ep2/04-camera-tests.md) (XZ-1 results are in `xz1/`).
@@ -47,7 +47,7 @@ Olympus PEN E-P2 (`ep2/`):
 | [18-look-in-exif.md](ep2/18-look-in-exif.md) | The look's name in each photo's EXIF: how it works |
 | [19-toning.md](ep2/19-toning.md) | Split toning: built and flashed (tests 57, 58, 62) |
 
-Olympus XZ-1 (`xz1/`): [README.md](xz1/README.md).
+Olympus XZ-1 (`xz1/`): [README.md](xz1/README.md), [05-next-steps.md](xz1/05-next-steps.md), tests [01](xz1/01-stock-reflash-test.md) and [02](xz1/02-loader-hello-test.md).
 
 Panasonic Lumix GF1 (`gf1/`): [README.md](gf1/README.md), [05-next-steps.md](gf1/05-next-steps.md), [10-recovery.md](gf1/10-recovery.md).
 

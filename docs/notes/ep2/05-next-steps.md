@@ -195,9 +195,7 @@ Most useful first. Explained in the test files under `tests/`.
 
 ## 9. XZ-1
 
-[xz1/README.md](../xz1/README.md) has the Phase 0 steps. The loader with `hello` passed (test 2, Dec 22). Next, with your go-ahead: the RAM canary check,
-run from the card as `FILMDEV.BIN`. Not done: what the flag byte at 0x60621518 means (probably whether OK is held),
-hooks, menu rows and the film-look plugin.
+Open work has its own list: [xz1/05-next-steps.md](../xz1/05-next-steps.md).
 
 ## 10. Repository
 
