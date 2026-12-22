@@ -18,6 +18,8 @@
 #define SIM_SLOTS 16u
 #define SIM_SLOT_MAX (OLY_FILE_MAX + 0x400u)
 #define SIM_CARD ((struct sim_slot *)0x6EC00000u) /* outside the payload: survives the boots */
+/* scratch behind the card's slots: the payload's own room is nearly used up */
+#define SIM_SCRATCH ((void *)0x6EDF0000u)
 #define SIM_BASE_DIR 0x00C0FFEEu
 #define SIM_NOFILE 0xE0Cu
 #define SIM_UNMOUNTED 0xD0Eu
@@ -448,7 +450,8 @@ static int sim_write_file(const char *path, const char *mode, const char *text)
 
 static void sim_files(void)
 {
-	static uint8_t chunk[0x1000];
+	uint8_t (*const scratch)[0x1000] = SIM_SCRATCH;
+#define chunk (*scratch)
 	char got[16];
 	void *fp, *fp2;
 	uint32_t loads, saves, sleeps, purges;
@@ -580,6 +583,7 @@ static void sim_files(void)
 	sim_delete("FILMFX  TXT");
 	sim_delete("FILMFX  LOW");
 	sim_delete("FILMFXNWLOG");
+#undef chunk
 }
 
 static void sim_boot(void)
@@ -630,6 +634,38 @@ static void sim_log_and_cfg(void)
 	SIM_CHECK(SIM_C_LOG_CFG, sim_has("FILMFX  LOG", "value 42") && sim_has("FILMFX  LOG", "after cfg"));
 	SIM_CHECK(SIM_C_LOG_CFG, sim_has("FILMFX  LOG", "old line\r\n"));
 	sim_dump("log", "FILMFX  LOG");
+
+	/* a flush whose card write fails (the firmware has deleted the old file by then): the lines stay
+	   for the next flush, which writes them once */
+	sim.save_fail = 0x123;
+	oly_log("kept line %u", 1);
+	oly_log_flush();
+	SIM_CHECK(SIM_C_LOG, sim.save_fail == 0 && !sim_has("FILMFX  LOG", "kept line"));
+	oly_log("kept line %u", 2);
+	oly_log_flush();
+	SIM_CHECK(SIM_C_LOG, sim_has("FILMFX  LOG", "kept line 1") && sim_has("FILMFX  LOG", "kept line 2"));
+	saves = sim.saves;
+	oly_log_flush();
+	SIM_CHECK(SIM_C_LOG, sim.saves == saves);
+
+	/* FILMFX.CFG at OLY_CFG_BUF bytes is not read at all, one byte less is */
+	for (uint32_t size = OLY_CFG_BUF - 1; size <= OLY_CFG_BUF; size++) {
+		static const char line[] = "t.val=42\r\n";
+		struct sim_slot *f;
+		bool fits = size < OLY_CFG_BUF;
+
+		sim_boot();
+		f = sim_put("FILMFX  CFG", line, sizeof(line) - 1);
+		for (uint32_t i = sizeof(line) - 1; f && i < size; i++)
+			f->data[i] = 'x';
+		if (f)
+			f->size = size;
+		SIM_CHECK(SIM_C_LOG_CFG, oly_cfg_init() == (fits ? 0 : OLY_CFG_ENOFILE));
+		SIM_CHECK(SIM_C_LOG_CFG, sim_val == (fits ? 42 : 7));
+		oly_cfg_get_stats(&st);
+		SIM_CHECK(SIM_C_LOG_CFG, st.imported == fits && st.applied == fits);
+	}
+	sim_delete("FILMFX  CFG");
 
 	/* the next boot, with a full log: the lines start a new one; too many are counted */
 	sim_boot();
@@ -1383,6 +1419,43 @@ static void sim_live(void)
 	sim_look_build(8, sim_mat_unit);
 }
 
+/* Keys the camera's driver can lose or send too fast. Starts and ends with the panel closed, Strength
+   marked at 100 and the row at 1. */
+static void sim_panel_keys(void)
+{
+	sim_live();
+	panel_toggle();
+	panel_tick();
+	/* a release that never came: the second press is a step of its own, and one release ends it */
+	SIM_CHECK(SIM_C_PANEL, sim_line(1, "<STRENGTH 100%>"));
+	SIM_CHECK(SIM_C_PANEL, sim_key(0x02000007u, false) && sim_key(0x02000007u, false));
+	SIM_CHECK(SIM_C_PANEL, sim_key(0x02010007u, false) && sim_key(0x02010007u, true));
+	panel_tick();
+	SIM_CHECK(SIM_C_PANEL, fl_amount_get() == 80);
+	SIM_CHECK(SIM_C_PANEL, sim_tap(8, false) && sim_tap(8, false) && fl_amount_get() == 100);
+	/* lost as the panel closed: the next press and its release are the camera's */
+	SIM_CHECK(SIM_C_PANEL, sim_key(0x02000007u, false));
+	panel_toggle();
+	panel_tick();
+	SIM_CHECK(SIM_C_PANEL, sim_key(0x02000007u, true) && sim_key(0x02010007u, true));
+	SIM_CHECK(SIM_C_PANEL, fl_amount_get() == 100);
+
+	/* 20 presses before the task runs: the camera gets none, 16 count (9 entries: 1 + 16 is 8), and
+	   the panel goes on working */
+	panel_toggle();
+	panel_tick();
+	SIM_CHECK(SIM_C_PANEL, sim_tap(5, false) && sim_line(0, "<Portra 400>") && sim_menu_value == 1);
+	for (unsigned int i = 0; i < 20; i++)
+		SIM_CHECK(SIM_C_PANEL, sim_key(0x02000008u, false) && sim_key(0x02010008u, false));
+	panel_tick();
+	SIM_CHECK(SIM_C_PANEL, sim_menu_value == 8);
+	SIM_CHECK(SIM_C_PANEL, sim_tap(8, false) && sim_tap(8, false) && sim_menu_value == 1);
+	SIM_CHECK(SIM_C_PANEL, sim_tap(6, false) && sim_line(1, "<STRENGTH 100%>"));
+	panel_toggle();
+	panel_tick();
+	SIM_CHECK(SIM_C_PANEL, sim_line(0, NULL));
+}
+
 static void sim_panel(void)
 {
 	sim_queue_wrap = filmlook_hookwrap_queue_send;
@@ -1598,6 +1671,7 @@ static void sim_panel(void)
 	panel_tick();
 	oly_log_flush();
 	SIM_CHECK(SIM_C_PANEL, sim_line(0, NULL) && sim_has("FILMFX  LOG", "closed: idle"));
+	sim_panel_keys();
 	/* RAW Data Edit: the Execute / Cancel dialog on screen */
 	{
 		unsigned int sim_pick(void); /* filmlook.c */
