@@ -57,31 +57,36 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build", help="plugin + firmware image + card folder")
     b.add_argument("--stock", type=Path, required=True, help="the camera's stock .BIN (E-P2: OLY_E_070_1302_0000_0000.BIN)")
-    b.add_argument("--out", type=Path, default=ROOT / "out")
+    b.add_argument("--out", type=Path, help="default out/, or out/<id> for a camera other than the E-P2")
     p = sub.add_parser("plugin", help="the plugin only")
     p.add_argument("--name", default=None,
                    help="a directory of plugin/ (default: the camera's own plugin); any but filmlook is a card diagnostic (keyprobe)")
-    p.add_argument("--out", type=Path, help="default out/plugin, or out/<name>")
-    c = sub.add_parser("check", help="walk the menu of a built image")
+    p.add_argument("--out", type=Path, help="default plugin/ in the camera's out folder, or out/<name>")
+    c = sub.add_parser("check", help="check a built image: loader, plugin, menu rows (E-P2), all else stock")
     c.add_argument("image", type=Path)
     c.add_argument("--stock", type=Path, required=True)
-    c.add_argument("--plugin", type=Path, default=ROOT / "out" / "plugin" / "FILMFX.BIN")
+    c.add_argument("--plugin", type=Path, help="default plugin/FILMFX.BIN in the camera's out folder")
     a = ap.parse_args()
     try:
         cam = cameras.load(a.camera)
     except cameras.UnknownCamera as e:
         raise SystemExit(str(e))
+    home = ROOT / "out" if cam.id == cameras.DEFAULT else ROOT / "out" / cam.id
 
     if a.cmd == "plugin":
         name = a.name or cam.plugin
-        out = a.out or ROOT / "out" / ("plugin" if name == cam.plugin else name)
+        out = a.out or (home / "plugin" if name == cam.plugin else ROOT / "out" / name)
         print(build_plugin(out.absolute(), name, cam))
         return
     if a.cmd == "check":
         from . import check
-        check.run(a.image.read_bytes(), a.stock.read_bytes(), a.plugin.read_bytes())
+        data = a.image.read_bytes(), a.stock.read_bytes(), (a.plugin or home / "plugin" / "FILMFX.BIN").read_bytes()
+        if cam.id in image.MENU_STEPS:
+            check.run(*data)
+        else:
+            check.run_plain(*data, cam)
         return
-    out = a.out.absolute()
+    out = (a.out or home).absolute()
     payload = build_plugin(out / "plugin", None, cam).read_bytes()
     try:
         fw, report = image.build(a.stock.read_bytes(), payload, cam)
@@ -94,7 +99,8 @@ def main() -> None:
     card.mkdir(parents=True)
     (card / cam.update_file).parent.mkdir(parents=True)
     (card / cam.update_file).write_bytes(fw)
-    shutil.copy(ROOT / "card" / "FILMFX.CFG", card / "FILMFX.CFG")
+    own = cam.dir / "FILMFX.CFG"  # a camera with settings of its own
+    shutil.copy(own if own.is_file() else ROOT / "card" / "FILMFX.CFG", card / "FILMFX.CFG")
     print(f"card folder: {card}")
     compare(cam, "plugin", payload)
     compare(cam, "image", fw)

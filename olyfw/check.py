@@ -1,11 +1,39 @@
 """Walk the menu rows of a built image the way the menu links its tables, and check the loader, the
-plugin and where the image differs from stock. Moved from the old E-P2 project notes (menurow/check.py).
+plugin and where the image differs from stock; for a camera without menu rows (the XZ-1), `run_plain` checks all
+but the rows. Moved from the old E-P2 project notes (menurow/check.py).
 """
 import struct
 import tomllib
 
-from . import container, menurow
+from . import cameras, container, menurow
 from .image import B, EP2, LOAD, ROOT
+
+
+def run_plain(image_bin: bytes, stock_bin: bytes, payload: bytes, cam: cameras.Camera) -> None:
+    """The loader's edits and the plugin are in the image, and every other byte is stock (headers and checksums
+    aside, which `unpack` checks). SystemExit with the reason if not."""
+    if len(image_bin) != len(stock_bin):
+        raise SystemExit(f"the image is {len(image_bin)} B, stock is {len(stock_bin)} B")
+    if payload[:4] != b"FNL2" or struct.unpack_from("<2I", payload, 4) != (cam.plugin_load, len(payload)):
+        raise SystemExit(f"the plugin is not a FILMFX.BIN for 0x{cam.plugin_load:08X}")
+    new, stock = container.unpack(image_bin).blocks, container.unpack(stock_bin).blocks
+    if len(new) != len(stock):
+        raise SystemExit(f"{len(new)} blocks, stock has {len(stock)}")
+    want = bytearray(stock[0].body)
+    edits = tomllib.loads(cam.loader_edits.read_text(encoding="utf-8"))["edit"]
+    parts = [("loader", e["address"], bytes.fromhex(e["replacement"])) for e in edits]
+    parts.append(("plugin", cam.plugin_load, payload))
+    for name, address, data in parts:
+        at = address - cam.base
+        if new[0].body[at:at + len(data)] != data:
+            raise SystemExit(f"the {name} at 0x{address:08X} is not in the image")
+        want[at:at + len(data)] = data
+        print(f"{name} at 0x{address:08X}: {len(data)} B")
+    for k, block in enumerate(new):
+        body = bytes(want) if k == 0 else stock[k].body
+        if block.body != body:
+            raise SystemExit(f"block {k} differs from stock outside the loader and the plugin")
+    print("everything else is stock\nok")
 
 
 def run(image_bin: bytes, stock_bin: bytes, payload: bytes) -> None:

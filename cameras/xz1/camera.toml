@@ -4,7 +4,7 @@ id = "xz1"
 name = "Olympus XZ-1"
 model_code = "071"                     # E071????BIN is in the main code (seen Dec 17, 2026)
 update_file = "DCOLYMP/E0719999.BIN"   # by analogy with the E-P2's E0709999.BIN; accepted on the camera (stock reflash, Dec 17, 2026)
-plugin = "hello"                       # the looks are plugin/xzlook (card test 5 passed), not flashed yet
+plugin = "xzlook"                      # the first film looks (card test 5 passed; test 6 is the flash). The camera has `hello`
 
 [stock]
 file = "OLY_E_071_1502_0000_0000.BIN"

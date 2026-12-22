@@ -1,5 +1,5 @@
 """The XZ-1 plugin runtime (cameras/xz1/arch) and image builder, checked without a camera: the API table
-parses and names code in the stock image, the hello plugin builds, and the image differs from stock in
+parses and names code in the stock image, the plugins build, and the image differs from stock in
 the loader's two edits and the plugin's room only, and reads back.
 
 The image functions in the table are static only (docs/notes/xz1/README.md)."""
@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from conftest import ROOT, TOOLCHAIN, needs_toolchain
 
-from olyfw import cameras, container, fwapi, image, plugin
+from olyfw import cameras, check, container, fwapi, image, plugin
 
 CAM = cameras.load("xz1")
 ARCH = plugin.arch_dir("xz1")
@@ -91,9 +91,10 @@ def test_functions_and_hooks_against_the_stock_code():
 
 @needs_stock
 @needs_toolchain
-def test_image_changes_only_the_edits_and_the_plugin(tmp_path):
+@pytest.mark.parametrize("name", ["hello", "xzlook"])
+def test_image_changes_only_the_edits_and_the_plugin(tmp_path, name):
     stock = STOCK.read_bytes()
-    payload = plugin.build(ROOT / "plugin" / "hello", tmp_path, TOOLCHAIN, ARCH).read_bytes()
+    payload = plugin.build(ROOT / "plugin" / name, tmp_path, TOOLCHAIN, ARCH).read_bytes()
     assert payload[:4] == b"FNL2" and struct.unpack_from("<2I", payload, 4) == (CAM.plugin_load, len(payload))
     assert payload[0x14:0x1C] == b"XZ-1\0\0\0\0"
     out, report = image.build(stock, payload, CAM)
@@ -108,3 +109,28 @@ def test_image_changes_only_the_edits_and_the_plugin(tmp_path):
     assert diff and all(any(s <= i < s + n for s, n in spans) for i in diff)
     assert y[spans[0][0]:spans[0][0] + len(payload)] == payload
     assert any(line.startswith("flash loader") for line in report)
+
+
+@needs_stock
+@needs_toolchain
+def test_check_passes_a_good_image_and_refuses_others(tmp_path, capsys):
+    stock = STOCK.read_bytes()
+    payload = plugin.build(ROOT / "plugin" / "xzlook", tmp_path, TOOLCHAIN, ARCH).read_bytes()
+    good = image.build(stock, payload, CAM)[0]
+    check.run_plain(good, stock, payload, CAM)
+    assert capsys.readouterr().out.endswith("ok\n")
+    fw = container.unpack(good)
+
+    def altered(block, at):
+        bodies = [bytearray(b.body) for b in fw.blocks]
+        bodies[block][at] ^= 1
+        return container.pack(container.Firmware([container.Block(b.header, bytes(x)) for b, x in zip(fw.blocks, bodies)]))
+
+    edit = tomllib.loads(CAM.loader_edits.read_text(encoding="utf-8"))["edit"][0]["address"]
+    for bad, why in ((stock, "is not in the image"),
+                     (altered(0, edit - CAM.base), "loader at"),
+                     (altered(0, CAM.plugin_load - CAM.base + 100), "plugin at"),
+                     (altered(0, CAM.plugin_load - CAM.base + len(payload)), "block 0 differs"),
+                     (altered(1, 100), "block 1 differs")):
+        with pytest.raises(SystemExit, match=why):
+            check.run_plain(bad, stock, payload, CAM)

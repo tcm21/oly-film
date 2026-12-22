@@ -1,6 +1,6 @@
 # XZ-1: next steps (open items only)
 
-Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md).
+Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, not run)](05-flash-looks-test.md).
 
 **Where it stands:** the loader and the `hello` plugin are on the camera (test 2). They load from flash, wait for the card and write a log.
 The plugin's memory stayed untouched
@@ -9,7 +9,7 @@ in test 3, and the loader runs `FILMDEV.BIN` from the card. The hooks work on th
 
 **Goal of the first stage:** one film look in the JPEG and in live view, chosen in a card file. Menu, on-screen name and grain come later.
 
-**Next: flash `xzlook` in place of `hello`** (item 5), so that no `FILMDEV.BIN` is needed. 1 and 3 are done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
+**Next: run test 6** ([05](05-flash-looks-test.md), `flashtest/xz1/6-flash-looks/`): `xzlook` from the card with movies, then flashed in place of `hello`. 1 and 3 are done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
 as `FILMDEV.BIN` flashes nothing.
 
 ## 1. Memory check (camera test 3, passed Dec 23)
@@ -60,7 +60,8 @@ The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are no
 - [ ] Photos with skin, daylight and strong colours: test 5 had a dim room.
 - [ ] Highlight and Shadow, and toning, for the seven looks that need them. For toning the upload hook and the three tables are open on the XZ-1.
 - [ ] Looks from `FILMFX.LKS`.
-- [ ] Flash it (the card test has passed). First: set `plugin = "xzlook"` in `cameras/xz1/camera.toml`, then `olyfw check` for the XZ-1 (item 7) and the fallback image.
+- [x] The image is built, checked and laid out with its fallback (Dec 23).
+- [ ] Flash it: camera test 6. After it passes, put its hashes in `cameras/xz1/camera.toml`.
 
 ## 6. Later, once a look works
 
@@ -76,11 +77,11 @@ In the order suggested; each is its own piece of work.
 
 ## 7. Tools
 
-- `hello` built today is 3,100 bytes (`307baf91...`), not test 2's 3,076: the shared runtime changed in `d030ded`. So `build` says "differs". Nothing
-  to flash: the camera keeps test 2's image, and `[known.*]` stays.
+- `hello` built today is 3,100 bytes (`307baf91...`), not test 2's 3,076: the shared runtime changed in `d030ded`. The camera has test 2's image, so `[known.*]` stays, and `build` (now
+  `xzlook`) says "differs" until test 6 has passed.
 
-- [ ] `olyfw check` stops on an XZ-1 image: it walks the E-P2's menu rows. Make the loader, plugin and "only these bytes differ" part work for any camera.
-- [ ] `tools/mkflashtest.py` is for the E-P2 only (paths, file names, text). Give it `--camera`.
-- [ ] `olyfw --camera xz1 build` writes the E-P2's `FILMFX.CFG` beside the image. `hello` ignores it; leave it off the card.
+- [x] `olyfw check` works for the XZ-1: loader, plugin, all else stock (Dec 23).
+- [x] `tools/mkflashtest.py --camera xz1` (Dec 23).
+- [x] `olyfw --camera xz1 build` writes to `out/xz1/`, with the XZ-1's own `cameras/xz1/FILMFX.CFG` (Dec 23).
 - [ ] The simulator runtime tests link the E-P2's `file.c` only. The request-size bug fixed on Dec 22 would have shown with an XZ-1 one whose
       mock writes what the XZ-1 firmware writes.
