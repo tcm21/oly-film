@@ -1057,7 +1057,7 @@ model from its look-OFF JPEG (`looklab check --card`), Oklab x100 over 44,000 bl
 - The author: nothing odd in live view or on the camera.
 - Not covered: strong colours and bright highlights (the scene has few), Camera Saturation -2, -1 and +2 from the editor.
 
-## The picked look on RAW Data Edit's photo (test 90, run 1 on Dec 23: the photo did not change; run 2 not run)
+## The picked look on RAW Data Edit's photo (test 90, Dec 23): works, the rest of the test open
 
 `flashtest/ep2/90-raw-preview`, the plugin from the card, nothing flashed. Questions: does the photo behind the dialog change to the
 pick, in what time, with the colours Execute gives; does the photo come back after MENU; do Execute, its grain and the EXIF names
@@ -1070,5 +1070,17 @@ the dialog has gone, so it does not say why. Found in the code, either enough to
 - A pass with a rotation flag was refused. The flag follows property 0x9451, the display's. Playback turns upright photos in a pass
   of its own (`FUN_6f580bef`) and then uses `image_convert`, as the preview does.
 
-**Run 2** (laid out, not run): both checks gone; with the log on, the dialog shows the preview's step or the reason; the log is written 2 s after
+**Run 2 (plugin `04f4e449`): works.** The author: DEVELOPING shows, then the look. From the log, several
+picks in each of two dialogs, no failed step:
+
+- **Rotation was the blocker:** the camera's own pass has flags 0x18000, so run 1 refused every photo.
+- The photo is at 0 0, 960 x 240 (wide pixels; the develop is 960 x 720), frame 0xAE9FBC00, mode 22.
+- Load 0.73 s, once per dialog; then 0.25 s develop and 0.04 s convert a pick. The first look comes about 1 s after the press.
+- 7552 of the stack's 8192 bytes were never used. One raw frame in use, ours.
+- After MENU ours was not put back: the frame on screen was no longer the one we drew in, or the camera had drawn it again.
+
+Not run: fast presses, OK (Execute, Cancel, OK at once), the grain, the EXIF names after it, upright photos, the INFO views, and a comparison of
+the preview's colours with the developed JPEG.
+
+Changed for run 2: both checks gone; with the log on, the dialog shows the preview's step or the reason; the log is written 2 s after
 a dialog left without OK.

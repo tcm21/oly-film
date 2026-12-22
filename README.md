@@ -104,7 +104,7 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
   strength and grain. The pick is for developing: the look setting is not changed, and live view drops the pick. The
   dialog is recognised from the screen: its layout and "RAW" in its title (`docs/notes/ep2/15-in-camera-editor.md`). The plugin
   keeps LEFT and RIGHT from the camera there (stock LEFT goes back).
-- **The pick on the photo** (`preview.c`; not working on the camera yet, camera test 90): the photo behind that dialog changes to the picked
+- **The pick on the photo** (`preview.c`; works from the card, camera test 90; not flashed): the photo behind that dialog changes to the picked
   look, developed from the RAW at screen size, without the grain. Upright and non-4:3 photos keep the name only.
   `filmlook.rawpreview=off` turns it off.
 - **No card writes**: the plugin only reads the card, so it cannot write while the camera saves a photo, which likely broke
