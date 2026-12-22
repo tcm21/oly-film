@@ -1094,3 +1094,17 @@ picks in each of two dialogs, no failed step:
 
 Changed for run 2: both checks gone; with the log on, the dialog shows the preview's step or the reason; the log is written 2 s after
 a dialog left without OK.
+
+## The preview and the EXIF name fix (test 91, part A passed Dec 23, part B, the flash, not run)
+
+`flashtest/ep2/91-raw-preview-flash`, plugin `3d538f8c`, image `9336c975`. Part A from the card: settings changed on the panel straight after the shot.
+
+| Photo | Developed with | Changed while the picture was still being made | Name (JPEG and ORF) |
+|---|---|---|---|
+| PC235423 | Portra 400, HIGH | grain to LOW and OFF, 0.1 to 0.7 s before its end | Portra 400, High |
+| PC235424 | Velvia, HIGH | look to CineStill, 0.4 s before its end | Velvia 50, High |
+| PC235426 | Kodak Gold, STANDARD | nothing | Kodak Gold, Med |
+
+- **The fix works:** the names are the pictures'. Test 88's plugin would have named the first two wrong. The grain and the colours in the JPEGs fit the names.
+- In PC235422 and PC235425 (grain OFF, so no texture) the change came after the picture was done: right, but no proof.
+- RAW Data Edit of PC235425 with Velvia, after a preview: named Velvia 50, Grain Med. All five ORFs decode, no empty rows; no failed step.
