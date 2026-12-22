@@ -195,8 +195,8 @@ Most useful first. Explained in the test files under `tests/`.
 
 ## 9. XZ-1
 
-[xz1/README.md](../xz1/README.md) has the Phase 0 steps. Next, each with your go-ahead: the loader with `hello` (image from
-`olyfw --camera xz1 build`), then the RAM canary check. Not done: decoding which key-table index OK is (OK works, test 1),
+[xz1/README.md](../xz1/README.md) has the Phase 0 steps. The loader with `hello` passed (test 2, Dec 22). Next, with your go-ahead: the RAM canary check,
+run from the card as `FILMDEV.BIN`. Not done: what the flag byte at 0x60621518 means (probably whether OK is held),
 hooks, menu rows and the film-look plugin.
 
 ## 10. Repository

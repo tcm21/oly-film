@@ -1,6 +1,6 @@
 # XZ-1 camera test 2: the flash loader with the `hello` plugin
 
-Prepared Dec 17, 2026, rebuilt Dec 22. **Not run.** Goal: our first code on the XZ-1. The image is the stock 1.5 with the loader's two edits (hook 7 B at 0x6ED05C28, stub 369 B at 0x6F0457BD) and the 3,076-byte `hello` plugin in the blank run at flash for 0x6F4C0000. Sources: `oly-film` `cameras/xz1/loader`, `plugin/hello`.
+Prepared Dec 17, 2026, rebuilt Dec 22. **Passed (Dec 22, 2026)**, see Result. Goal: our first code on the XZ-1. The image is the stock 1.5 with the loader's two edits (hook 7 B at 0x6ED05C28, stub 369 B at 0x6F0457BD) and the 3,076-byte `hello` plugin in the blank run at flash for 0x6F4C0000. Sources: `oly-film` `cameras/xz1/loader`, `plugin/hello`.
 
 ## Card
 
@@ -17,6 +17,24 @@ This test is a flash without a try from the card first: that needs our loader in
 1. Flash exactly as in test 1: hold OK, switch on, release when the AF lamp lights, wait until it stops flashing, switch off.
 2. Put the card (without the `DCOLYMP` folder if you like; it does not matter) in and switch on normally. The camera should start as usual. At start our loader copies the plugin out of flash, starts a task, waits for the card to mount, then runs `hello`.
 3. After about 10 s, switch off and read the card: `FILMFX.LOG` in the root should hold lines like `hello: loaded at 6F4C0000, 3076 bytes, log 0`, `card mounted 1 ...` and `timer: ~1000000 us in 1000 ticks` (1000 ticks should be about a second, as on the E-P2).
+
+## Result (passed, Dec 22, 2026)
+
+`FILMFX.LOG` (209 bytes, kept in `flashtest/xz1/3-loader-hello/`):
+
+```
+[    0.000] ===== olyfw log boot: build d8c7c5b9, boot cause 01
+[    0.450] hello: loaded at 6f4c0000, 3076 bytes, log 0
+[    0.450] card mounted 1, usb cable 0
+[    1.452] timer: 1002585 us in 1000 ticks
+```
+
+- Build `d8c7c5b9` is this image's plugin (its header sum), so the changed image was really written, and the hook, the stub, the copy from flash and the loader task work.
+- The mounted flag, the file write and the task creation at priority 11 work. A tick is 1 ms and the timer at 0x99200050 counts microseconds, as on the E-P2.
+- The camera took a photo afterwards (`PC220104`, "Version 1.5" in its EXIF).
+- **Boot cause 1** is entry 1 of the key table, 0xC, which is one of the three states that start the update. The camera still started normally, so on this start the flag byte at 0x60621518 must have been set: that byte, not the table entry, probably says whether OK is held (inferred).
+
+Not shown: that 0x6F4C0000 stays free while the camera is used (the canary test), `FILMDEV.BIN` from the card, deleting a file, recovery from an image that does not start.
 
 ## Outcomes
 

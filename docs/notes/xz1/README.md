@@ -2,7 +2,7 @@
 
 Dec 17, 2026 · TCM
 
-Camera: the stock reflash (test 1, [01-stock-reflash-test.md](01-stock-reflash-test.md)) passed on Dec 17, 2026; nothing else has run. Steps 1 and 2 below are done (static, Dec 17, 2026). This is the Phase 0 plan, the same shape as the E-P2's ([10-phase0-feasibility.md](../ep2/10-phase0-feasibility.md)). The code side is `cameras/xz1/`.
+Camera: the stock reflash (test 1, [01-stock-reflash-test.md](01-stock-reflash-test.md)) passed on Dec 17, 2026, and our loader with the `hello` plugin (test 2, [02-loader-hello-test.md](02-loader-hello-test.md)) on Dec 22. Steps 1 and 2 below are done (static, Dec 17, 2026). This is the Phase 0 plan, the same shape as the E-P2's ([10-phase0-feasibility.md](../ep2/10-phase0-feasibility.md)). The code side is `cameras/xz1/`.
 
 ## What is known (static, from `firmware/xz1-1.5/OLY_E_071_1502_0000_0000.BIN`)
 
@@ -92,7 +92,7 @@ Every piece the E-P2's FLASH loader ([06-port-notes.md](../ep2/06-port-notes.md)
 - the six simulator scenarios of the E-P2 loader (no override file, override file, bad override, read error, card mounted late, no plugin in the image) pass on the XZ-1 bytes at the XZ-1 addresses, with the harness's mocks at the XZ-1 function addresses;
 - the edits replace exactly the stock bytes analysed, do not overlap, the hook is after the update check and calls the stub, the stub is inside the section `USTART1` copies, and the plugin's room in the stock image is blank.
 
-What this does not show: that the XZ-1 functions behave as the E-P2's do (the task priority 11 is unchecked; the mounted flag and the whole-file read's fields were read in the code on Dec 22), and that RAM at 0x6F4C0000 is free. The plugin runtime (`cameras/xz1/arch`), a `hello` test plugin and the image builder now exist (Dec 17, 2026): `olyfw --camera xz1 build` gives a card file `E0719999.BIN` that differs from stock in the hook (6 B), the stub (369 B) and the 3,040-byte plugin only, and reads back with valid checksums (`tests/test_xz1_image.py`). Still no hooks, menu rows or film-look plugin. The next camera tests are in the order: stock reflash, the loader with `hello` (as the flashed plugin and as `FOVEADEV.BIN`), the RAM canary check.
+The loader, the mounted flag, priority 11 and the file write then worked on the camera (test 2, Dec 22). Still not shown: that RAM at 0x6F4C0000 stays free. The plugin runtime (`cameras/xz1/arch`), a `hello` test plugin and the image builder now exist (Dec 17, 2026): `olyfw --camera xz1 build` gives a card file `E0719999.BIN` that differs from stock in the hook (6 B), the stub (369 B) and the 3,040-byte plugin only, and reads back with valid checksums (`tests/test_xz1_image.py`). Still no hooks, menu rows or film-look plugin. The next camera test is the RAM canary check, from the card as `FILMDEV.BIN`.
 
 ## Phase 0 steps
 
@@ -100,9 +100,9 @@ What this does not show: that the XZ-1 functions behave as the E-P2's do (the ta
 2. *(Done, static.)* Read the card updater (find `[firmup]`, `E071????BIN`): is the image signed or only checksummed? Does a file named `E0719999.BIN` get taken?
 3. *(Done, static.)* Find the debug print, the whole-file read and write calls and a free RAM area, as in [06-port-notes.md](../ep2/06-port-notes.md).
 4. *(Done.)* Recovery path: the update check runs before the normal start (above), and the stock image reflashes on the camera (test 1). Open: which key-table index OK is (the table lookup above is not decoded). Back up the camera's own state first (see `firmware/ep2-1.3/backup/`).
-5. *(Loader written, simulated, not flashed.)* Patch loader and test payload that writes `FILMFX.LOG` to the card. Stop here if the updater refuses a patched image.
+5. *(Done, test 2.)* Patch loader and test payload that writes `FILMFX.LOG` to the card. Stop here if the updater refuses a patched image.
 
-Phase 1 onward follows the E-P2 only if step 5 passes.
+Step 5 passed, so Phase 1 follows the E-P2, after the RAM canary check.
 
 ## Open
 

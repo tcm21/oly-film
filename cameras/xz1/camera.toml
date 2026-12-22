@@ -1,4 +1,4 @@
-# Olympus XZ-1, firmware 1.5. Phase 0 only: nothing here has been tried on the camera. A missing key
+# Olympus XZ-1, firmware 1.5. Phase 0: the loader and `hello` ran on the camera (test 2, Dec 22, 2026). A missing key
 # means "not found yet" (the plugin address and room need a free RAM area, see README.md).
 id = "xz1"
 name = "Olympus XZ-1"
@@ -15,6 +15,14 @@ size = 55509056
 [firmware]
 base = 0x6EC81420                      # run address of block 0; 3,586 string-pointer hits (tools/basefind.py)
 # Candidates from the static analysis (docs/notes/xz1/README.md): the blank run after the last section USTART1 copies.
-# Not canary-tested on the camera; the loader's own sizes follow the E-P2's.
+# A 3 KB plugin ran there (test 2), but the area is not canary-tested; the loader's own sizes follow the E-P2's.
 plugin_load = 0x6F4C0000
 plugin_region = 0x3E000
+
+[known.plugin]
+sha256 = "447e60c3b4ce49f773dabf25ae38a7e86fdc9da628d3cca36041dd2cad75907c"
+test = "XZ-1 test 2"
+
+[known.image]
+sha256 = "77705ccc97f7575659b604b96ad686d0fd2fc754f5f65b9d0ee1e7e8a08c3389"
+test = "XZ-1 test 2"
