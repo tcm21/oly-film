@@ -52,6 +52,8 @@ MOCKED = [
     "img_curve_build",
     "img_curve_build89",
     "exif_serialize",
+    "img_exec",
+    "img_block_convert",
 ]
 MEMORY = [
     # The firmware image with the payload and the mocked functions, and its uncached alias.

@@ -5,6 +5,7 @@
 #ifndef _OLY_LOG_H
 #define _OLY_LOG_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #define OLY_LOG_FILE "C:\\FILMFX.LOG"
@@ -34,6 +35,8 @@ void oly_log_rec(const char *fmt, uint32_t a0, uint32_t a1, uint32_t a2, uint32_
 /* Turns logging on, writes the boot line and starts the task that flushes every 2 s: 0, or -1 if
    the task could not be created. Call once, from a task. */
 int oly_log_start(void);
+/* From now on lines are written only while `ok` says so, and kept until then. */
+void oly_log_gate(bool (*ok)(void));
 /* Appends the held lines to the file. From a task; they are kept while the card cannot be written. */
 void oly_log_flush(void);
 

@@ -6,6 +6,7 @@
 #define oly_hookwrap_queue_send filmlook_hookwrap_queue_send
 #define oly_hookwrap_exif_serialize filmlook_hookwrap_exif_serialize
 #include "../../../plugin/filmlook/main.c"
+#include "../../../plugin/filmlook/grain.c"
 #include "../../../plugin/filmlook/lookfile.c"
 #include "../../../plugin/filmlook/tonecurve.c"
 #include "../../../plugin/filmlook/toning.c"
@@ -155,6 +156,13 @@ int sim_tonecurve(void)
 	return *word ? 6 : 0;
 }
 
+/* The IMG_CTRL of grain.c's own passes. */
+void *sim_grain_ctrl(void);
+void *sim_grain_ctrl(void)
+{
+	return gr_st.sub;
+}
+
 /* fl_toning with Velvia (shadows +15, -11, +15) on a stand-in gamma curve: the three tables tinted and
    the mark cleared; left alone with no toning, strength OFF, an art filter pass, no curve and the
    option off. 0, or the number of the first thing wrong. */
@@ -191,9 +199,26 @@ int sim_toning(void)
 	fl_strength = 0;
 	fl_toning(ctrl);
 	fl_strength = FL_FULL;
+	/* the grain texture's passes after its develop, and any pass while they hold the image semaphore */
+	gr_st.sub[0x34 / 4] = 0;
+	for (unsigned int m = 21; m <= 23; m += 2) {
+		((uint8_t *)gr_st.sub)[0x9B] = (uint8_t)m;
+		fl_toning(gr_st.sub);
+	}
+	gr_st.held = 1;
+	fl_toning(ctrl);
+	gr_st.held = 0;
+	if (t[64] != 7 || *mark != 1)
+		return 3;
 	sim_row(0);	/* look OFF */
 	fl_toning(ctrl);
-	return t[64] != 7 || *mark != 1 ? 2 : 0;
+	if (t[64] != 7 || *mark != 1)
+		return 2;
+	sim_row(2);
+	((uint8_t *)gr_st.sub)[0x9B] = 4;	/* the develop is a pass like the camera's */
+	fl_toning(gr_st.sub);
+	sim_row(0);
+	return t[64] == 7 || *mark ? 4 : 0;
 }
 
 void sim_graincap(int on)

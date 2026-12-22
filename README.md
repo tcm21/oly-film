@@ -81,6 +81,10 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
   live view and the review picture show none. LOW, STANDARD and HIGH are 1/3, 2/3 and all of the filtering given up. From ISO 3200 HIGH is held at
   STANDARD, where the camera compresses hard (`filmlook.graincap=off` lifts that, meant for Super Fine). It goes with a
   look: with FILM LOOK at OFF there is no grain.
+- **Grain texture** (`grain.c`; in the source since Dec 22, not on the camera yet: card test 85): with a look, LOW, STANDARD and HIGH mix the
+  camera's own grain (Grainy Film's texture) into full-size JPEGs, at 1/8, 1/4 and 1/2 strength, at ISO up to 2304. About 1.2 s more a photo.
+  Everything else (ISO above that, other sizes, no memory free, as in a burst) gets the grain above. `filmlook.graintexture=off` turns it off.
+  In Large Fine the camera compresses HIGH hard; Super Fine does not have that.
 - **Look name on screen** (with `filmlook.panel=off`): an Fn step shows the look's name over live view for 1.5 seconds (`filmlook.name=off` in
   FILMFX.CFG turns it off). Passed on the camera (test 20), with a very rare flicker;
   in playback it can stay up to 1.5 seconds.
@@ -103,7 +107,7 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
 - **No card writes**: the plugin only reads the card, so it cannot write while the camera saves a photo, which likely broke
   one in test 25. FILMFX.CFG is read at every boot and stays. Builds up to camera test 62 used the name `FOVEA` for these card files
   (`.CFG`, `.LKS`, `FOVEADEV.BIN`): those are not read any more, so rename them.
-  `filmlook.debuglog=on` writes FILMFX.LOG for camera tests, with that risk.
+  `filmlook.debuglog=on` writes FILMFX.LOG for camera tests, once no photo was made for 15 s.
 - **FLASH loader**: at boot it copies the plugin from the firmware image to RAM and starts it.
 
 The camera's own Art Filters are left as Olympus made them.

@@ -26,6 +26,7 @@ static struct {
 	bool busy;		/* a flush is running */
 	uint32_t head, tail;	/* records written and flushed, free running */
 	uint32_t dropped;
+	bool (*gate)(void);	/* or 0: always */
 	uint32_t timer, us, ms;	/* time since the start */
 	struct flog_rec rec[OLY_LOG_RECORDS];
 	char line[OLY_LOG_LINE];
@@ -96,7 +97,7 @@ static void flog_write(void)
 	uint32_t end = flog.head, dropped = flog.dropped;
 	void *fp;
 
-	if ((end == flog.tail && !dropped) || !oly_card_io_allowed())
+	if ((end == flog.tail && !dropped) || !oly_card_io_allowed() || (flog.gate && !flog.gate()))
 		return;
 	fp = oly_fopen(OLY_LOG_FILE, "a");
 	if (fp && !flog_put(fp, end, dropped)) {
@@ -128,6 +129,11 @@ void oly_log_flush(void)
 		return;
 	flog_write();
 	flog.busy = false;
+}
+
+void oly_log_gate(bool (*ok)(void))
+{
+	flog.gate = ok;
 }
 
 OLY_TASK(flog_flusher);

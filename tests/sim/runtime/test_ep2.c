@@ -941,9 +941,17 @@ static bool sim_exif_call(const char *want)
 	return sim_str_is(sim_exif_text, want);
 }
 
-/* A still's three passes as the camera builds them. */
+/* A still's three passes as the camera builds them, after one of ours. */
+void *sim_grain_ctrl(void); /* filmlook.c */
+
 static void sim_still(void)
 {
+	/* the grain texture's develop first: a build in mode 4 too, but no photo of its own */
+	uint8_t *own = sim_grain_ctrl();
+
+	own[0x9B] = 4;
+	*(uint32_t *)(own + 0x3C) = (uint32_t)lt.param;
+	lt.bad |= (uint32_t)call_curve_caller(lt.blk, own, (unsigned int)lt.local);
 	sim_look_build(1, sim_mat_unit);
 	sim_look_build(0, sim_mat_unit);
 	sim_look_build(4, sim_mat_unit);
@@ -1031,6 +1039,13 @@ static void sim_texts_refused(void)
 }
 
 int fl_grain_get(void);
+unsigned int fl_grain_level(void);
+/* The grain's three hooks were in, or some of them; now none is. */
+static bool sim_grain_unhook(void)
+{
+	return oly_hook_remove(&oly_hook_nr_build) == 0 && oly_hook_remove(&oly_hook_img_exec) == 0 &&
+	       oly_hook_remove(&oly_hook_img_block_convert) == 0;
+}
 void fl_grain_step(int dir);
 bool fl_mode_locked(void);
 
@@ -1061,7 +1076,10 @@ static bool sim_nr(unsigned int mode, unsigned int band, unsigned int code, unsi
 
 void sim_row(unsigned int v); /* filmlook.c */
 
-static void sim_filmlook_menu(void)
+/* With the mocks, outside the payload region, which the test fills. */
+#define SIM_FAR __attribute__((section(".mock"), noinline))
+
+SIM_FAR static void sim_filmlook_menu(void)
 {
 	sim_boot();
 	lt.bad = 0;
@@ -1088,7 +1106,8 @@ static void sim_filmlook_menu(void)
 	SIM_CHECK(SIM_C_FILM, sim_name_is(0, 7, "ORTHO") && sim_name_is(1, 7, "ORTHO"));
 	sim_dump("filmmenu", "FILMFX  LOG");
 	/* grain at OFF: the filter block stays the camera's */
-	SIM_CHECK(SIM_C_GRAIN, oly_hook_nr_build.installed);
+	SIM_CHECK(SIM_C_GRAIN, oly_hook_nr_build.installed && oly_hook_img_exec.installed &&
+				       oly_hook_img_block_convert.installed && !fl_grain_level());
 	sim_row(8);
 	SIM_CHECK(SIM_C_GRAIN, fl_grain_get() == 0 && sim_nr(0, 4, 0x15, 0x100, 48, 16));
 	sim_texts_refused();
@@ -1116,7 +1135,7 @@ static void sim_filmlook_menu(void)
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_img_curve_build) == 0);
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_img_curve_build89) == 0);
 	SIM_CHECK(SIM_C_EXIF, oly_hook_remove(&oly_hook_exif_serialize) == 0);
-	SIM_CHECK(SIM_C_GRAIN, oly_hook_remove(&oly_hook_nr_build) == 0);
+	SIM_CHECK(SIM_C_GRAIN, sim_grain_unhook());
 
 	/* the same boot with the debug log off, as the camera is used: the row and Fn still work
 	   (test 30 did not, with a condition left over in plugin_main) */
@@ -1146,6 +1165,11 @@ static void sim_filmlook_menu(void)
 	SIM_CHECK(SIM_C_FILM, sim_menu_value == 2);
 	/* full grain: the brightness layers give all their filtering up */
 	SIM_CHECK(SIM_C_GRAIN, fl_grain_get() == 3 && sim_nr(0, 4, 0x15, 0, 0, 64));
+	/* the texture: the same row; its develop, in mode 4, keeps the whole filter */
+	SIM_CHECK(SIM_C_GRAIN, fl_grain_level() == 3 && sim_nr(4, 4, 0x15, 0x100, 48, 16));
+	sim_row(0);
+	SIM_CHECK(SIM_C_GRAIN, !fl_grain_level());	/* look OFF */
+	sim_row(2);
 	/* ART and SCN (169 at 1), mode 14 and movie art: no look, no grain, Fn does nothing */
 	static const uint32_t locked[][2] = { { 1, 0 }, { 0, 14 }, { 0, 78 }, { 0, 83 }, { 0, 87 }, { 0, 88 } };
 	for (unsigned int i = 0; i < sizeof(locked) / sizeof(locked[0]); i++) {
@@ -1155,7 +1179,7 @@ static void sim_filmlook_menu(void)
 		SIM_CHECK(SIM_C_FILM, sim_menu_value == 2);
 		sim_look_build(8, sim_mat_unit);
 		SIM_CHECK(SIM_C_FILM, sim_look_mat(sim_mat_unit));
-		SIM_CHECK(SIM_C_GRAIN, sim_nr(0, 4, 0x15, 0x100, 48, 16));
+		SIM_CHECK(SIM_C_GRAIN, sim_nr(0, 4, 0x15, 0x100, 48, 16) && !fl_grain_level());
 	}
 	sim_art = 0;
 	static const uint32_t open_modes[] = { 1, 13, 15, 77, 84, 86, 89 };
@@ -1167,7 +1191,7 @@ static void sim_filmlook_menu(void)
 	sim_look_build(8, sim_mat_unit);
 	SIM_CHECK(SIM_C_FILM, !sim_look_mat(sim_mat_unit));
 	sim_grain = 0;
-	SIM_CHECK(SIM_C_GRAIN, oly_hook_remove(&oly_hook_nr_build) == 0);
+	SIM_CHECK(SIM_C_GRAIN, sim_grain_unhook());
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_fn_release) == 0);
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_img_curve_build) == 0);
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_img_curve_build89) == 0);
@@ -1212,7 +1236,7 @@ static void sim_filmlook_card(void)
 	sim_row(2);
 	sim_look_build(0, sim_mat_unit);
 	SIM_CHECK(SIM_C_CARDLOOKS, lt.bad == 0 && sim_look_mat(turned) && sim_local_seen[2] == -2);
-	SIM_CHECK(SIM_C_CARDLOOKS, oly_hook_remove(&oly_hook_nr_build) == 0);
+	SIM_CHECK(SIM_C_CARDLOOKS, sim_grain_unhook());
 	SIM_CHECK(SIM_C_CARDLOOKS, oly_hook_remove(&oly_hook_fn_release) == 0);
 	SIM_CHECK(SIM_C_CARDLOOKS, oly_hook_remove(&oly_hook_img_curve_build) == 0);
 	SIM_CHECK(SIM_C_CARDLOOKS, oly_hook_remove(&oly_hook_img_curve_build89) == 0);
@@ -1623,7 +1647,7 @@ static void sim_panel(void)
 	panel_toggle();
 	panel_tick();
 	SIM_CHECK(SIM_C_PANEL, sim_line(1, "<STRENGTH 100%>"));
-	SIM_CHECK(SIM_C_GRAIN, oly_hook_remove(&oly_hook_nr_build) == 0);
+	SIM_CHECK(SIM_C_GRAIN, sim_grain_unhook());
 
 	/* a key held as the panel closes: OK's own release is kept after it closed */
 	SIM_CHECK(SIM_C_PANEL, sim_key(0x02000004u, false));
@@ -1749,10 +1773,11 @@ static void sim_osdtask_checks(void)
 }
 
 /* What plugin_main starts, in its order. */
-enum { SIM_H_BUILD, SIM_H_BUILD89, SIM_H_UPLOAD, SIM_H_EXIF, SIM_H_NR, SIM_H_FN, SIM_H_QUEUE, SIM_H_N };
+enum { SIM_H_BUILD, SIM_H_BUILD89, SIM_H_UPLOAD, SIM_H_EXIF, SIM_H_NR, SIM_H_FN, SIM_H_QUEUE, SIM_H_BLOCK, SIM_H_EXEC, SIM_H_N };
 static struct oly_hook *const sim_start_hooks[SIM_H_N] = {
 	&oly_hook_img_curve_build, &oly_hook_img_curve_build89, &oly_hook_img_curve_upload,
 	&oly_hook_exif_serialize, &oly_hook_nr_build, &oly_hook_fn_release, &oly_hook_queue_send,
+	&oly_hook_img_block_convert, &oly_hook_img_exec,
 };
 #define SIM_H_ALL ((1u << SIM_H_N) - 1u)
 
@@ -1777,7 +1802,7 @@ static void sim_row_gone(void)
 /* A boot of the plugin where hook `bad` (SIM_H_N: none) finds other bytes at its entry and the task
    `task` (0: none) is refused: the hooks of `in` stay, the others leave the camera's code as it was, and
    `tasks` tasks run. */
-static void sim_start_with(unsigned int bad, void (*task)(void), unsigned int in, unsigned int tasks)
+SIM_FAR static void sim_start_with(unsigned int bad, void (*task)(void), unsigned int in, unsigned int tasks)
 {
 	/* the last line is wrong: slot 1 stays as the line before it says */
 	static const char cfg[] = "filmlook.debuglog=off\r\nfilmlook.panel=on\r\nfilmlook.slot2=Velvia\r\n"
@@ -1853,6 +1878,9 @@ static void sim_start_failures(void)
 	for (unsigned int h = SIM_H_UPLOAD; h <= SIM_H_FN; h++)
 		sim_start_with(h, 0, SIM_H_ALL & ~(1u << h), 2);
 	/* the panel: neither its hook nor its task without the other */
+	/* the grain texture has both its hooks or neither */
+	sim_start_with(SIM_H_BLOCK, 0, SIM_H_ALL & ~(1u << SIM_H_BLOCK | 1u << SIM_H_EXEC), 2);
+	sim_start_with(SIM_H_EXEC, 0, SIM_H_ALL & ~(1u << SIM_H_BLOCK | 1u << SIM_H_EXEC), 2);
 	sim_start_with(SIM_H_QUEUE, 0, SIM_H_ALL & ~(1u << SIM_H_QUEUE), 1);
 	sim_start_with(SIM_H_N, flpanel_task, SIM_H_ALL & ~(1u << SIM_H_QUEUE), 1);
 	/* the log without its task: reported, and a flush by hand still writes */

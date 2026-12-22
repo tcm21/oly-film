@@ -100,9 +100,11 @@ Velvia at 3200: all passed. Open:
   - Time: **1.52 to 1.54 s a shot in all, 1.2 s longer than stock (camera test 84 passed, Dec 22,
     [04](04-camera-tests.md)),** from 2.18 to 2.37 s. The 16-bit mix tried in it (0.23 s less) turns white black and keeps 64 brightness levels: dropped.
     Left to gain, if wanted: widening during the develop pass (up to 0.16 s, not tried).
-  - **Next: into `filmlook`,** as a card test: the grain with a film look, chosen in the menu, before any flash.
-  - The random sequence restarts at every power-on; a finished version needs a start that varies.
-  - Not tried: together with a film look, higher ISO, other sizes, a burst (run B, optional).
+  - **Next: camera test 85** (`flashtest/ep2/85-filmgrain`, from the card, nothing flashed; written, not run): the grain in `filmlook`
+    (`grain.c`), on the FILM GRAIN row: LOW 0x20, STANDARD 0x40, HIGH 0x80, each with its curve. The noise filter grain stays as the fallback (ISO
+    above 2304, other sizes, no room, a failed step). `filmlook.graintexture=off` turns it off. `main` is ahead of what is flashed (test 78's image).
+  - **To decide before a flash:** HIGH at Large Fine, which the camera compresses hard (test 82, the room: quality number 62). Test 85 has one such photo.
+  - Not tried: a burst (its frames would mix both kinds of grain), other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to
   give every frame grain, the picture's blocks must be taken before the JPEG's (in `FUN_6f59f7b6`) or held for the burst.

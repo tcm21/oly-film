@@ -2,9 +2,11 @@
 # (modes 8/9) and multiplies the camera's colour matrix by one look's matrix from the main
 # plugin's table. Tone curve and sharpening stay the camera's.
 # Grain: nr_build's brightness filtering is weakened for the JPEG.
+# With the FILM GRAIN row a still also gets the camera's own grain texture (grain.c: img_exec, img_block_convert); then the
+# noise filter keeps its share.
 # Toning: img_curve_upload, after which the three channel tables take the look's tint.
 # The look's name goes into each photo's ImageDescription through exif_serialize.
-hooks = ["img_curve_build", "img_curve_build89", "fn_release", "queue_send", "nr_build", "exif_serialize", "img_curve_upload"]
+hooks = ["img_curve_build", "img_curve_build89", "fn_release", "queue_send", "nr_build", "exif_serialize", "img_curve_upload", "img_exec", "img_block_convert"]
 
 [irq_off]
 # May loop with interrupts off (olyfw/irqoff.py): at most 4 curves of 256 values compared and one copied, for each picture

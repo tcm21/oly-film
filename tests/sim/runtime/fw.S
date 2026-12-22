@@ -165,6 +165,19 @@ _sim_start:
 	mov	(0x603f569c),a1
 	ret	[d2,d3,a2],12
 
+/* img_exec and img_block_convert at their real addresses with their real relocate spans, for the hooks'
+   install: tests/sim/filmgrain runs them. */
+	.section .fw.img_exec,"ax"
+	mov	a0,a2
+	mov	(0x34,a2),d0
+	btst	2,d0
+	ret	[d2,a2],12
+	.section .fw.img_block_convert,"ax"
+	mov	a0,a2
+	mov	a1,d2
+	mov	0x10102,d0
+	ret	[d2,a2,a3],16
+
 /* fn_release at its real address with its real 5-byte relocate span (movm [d2],(sp); add -4,sp),
    then a stand-in body: sim_fn_calls++, D0 = 77, and the stock RET. Entered through a table, so it
    saves d2 itself. */

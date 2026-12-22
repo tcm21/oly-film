@@ -40,6 +40,9 @@
  * skipped, colour noise as stock). From ISO band 5 (ISO 3200) full is held at 2/3, where the
  * camera otherwise compresses hard and the JPEG blocks; filmlook.graincap=off lifts that, for
  * Super Fine. Live view shows none, and at low ISO there is little noise to let through.
+ * That is the fallback. First comes the camera's own grain texture (grain.c, camera test 85): the same row, LOW,
+ * STANDARD and HIGH, at full size and up to ISO 2304; a still that got it keeps the whole noise filter.
+ * filmlook.graintexture=off goes back to the noise filter grain for all.
  *
  * The look: option filmlook.look (cfg library), default Portra400. To change it, put a text file
  * FILMFX.CFG with one line, for example filmlook.look=Velvia, in the card root.
@@ -91,7 +94,8 @@
  * The plugin does not write to the card: a write of ours while the camera saved a photo broke that
  * photo (camera test 25). C:\FILMFX.CFG is read at every boot and stays; the look, strength and
  * grain are camera settings, which the camera saves itself. The exception is filmlook.debuglog=on, for
- * camera tests only: it writes FILMFX.LOG while pictures are taken, with that risk.
+ * camera tests only: it writes FILMFX.LOG, on a firmware with the menu rows only once no still was made for 15 s
+ * (grain_quiet).
  *
  * A step with Fn shows the look's name over live view (osdname.c); filmlook.name=off stops that.
  * While a menu is on screen (fl_menu_up) Fn leaves the look alone. If that cannot be told, it
@@ -102,6 +106,7 @@
  */
 #include <oly.h>
 #include "cfg.h"
+#include "grain.h"
 #include "log.h"
 #include "lookfile.h"
 #include "tonecurve.h"
@@ -190,6 +195,7 @@ static OLY_CFG_BOOL(fl_panel, "filmlook.panel", 1);
 static OLY_CFG_BOOL(fl_tag, "filmlook.tag", 1);
 static OLY_CFG_BOOL(fl_exif_on, "filmlook.exif", 1);
 static OLY_CFG_BOOL(fl_graincap, "filmlook.graincap", 1);
+static OLY_CFG_BOOL(fl_graintexture, "filmlook.graintexture", 1);
 static OLY_CFG_BOOL(fl_tonecurve, "filmlook.tonecurve", 1);
 static OLY_CFG_BOOL(fl_toning_on, "filmlook.toning", 1);
 /* Warmth (item 4 of the plan): the camera's red and blue white balance gains, scaled by this many parts
@@ -514,6 +520,13 @@ static unsigned int fl_cur_at(int *strength)
 	return fl_locked ? FL_OFF : fl_slot_look(fl_row_used());
 }
 
+unsigned int fl_grain_level(void)
+{
+	int strength;
+
+	return fl_has_row && fl_cur_at(&strength) != FL_OFF ? fl_grain : 0;
+}
+
 /* Puts the look's tone into the local block; saved gets the camera's values. */
 static void fl_tone_set(volatile int8_t *local, unsigned int look, int strength, int8_t *saved,
 			unsigned int live)
@@ -638,7 +651,8 @@ static void fl_note_still(const void *ctrl, unsigned int look, int strength)
 	unsigned int grain;
 	uint32_t psw;
 
-	if (!ctrl || oly_rd8((uint32_t)ctrl + 0x9B) != FL_PASS_LAST)
+	/* grain.c's develop is one more build in that mode, not one more photo */
+	if (!ctrl || oly_rd8((uint32_t)ctrl + 0x9B) != FL_PASS_LAST || grain_own(ctrl))
 		return;
 	grain = fl_has_row && look != FL_OFF ? fl_grain : 0;
 	psw = oly_irq_save();
@@ -703,7 +717,8 @@ static void fl_toning(const void *ctrl)
 	unsigned int look;
 	uint32_t g;
 
-	if (!fl_toning_on || !ctrl || (oly_rd32((uint32_t)ctrl + 0x34) & FL_ART))
+	if (!fl_toning_on || !ctrl || (oly_rd32((uint32_t)ctrl + 0x34) & FL_ART) ||
+	    grain_after_develop(ctrl))
 		return;
 	look = fl_cur_at(&strength);
 	if (!toning_any(fl_tab[look].toning, strength))
@@ -1183,6 +1198,7 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	cfg = oly_cfg_init();	/* before the hooks: they read the looks */
 	if (fl_logging) {	/* else the records stay in memory */
 		oly_file_read_only(false);
+		oly_log_gate(grain_quiet);
 		init = oly_log_start();
 	}
 	oly_log("filmlook: loaded at %08x, %u bytes, log %d", load_base, image_size,
@@ -1222,6 +1238,8 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 			  oly_hook_install(&oly_hook_exif_serialize));
 	if (fl_has_row)	/* without the hook the looks work, only without grain */
 		oly_log("hook nr_build install %d", oly_hook_install(&oly_hook_nr_build));
+	if (fl_has_row && fl_graintexture)	/* without these there is the noise filter grain */
+		oly_log("grain texture hooks install %d", grain_start());
 	if (fl_has_row) {	/* also with filmlook.name=off: it watches for menus */
 		if (fl_tag)
 			osdname_tag(fl_tag_text);
