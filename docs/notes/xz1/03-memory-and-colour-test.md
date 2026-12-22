@@ -1,6 +1,6 @@
 # XZ-1 camera tests 3 and 4: the plugin's memory, and the camera's own colour
 
-Written Dec 23, 2026. **Part A (test 3) passed on the camera the same day; part B (test 4) not run.** Two plugins run from the card as `FILMDEV.BIN`, one after the other in one session. Nothing is flashed and
+Written Dec 23, 2026. **Part A (test 3) passed on the camera the same day; part B (test 4) ran the same day: the log is complete, the photos are not looked at yet.** Two plugins run from the card as `FILMDEV.BIN`, one after the other in one session. Nothing is flashed and
 no picture changes. The steps for the camera are in `flashtest/xz1/4-memory-and-colour/README.txt`.
 
 | Part | Plugin | sha256 | Size |
@@ -41,6 +41,35 @@ no picture changes. The steps for the camera are in `flashtest/xz1/4-memory-and-
 - **What it answers:** the stock matrix for each picture mode, whether it follows ISO or white balance, the modes of a still, of an Art Filter and of
   RAW Data Edit, and when the extra tone curve step runs (shot flag 0x2).
 - **Not covered:** movies. Their frames look like live view to the plugin, so it could write the card while the camera records.
+
+### Result (Dec 23, 2026): the log is good, the photos are still to be checked
+
+Log: `flashtest/xz1/4-memory-and-colour/result/b/FILMFX.LOG` (four starts; the photos are in the last one). The photos are not in the folder, so "the
+photos look as usual" is open. The curve comparison is `tools/xz1/probe_compare.py`.
+
+- **The hooks work.** Both report 0 at all four starts. In the last start: 112 still passes, 9,545 live view passes, nothing lost. Slowest pass 2.6 ms.
+- **All 15 photos and the RAW Data Edit are there**, in the order of the list. ISO is logged as 256 a stop: 1280, 1536, 2048, 2304 for ISO 100, 200, 800, 1600.
+- **Picture mode numbers:** 0 Vivid, 1 Natural, 2 Flat, 3 Portrait, 4 Monotone.
+
+| Matrix (1.0 = 128, each row sums to 128) | Values |
+|---|---|
+| Stock, Sunny and Auto, every colour mode and ISO | 265 -152 15 / -36 204 -40 / 3 -82 207 |
+| White balance Tungsten | 253 -116 -9 / -46 196 -22 / -2 -122 252 |
+| Monotone (still) | 299 -188 17 / -14 194 -52 / 93 -164 199 |
+| Pop Art (still) | 287 -174 15 / -45 218 -45 / -3 -96 227 |
+| E-P2, Natural, to compare | 166 -26 -12 / -16 168 -24 / -1 -36 165 |
+
+- **The matrix follows the white balance**, not the picture mode (but for Monotone), ISO, contrast, saturation or sharpness. It is much stronger than the E-P2's.
+  Live view ends with the same matrix as the still, except in Monotone and Pop Art (slightly different there).
+- **The looks fit.** Put on top of the Sunny matrix, the largest entry of any look is 371 (Velvia); with Tungsten 359. `filmlook`'s limit is 512.
+- **Tone curve:** by picture mode and contrast. All curves are in the firmware's image and their sums match the log. They are not the E-P2's: the nearest E-P2
+  curve differs by 10 to 36 of 1023. The gamma curve is one table (two copies: live view, still), 49 of 1023 from the nearest E-P2 one. So the editor's
+  preview needs the XZ-1's own curves.
+- **Sharpening** (strength, coring), stills: 37, 7 in Natural, Vivid and Monotone and 30, 7 in Flat and Portrait at ISO 200; Natural 30, 11 at ISO 800 and 30, 13 at
+  ISO 1600. The sharpness setting +2 did not change these two; where it acts is open. Saturation +2 changed neither matrix nor curves.
+- **Passes of a still:** modes 3, 1, 0, 4. ISO 1600 has a mode 5 pass first. Pop Art develops the photo twice, 1, 0, 4 plain and 1, 0, 4 with the filter
+  (`ucExpose` 0x46, IMG_CTRL flag 0x20000000, as on the E-P2). **RAW Data Edit uses the same builder**, modes 1, 0, 4.
+- **The extra tone curve step never ran** (shot flag 0x2 was 0 throughout). What sets it is open.
 
 ## Checked on the PC
 
