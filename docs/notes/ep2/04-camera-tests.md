@@ -879,3 +879,32 @@ All three grain shots took the grain route, no failed step.
 - The JPEG buffer takes blocks 0 to 3 (0 to 2 at Large Fine) and the picture starts at block 4, so 14 of 16 blocks are in use: a burst has
   less room still.
 - The random sequence starts over at power-on, as known: these shots have the same grain as the first scene.
+
+## Strong grain with a curve after it (test 83, Dec 22, no flash): run A passed
+
+`flashtest/ep2/83-graincurve` (`plugin/grainmix` at `53e59e1`, plugin `5c9b7969`). Six single Super Fine shots at ISO 200: the room (f/7.1,
+1/5 s) and the plant (f/8, 1/25 s), each stock, 0x80, 0x80 with the curve. No failed step, no freeze, heap empty after each scene.
+
+| Mean brightness where the stock shot is | 0-6 | 6-15 | 15-30 | 30-60 | 60-120 | 120-200 |
+|---|---|---|---|---|---|---|
+| Room, stock | 4.7 | 10.8 | 22.0 | 44.3 | 88.9 | 153.7 |
+| Room, 0x80 | 17.4 | 23.4 | 34.6 | 56.9 | 101.6 | 166.5 |
+| Room, 0x80 with the curve | 6.6 | 11.0 | 21.8 | 44.3 | 89.1 | 154.4 |
+| Plant, stock | | | 24.0 | 49.1 | 71.7 | 166.0 |
+| Plant, 0x80 with the curve | | | 23.6 | 48.7 | 71.3 | 166.9 |
+
+- **The curve is ours and acts on brightness only:** all 32 logged brightness samples are within 0.5 of the table / 4, all 32 colour bytes unchanged.
+- **Colours:** median Cb and Cr within 0.22 of the stock shot in every group from grey to saturated; saturation within 1% where there is
+  colour to measure.
+- **No lines:** steps at the band edges (rms 0.05 to 0.06 of 255) are no larger than between other rows.
+- **Compression in Super Fine:** quality number 14 in the room (62 in Large Fine, test 82), 9 at the plant; files 8.3 to 8.7 MB. The
+  curve makes no difference to it.
+
+| | Develop | Load | Widen | Mix | Curve | Encode | In all |
+|---|---|---|---|---|---|---|---|
+| Stock (2) | | | | | | 0.33 to 0.36 s | 0.33 to 0.36 s |
+| 0x80 (2) | 0.16 to 0.17 s | 0.02 to 0.04 s | 0.35 to 0.58 s | 0.77 to 0.81 s | | 0.40 s | 1.70 to 2.00 s |
+| 0x80 with the curve (2) | 0.16 to 0.17 s | 0.02 to 0.03 s | 0.36 to 0.60 s | 0.78 to 0.82 s | 0.38 to 0.42 s | 0.40 s | 2.18 to 2.37 s |
+
+- Loading and widening were slower in the first scene; why is not known.
+- Not covered: a film look with the grain, higher ISO, other sizes, bursts (run B).

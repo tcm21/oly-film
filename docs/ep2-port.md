@@ -349,7 +349,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     the filter task (0x3E, `FUN_6f5a28df`), which does the same read and mix, has 0x900.
   - **Seen in test 82:** out = min(255, picture + (texture x weight2 >> 8)) with weight1 0x100, byte for byte, so the weights need not
     sum to 0x100. Loading 241,152 bytes takes 12 to 18 ms, widening them by the CPU 0.37 s, 21 mix passes 0.79 s.
-  - **A curve after the mix, to take the texture's mean off (Dec 22; `plugin/grainmix`, camera test 83, not run).** Grainy Film's second pass
+  - **A curve after the mix, to take the texture's mean off (Dec 22; `plugin/grainmix`, camera test 83, passed for single shots).** Grainy Film's second pass
     can be used, with a table of our own:
     - Not inside the encode: mode 21's route (`FUN_6f203b51`) has no node 4, so no curve. It takes a mode 23 pass, whose route
       (`FUN_6f203c48`) gets node 4 when ctrl+0x34 has 0x20000000.
@@ -358,17 +358,17 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
       straight from `img_exec`'s caller, so the hook can compare it with our own ctrl. Never follow +0x3C to tell (test 79).
       Entry bytes `92 f1 d6 fc cc 02 01 01 00`: two register moves and a 6-byte constant load (8 bytes).
     - It does not set the sharpening (+0x4C/+0x4E) or the white balance (+0x24 to +0x34), and nothing clears the block between passes,
-      so the develop's values are still there. +0x18 = 0x10102 (0x11100 in the develop) may switch both off; Soft Focus runs the
+      so the develop's values are still there. In test 83 it held 0x001E0007, the develop's. +0x18 = 0x10102 (0x11100 in the develop) may switch both off; Soft Focus runs the
       same pass on colour straight after a develop. Zero +0x4C to be sure.
     - The upload (`FUN_6f1f5b0f`) copies the 256 values only when the pointer changes: a constant table for each strength, never one that is
       rewritten, and not 0x603F7730.
     - Memory: a second picture does not fit. Put the strip and its source at the start of the 10 blocks and the picture at +0x176000
       (its end is the end of the blocks). After the last mix, run the curve in bands from the top, each written 0x176000 lower.
       A band of up to 189 rows never writes over rows still to be read (21 x 144, or 18 x 168). The result starts at the blocks' start.
-    - Time: at least 0.1 s (one full pass in test 80 took 0.097 s); in bands not known (the mix took 0.79 s in 21 bands, 0.49 s in one).
+    - Time: 0.38 to 0.42 s in 21 bands (one full pass in test 80 took 0.097 s).
     - The camera's own route, handler and block code, run in the simulator on the plugin's ctrl: the same units as Grainy Film's and Soft
       Focus's passes, our curve in the block, a unit matrix, and no colour unit in the encode.
-    - Inferred, for the card test to check: brightness only, colour bytes unchanged. The same table is brightness only in a develop
+    - **Brightness only, colour bytes unchanged** (test 83: all 32 logged colour bytes the same, brightness within 0.5 of our table / 4). The same table is brightness only in a develop
       (`looklab/camera.py`), and Soft Focus sends colour through this pass, but with the straight line.
 - **The JPEG encoder and the grain hook point (Dec 13, static).**
   - The JPEG encoder is part of the image pass: registers **0x9A800000**. `FUN_6f1f3830`, called

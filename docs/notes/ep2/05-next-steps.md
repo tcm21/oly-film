@@ -90,15 +90,16 @@ Velvia at 3200: all passed. Open:
   - **Strength: 0x80, the strongest tried (the author, Dec 22).** So the compression comes first: at Large Fine the camera can
     compress far more than it needs to (quality number 62, 4.15 MB of about 6.1, fine detail damaged; test 82, the room).
     To trace: how the number for the second call is worked out from the first call's measurement. Super Fine does not have
-    the problem on the plant scene (4 at 0x80, 8.75 MB; the room not tried), so it is the way round it until then.
+    the problem on the plant scene (4 at 0x80, 8.75 MB; the room 14, 7.7 MB, against 62), so it is the way round it until then.
   - The lifted blacks (3, 6, 13 of 255). The look's curve comes before the mix, so it cannot correct the deepest
     blacks. **Grainy Film's curve pass can be used, with our own table and one more hook** (static, Dec 22; [ep2-port](../../ep2-port.md), "A
     curve after the mix"). On the PC, on test 82's strong room photo, "subtract the mean, ease back to white at the top"
     puts everything from brightness 6 up within 1 of the stock shot, and the deepest blacks at 6.9 (17.7 without the curve, stock
-    4.9). They cannot get all the way: grain only adds brightness there. A deeper toe crushes shadows (22 -> 16). Next: camera test 83
-    (`flashtest/ep2/83-graincurve`, `plugin/grainmix`, from the card, nothing flashed; written, not run): stock, strong, strong with the
-    curve, in Super Fine. It must also show unchanged colours, no step at the band edges and the time.
-  - Time: widening 0.37 s and mixing 0.79 s (Grainy Film mixes in 0.48 s; ours is 21 passes) are the parts to shorten.
+    4.9). They cannot get all the way: grain only adds brightness there. A deeper toe crushes shadows (22 -> 16). **Done: camera test 83 passed** (Dec 22,
+    [04](04-camera-tests.md)): the deepest blacks at 6.6 (17.4 without the curve, stock 4.7), the rest within 1, same colours, no steps.
+  - Time: 1.85 to 2 s longer than a stock shot with the curve. To shorten: mixing 0.8 s (Grainy Film 0.48 s in one pass), widening 0.35 to
+    0.6 s, the curve 0.4 s (0.1 s in one pass). Bigger bands are possible for the curve (up to 189 rows).
+  - **Next: into `filmlook`,** as a card test: the grain with a film look, chosen in the menu, before any flash.
   - The random sequence restarts at every power-on; a finished version needs a start that varies.
   - Not tried: together with a film look, higher ISO, other sizes, a burst (run B, optional).
 
