@@ -363,7 +363,7 @@ void harness_main(void)
 		check(ede17() == 0, 11);
 		check(s[n].weight == weight && s[n].route == (weight ? GM_GRAIN : GM_STOCK) &&
 		      s[n].curve == curve, 12);
-		check(bands == (curve ? 21 : 0), 90);
+		check(bands == (curve ? 21 : 0), 101);
 		if (!weight) {
 			check(passes == 2 && all_stock() && !waits && !reads && !mixes, 13);
 			continue;
@@ -380,7 +380,7 @@ void harness_main(void)
 		}
 		check(CTRL[0x2C / 4] == SIZE && CTRL[0] == RAW && CTRL[4] == 0xC0DE0004, 20);
 		check(s[n].develop_us == 1000 && s[n].load_us == 5000 && s[n].mix_us == 21 * 700, 21);
-		check(s[n].curve_us == (curve ? 21 * 300 : 0) && s[n].sharp == (curve ? 0x001E0007 : 0), 91);
+		check(s[n].curve_us == (curve ? 21 * 300 : 0) && s[n].sharp == (curve ? 0x001E0007 : 0), 102);
 		if (n == 1)
 			check_strip();
 		/* the samples: the arithmetic of the mix, at rows the stand-in mixed */

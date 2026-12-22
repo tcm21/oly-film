@@ -341,7 +341,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     25.7 at full weight, about 6 at a quarter. The look's curve can take it off the midtones only: it runs in the develop, before the
     mix, so it cannot go below 0 and the deepest blacks still end up lifted. The rest needs a curve after the mix (below).
   - A mode 4 develop at full size gives the same picture as the stock pass (camera test 81).
-  - **The strip (`plugin/grainmix`, camera test 82, passed for single shots):** behind the picture, 160 rows of 4032 pixels made from 241,152 bytes of texture read
+  - **The strip (`plugin/grainmix`, camera test 82, passed for single shots):** behind the picture (from test 83 on: before it), 160 rows of 4032 pixels made from 241,152 bytes of texture read
     with `flash_read` (`FUN_6f1bf219`: the flash task does it, so any task may ask); each row starts at a random place in them, and
     each of the 21 mix passes (144 rows, in place) at a random place in the strip. In test 82's six photos the largest repeat matches
     5 to 9% of the frame's grain, and no step shows at the pass edges. With mode 24 the hardware gets the picture as 8064 plain bytes a row (`FUN_6f592b9c` with +0x1F = 0), which is
