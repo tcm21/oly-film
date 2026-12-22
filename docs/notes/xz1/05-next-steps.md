@@ -1,6 +1,6 @@
 # XZ-1: next steps (open items only)
 
-Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (part A passed; part B: log good, photos to check)](03-memory-and-colour-test.md).
+Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md).
 
 **Where it stands:** the loader and the `hello` plugin are on the camera (test 2). They load from flash, wait for the card and write a log.
 The plugin's memory stayed untouched
@@ -9,7 +9,7 @@ in test 3, and the loader runs `FILMDEV.BIN` from the card. The hooks work on th
 
 **Goal of the first stage:** one film look in the JPEG and in live view, chosen in a card file. Menu, on-screen name and grain come later.
 
-**Next: item 5**, the first film look, run from the card. Still wanted from test 4: its photos (RAW and JPEG), for item 4. 1 and 3 are done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
+**Next: item 5**, the first film look, run from the card. 1 and 3 are done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
 as `FILMDEV.BIN` flashes nothing.
 
 ## 1. Memory check (camera test 3, passed Dec 23)
@@ -43,10 +43,11 @@ The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are no
 
 - [x] The read-only probe is `plugin/colourprobe`, with simulator tests and `decode.py` for its log (Dec 23).
 - [x] Run (Dec 23): hooks in place, all 15 photos and one RAW Data Edit in the log ([03](03-memory-and-colour-test.md), part B).
-- [ ] Look at the test's photos: they must look as usual (the plugin only reads).
+- [x] The test's photos are as they should be, and the RAW Data Edit has the same pixels as the camera's JPEG.
+- [ ] ISO 1600 has purple shadows. Take one without `FILMDEV.BIN` to show that it is the camera itself (easy to add to test 5).
 - [x] Stock matrix against the E-P2's: much stronger (265 on the diagonal, not 166), and it follows the white balance. All looks stay below `filmlook`'s limit
       (largest entry 371 of 512). Whether they look right on this sensor is for the photos of test 5.
-- [ ] A camera model for the preview (`looklab/camera.py` knows only the E-P2), from RAW plus JPEG pairs. The XZ-1's tone and gamma curves are its own
+- [ ] A camera model for the preview (`looklab/camera.py` knows only the E-P2), from RAW plus JPEG pairs (test 4 left 15). The XZ-1's tone and gamma curves are its own
       (addresses in the test 4 log).
 
 ## 5. First film look on the camera
