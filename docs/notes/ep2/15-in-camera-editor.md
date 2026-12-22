@@ -306,10 +306,10 @@ and 48. Test 54 checks it on the camera.
 - UP, DOWN, OK and MENU stay the camera's, and so does the dial: its two directions log the same event (test 48). A
   left turn still goes back.
 - Opening on the look the photo was shot with is for later: [18](18-look-in-exif.md).
-- The photo behind changes to the pick: works from the card, not flashed (below).
+- The photo behind changes to the pick: flashed (below).
 - The text goes when the dialog does, with nothing left on the progress screen or the OK menu.
 
-**Preview (asked by the author, Dec 19; built Dec 23; passed from the card, test 90; not flashed).** While LEFT and RIGHT step the
+**Preview (asked by the author, Dec 19; built Dec 23; passed from the card, test 90, flashed with test 91).** While LEFT and RIGHT step the
 pick, the photo on the dialog changes to that look (`plugin/filmlook/preview.c`; `filmlook.rawpreview=off` leaves it out).
 
 - **A real develop, not a recolouring.** The JPEG on screen has the look it was shot with, so changing its colours would put one

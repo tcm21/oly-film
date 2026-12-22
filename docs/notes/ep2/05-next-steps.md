@@ -17,11 +17,9 @@ Built (Dec 19); on the camera (test 54) the picker and the develop work.
 - **To do later (the author, test 62):** rarely, after MENU from the RAW Data Edit dialog, a thin part of the pick's
   text stays on the menu until another menu is shown. The erase (`osdtext_column_erase`, test 55) keeps any column
   the camera has drawn into; whether that is the cause is not checked.
-- **Preview on the dialog (asked by the author, Dec 19):** the photo changes to the picked look while choosing. Built Dec 23
-  (`preview.c`, [15](15-in-camera-editor.md)), works on the camera from the card: about 1 s for the first look, 0.3 s for each next
-  (test 90 run 2, [04](04-camera-tests.md)). Test 90 passed, with Execute, grain and EXIF names. **Next: test 91**,
-  `flashtest/ep2/91-raw-preview-flash` part B, the flash. Part A, the EXIF name fix (below) from the card, passed.
-- Later, if the preview works: upright and non-4:3 photos (they keep the name only), and the grain in the preview.
+- **Preview on the dialog (asked by the author, Dec 19): done**, flashed with test 91 (Dec 23): the photo changes to the picked look, about 1 s
+  for the first, 0.3 s for each next one ([15](15-in-camera-editor.md), `preview.c`).
+- Later: upright and non-4:3 photos (they keep the name only), and the grain in the preview.
 - Layout A is for the author to judge on the camera.
 - `osdtext_raw_dialog`, the pixel test that failed (test 48), is still used by the plugin (`osdname.c`, with `osdtext_raw_title`) and by rawprobe.
 
@@ -120,7 +118,7 @@ Velvia at 3200: all passed. Open:
   - **Flashed: camera test 88 passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/88-grain-flash`, image `7b160bbd`, the plugin of test 87). All levels at
     their strength, 20 RAWs whole, sequences and RAW Data Edit fine.
   - **The EXIF name of a photo** (wanted in the next flash by the author, Dec 22) could be wrong when look, strength or grain was changed within
-    about 1.5 s after the shot (test 88). Fixed Dec 23, passed from the card (test 91 A), not flashed: `fl_note_still` notes the settings at the build that develops the picture
+    about 1.5 s after the shot (test 88). Fixed Dec 23, flashed with test 91: `fl_note_still` notes the settings at the build that develops the picture
     and uses them at the camera's last pass.
   - Not tried: other sizes (they get the noise filter grain).
 

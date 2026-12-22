@@ -1095,7 +1095,7 @@ picks in each of two dialogs, no failed step:
 Changed for run 2: both checks gone; with the log on, the dialog shows the preview's step or the reason; the log is written 2 s after
 a dialog left without OK.
 
-## The preview and the EXIF name fix (test 91, part A passed Dec 23, part B, the flash, not run)
+## The preview and the EXIF name fix (test 91, Dec 23): passed and flashed
 
 `flashtest/ep2/91-raw-preview-flash`, plugin `3d538f8c`, image `9336c975`. Part A from the card: settings changed on the panel straight after the shot.
 
@@ -1108,3 +1108,11 @@ a dialog left without OK.
 - **The fix works:** the names are the pictures'. Test 88's plugin would have named the first two wrong. The grain and the colours in the JPEGs fit the names.
 - In PC235422 and PC235425 (grain OFF, so no texture) the change came after the picture was done: right, but no proof.
 - RAW Data Edit of PC235425 with Velvia, after a preview: named Velvia 50, Grain Med. All five ORFs decode, no empty rows; no failed step.
+
+**Part B, the flash, passed.** The flashed image starts with the plugin of part A (38,380 bytes in the log); no failed step.
+
+- **OK while the preview is being made** (step B5): two steps on right after the load, OK before any preview was shown. The log has no convert, our memory
+  given back, then OK passed on and Execute 2 s later: PC235430, named Tri-X, black and white, as picked.
+- Execute after a preview: Velvia 50, Grain High (PC235429). The texture is in all four JPEGs, also in the shot after switching off and on.
+- MENU from a preview, a movie, and Fn's panel: no trouble in the log. Both ORFs decode, no empty rows.
+- Not reported: the dialog without the log's words, with the author's own settings.
