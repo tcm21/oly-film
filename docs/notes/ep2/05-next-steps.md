@@ -147,6 +147,12 @@ Most useful first. Explained in the test files under `tests/`.
   1c. Test 75 part A from the card (Dec 22): **failed**, the panel still opened in the menus (stopped, no log). So the flip
      check of 1b does not hold (a parity of flips, from one run), or the plugin differs when run from FILMDEV.BIN. Next: part
      A2 with the log on (`cardlog/`) to see `shown` per Fn. Not flashed; the image `d1b0c1dd` is not to be flashed.
+  1d. Test 75 part A2 log (Dec 22): the flip check is dead. `shown` follows our own panel drawing (a parity), got stuck on
+     0xAF010000 on the plain screen so Fn never opened the panel again, and blocked Fn when the panel was open (it could
+     not close). Replaced by the middle box's opaque share, which separated the cases in both logs (menus 9 to 28, plain 0,
+     plain with histogram 100): ignore Fn when the panel is closed and the share is 1 to 50 (panel mode only; simulator
+     checks pass). Card test 76 written, not run (`flashtest/ep2/76-fn-menu-pixels`, from the card only; no flash image
+     until it passes). Untried: grid, level gauge, AF frame on a plain screen.
   2. Find how the plugin's Fn press handler decides to open the panel, and what it can read to tell that a directional
      menu is up (a stock state flag or the menu's task, from the Ghidra project). The Super Control Panel already blocks
      the panel, so find what that check reads and whether the four menus can use the same one.

@@ -348,13 +348,6 @@ bool osdname_menu(struct osdname_screen *s)
 	return false;
 }
 
-bool osdname_dirmenu(void)
-{
-	/* camera test 74: with the ISO, AF, WB or Drive menu up the last flip was to the first buffer, on the
-	   plain screen (also with histogram or level gauge) to the second. A parity of flips, not a menu flag. */
-	return oly_rd32(OSD_FLIP_SLOT) == (uint32_t)osdflip_entry && osd_shown == osd_buf[0];
-}
-
 /* Puts the wrapper into the display's job table, once. */
 static void osd_hook(void)
 {

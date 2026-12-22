@@ -907,6 +907,23 @@ static const char *fl_tag_text(void)
 	return look == FL_OFF ? 0 : fl_tab[look].menu;
 }
 
+/*
+ * The ISO, AF, WB and Drive menus (the directional ones) leave live view running and are not full
+ * screen, so fl_menu_up misses them. What shows them is the middle box osdname_menu reads: 9 to 28
+ * per cent of it opaque with one of them up, 0 on the plain screen, 100 with the histogram on a
+ * plain screen (camera tests 74 and 75). Not the flipped buffer: that is a parity of our own
+ * drawing and stuck on the first buffer on a plain screen (test 75). Only with the panel closed, when
+ * Fn is about to open it; with it open the box holds the panel's own line. Untried on a plain screen with the
+ * grid or the level gauge.
+ */
+#define FL_DIRMENU_MIN 1u
+#define FL_DIRMENU_MAX 50u
+
+static bool fl_dirmenu_pixels(unsigned int opaque)
+{
+	return opaque >= FL_DIRMENU_MIN && opaque <= FL_DIRMENU_MAX;
+}
+
 /* Fn released on a shooting screen or, on the camera, in a menu. With Fn FUNCTION at OFF the camera
    does nothing with the button, so outside a menu and ART or SCN it opens or closes the look panel or, without
    one, picks the next entry of the FILM LOOK row, wrapping to OFF. */
@@ -919,7 +936,8 @@ static int fl_fn(void)
 	if (fl_fn_setting != FL_FN_OFF || fl_mode_locked())
 		return r;
 	fl_fn_age = fl_build_age() / 1000u;
-	fl_fn_menu = fl_menu_up(&fl_fn_screen) || osdname_dirmenu();
+	fl_fn_menu = fl_menu_up(&fl_fn_screen) ||
+		     (fl_panel && !panel_open() && fl_dirmenu_pixels(fl_fn_screen.opaque));
 	fl_fn_ui = oly_rd32(FL_UI_WORD);
 	fl_fn_ui_half = oly_rd16(FL_UI_HALF);
 	if (!fl_fn_menu && fl_panel && panel_ready()) {
