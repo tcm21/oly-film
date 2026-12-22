@@ -87,8 +87,9 @@ Velvia at 3200: all passed. Open:
   freeze. Camera test 82 (`flashtest/ep2/82-grainmix`,
   `plugin/grainmix`, from the card, nothing flashed): the texture at weights 0x20, 0x40 and 0x80. Run A (single shots) passed: exact
   grain, same colours, no seams, 1.35 s longer. Open after it:
-  - Which strength (the author's choice). 0x80 at Large Fine can make the camera compress far more than it needs to (4.15 MB of
-    about 6.1).
+  - **Strength: 0x80, the strongest tried (the author, Dec 22).** So the compression comes first: at Large Fine the camera can
+    compress far more than it needs to (quality number 62, 4.15 MB of about 6.1, fine detail damaged; test 82, the room).
+    To trace: how the number for the second call is worked out from the first call's measurement. Super Fine is untried.
   - The lifted blacks (3, 6, 13 of 255). The look's curve comes before the mix, so it can correct the midtones but not the deepest
     blacks. To look into: whether Grainy Film's curve after the mix (test 80) can be used, and its cost.
   - Time: widening 0.37 s and mixing 0.79 s (Grainy Film mixes in 0.48 s; ours is 21 passes) are the parts to shorten.
