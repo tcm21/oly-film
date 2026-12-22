@@ -339,7 +339,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     mode 4 setup for normal shots; it takes input, output and size from its second argument); mix strips of texture in place with
     `FUN_6f592b9c`; encode with mode 21 as `FUN_6f59bf4b` does; free. The second weight is the grain's strength. The texture's mean is
     25.7 at full weight, about 6 at a quarter. The look's curve can take it off the midtones only: it runs in the develop, before the
-    mix, so it cannot go below 0 and the deepest blacks still end up lifted. All of it needs a curve after the mix.
+    mix, so it cannot go below 0 and the deepest blacks still end up lifted. The rest needs a curve after the mix (below).
   - A mode 4 develop at full size gives the same picture as the stock pass (camera test 81).
   - **The strip (`plugin/grainmix`, camera test 82, passed for single shots):** behind the picture, 160 rows of 4032 pixels made from 241,152 bytes of texture read
     with `flash_read` (`FUN_6f1bf219`: the flash task does it, so any task may ask); each row starts at a random place in them, and
@@ -349,6 +349,25 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     the filter task (0x3E, `FUN_6f5a28df`), which does the same read and mix, has 0x900.
   - **Seen in test 82:** out = min(255, picture + (texture x weight2 >> 8)) with weight1 0x100, byte for byte, so the weights need not
     sum to 0x100. Loading 241,152 bytes takes 12 to 18 ms, widening them by the CPU 0.37 s, 21 mix passes 0.79 s.
+  - **A curve after the mix, to take the texture's mean off (Dec 22, static and PC simulation; not built).** Grainy Film's second pass
+    can be used, with a table of our own:
+    - Not inside the encode: mode 21's route (`FUN_6f203b51`) has no node 4, so no curve. It takes a mode 23 pass, whose route
+      (`FUN_6f203c48`) gets node 4 when ctrl+0x34 has 0x20000000.
+    - `FUN_6f1fec7f(block, ctrl)` (one caller, `FUN_6f1fce8a`, the handler of modes 16, 21 to 23 and 28) has only two curves: Grainy Film's
+      (black up to 33, too strong) and a straight line. So: hook it, and after it returns put our table at block +0xE0. The ctrl pointer comes
+      straight from `img_exec`'s caller, so the hook can compare it with our own ctrl. Never follow +0x3C to tell (test 79).
+      Entry bytes `92 f1 d6 fc cc 02 01 01 00`: two register moves and a 6-byte constant load (8 bytes).
+    - It does not set the sharpening (+0x4C/+0x4E) or the white balance (+0x24 to +0x34), and nothing clears the block between passes,
+      so the develop's values are still there. +0x18 = 0x10102 (0x11100 in the develop) may switch both off; Soft Focus runs the
+      same pass on colour straight after a develop. Zero +0x4C to be sure.
+    - The upload (`FUN_6f1f5b0f`) copies the 256 values only when the pointer changes: a constant table for each strength, never one that is
+      rewritten, and not 0x603F7730.
+    - Memory: a second picture does not fit. Put the strip and its source at the start of the 10 blocks and the picture at +0x176000
+      (its end is the end of the blocks). After the last mix, run the curve in bands from the top, each written 0x176000 lower.
+      A band of up to 189 rows never writes over rows still to be read (21 x 144, or 18 x 168). The result starts at the blocks' start.
+    - Time: at least 0.1 s (one full pass in test 80 took 0.097 s); in bands not known (the mix took 0.79 s in 21 bands, 0.49 s in one).
+    - Inferred, for the card test to check: brightness only, colour bytes unchanged. The same table is brightness only in a develop
+      (`looklab/camera.py`), and Soft Focus sends colour through this pass, but with the straight line.
 - **The JPEG encoder and the grain hook point (Dec 13, static).**
   - The JPEG encoder is part of the image pass: registers **0x9A800000**. `FUN_6f1f3830`, called
     from the engine start `FUN_6f1f3f6c`, programs it on passes with flag 0x20000 (output node 0xD); its quantization tables (the
