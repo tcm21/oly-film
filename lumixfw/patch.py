@@ -42,6 +42,11 @@ BW_TINT = 0x7F94AC
 TINT_MAX = 32
 TINTS = {"sepia": (19, -16), "monochrome": (6, -16)}
 
+# Standard's gains and cross terms: the usual ten tables, and the pair some cameras use instead in P, A, S and M, at
+# every contrast level (FUN_7bc7d896; docs/notes/gf1/README.md). Curves and the 24-byte tables have no second set.
+STANDARD_COLOUR = (0x7FA200, 0x7FA2A0)
+STANDARD_PASM = (0x7F72E0, 0x7F7300)
+
 
 def _film_tables() -> list[tuple[int, int, str]]:
     """The tables the film mode code points at (FUN_7bc86360, FUN_7bc871d6): (start, end, what), end not included."""
@@ -60,6 +65,7 @@ def _film_tables() -> list[tuple[int, int, str]]:
     for at in 0x7FA200, 0x7FA600, 0x7FAA00:
         run(at, 10, 16, 16, "colour")
         run(at + 0xC0, 10, 24, 32, "colour")
+    run(STANDARD_PASM[0], 2, 16, 16, "colour, Standard in P/A/S/M on some cameras")
     out.append((BW_TINT, BW_TINT + 4, "black and white tint"))
     return sorted(out)
 
@@ -210,6 +216,20 @@ def tint(text: str) -> tuple[int, bytes]:
     return BW_TINT, struct.pack("<2H", red & 0xFF, blue & 0xFF)
 
 
+def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
+    """What to know about edits of Standard's gains and cross terms, which a camera may read from either of two places."""
+    def touched(area: tuple[int, int]) -> bool:
+        return any(at < area[1] and at + len(new) > area[0] for at, new in edits)
+    usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
+    if usual == pasm:
+        return []
+    if usual:
+        return [f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "
+                "will not show the edit"]
+    return [f"only Standard's second colour set is edited: the other shooting modes, and some cameras, will not show it "
+            f"(usual set at {STANDARD_COLOUR[0]:#x})"]
+
+
 def read_edits(path: Path) -> list[tuple[int, bytes]]:
     """OFFSET=HEX a line; '#' starts a comment. `looklab gf1` writes these."""
     try:
@@ -276,6 +296,8 @@ def main(argv: list[str] | None = None) -> None:
         for at, b in sorted(a.edit):
             print(f"{at:#08x} {len(b)} bytes: {old[at:at + len(b)][:16].hex()} -> {b[:16].hex()}"
                   + (" ..." if len(b) > 16 else ""))
+        for text in warnings(a.edit):
+            print("note: " + text)
         before, after = header(old), header(new)
         print("header: " + (", ".join(f"{k} {before[k]:#x} -> {after[k]:#x}" for k in before if before[k] != after[k])
                             or "stock"))

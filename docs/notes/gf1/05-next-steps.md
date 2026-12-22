@@ -61,7 +61,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - Rechecked Dec 22: the ten cited functions that use `extb` or `exth`, which the old module's C gets wrong, against the new C. The updater, header check, USB and
   recovery claims hold. The colour path had gaps: Intelligent exposure, Adobe RGB, live view gains, and +0x2C/+0x30, which are the camera's own data and not
   known to be zero. See README, "What else changes the colour of a shot". The other cited functions were read the same day (not places the notes give only as an address, such as 0x4004A9B0). Wrong or missing: the MD5 and 0x760000 claims, and
-  **Standard's second set of colour tables in P, A, S and M** (README). `gf1fw` does not cover that set yet (0x7F72E0 to 0x7F72FF).
+  **Standard's second set of colour tables in P, A, S and M** (README). `gf1fw` covers that set too (0x7F72E0 to 0x7F72FF).
 - Compact view of a dump: `python research/gf1/ghidra/show.py <FILE> [maxchars] [func-substr ...]`.
 - Raw little-endian pointer search: `python tools/gf1/gf1_xref.py LO_HEX [HI_HEX]`.
 - `tools/` scripts stay out of git (they live outside the repos).
@@ -81,14 +81,14 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 Tasks 5 and 6 need a camera.
 
 1. **Recovery file writer: done** (`gf1ahx make|check`; [10-recovery.md](10-recovery.md)).
-2. **Tighten the patcher: done.** `gf1fw patch` edits only the 160 film mode tables and the black and white tint (`gf1fw tables` lists them).
+2. **Tighten the patcher: done.** `gf1fw patch` edits only the 162 film mode tables and the black and white tint (`gf1fw tables` lists them).
 3. **Colour tables to registers: done.** Traced to the registers (README). Still open: which pair or sector is which colour, and the
    units. That needs test shots from a camera.
    Black and white tint (file 0x7F94AC), also done: `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE`.
 4. **Mode numbers to names: done** (README, "Which number is which film mode"). 0 Standard, 1 Dynamic, 2 Nature, 3 Smooth, 4 Nostalgic,
    5 Vibrant, 6 Standard B&W (same tables as 0), 7 Dynamic B&W, 8 Smooth B&W. Open: where My Film 1 and 2 (9, 10) become a real mode.
    Then, also done: `looklab gf1` turns a look's tone into a film mode's curves (README, "A look's tone as a curve"). Colour has to wait for
-   test shots. Left to do without a camera: add Standard's second colour set (0x7F72E0 to 0x7F72FF) to `gf1fw`, or test colours with Dynamic or Nature. Open but not needed: how My Film 1 and 2 pick a mode.
+   test shots. Nothing needed for a first camera test is left to do without a camera. Test colours with Dynamic or Nature: they have no second set. Open but not needed: how My Film 1 and 2 pick a mode.
 5. **Try the USB reader on a real GF1.** Needs a camera, but writes nothing. `gf1usb info` first, then `read --stock`. On 1.22 the
    dump should match the stock file outside the camera's own areas. It confirms service mode, the handshake and the memory map.
    Then look at 0x7F64C0 to 0x7F69F7 in the dump: the camera's own colour tables, zero in Panasonic's file (README).
@@ -103,7 +103,7 @@ Tasks 5 and 6 need a camera.
 - Colour: which gain, cross term or sector is which colour, and the units, are unknown. Whether a mode swap alone gives a usable
   look is unproven.
 - A changed build word (0x6A2) having no side effect is untested; five other functions copy it.
-- 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). What 0x7E0000 to 0x7EFFFF holds is unknown; Panasonic's file zeroes it, and `gf1ahx` does not say so yet.
+- 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). What 0x7E0000 to 0x7EFFFF holds is unknown; Panasonic's file zeroes it, and `gf1ahx` says so.
 - The USB backup is read from the code, not tried. Less sure than the rest: that state 1 is recording, and the exact timing of the handshake.
 - The recovery keys come from the service manual and the firmware, not from a camera. Whether the chip has its own boot ROM is unknown.
 - `FUN_4002fe47` is assumed to be the battery check. The flash type byte 0x7414CED5 the writer needs to be 2 is always 2 (`FUN_400c6f45`, its only writer).

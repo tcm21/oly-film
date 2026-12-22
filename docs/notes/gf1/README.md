@@ -79,8 +79,9 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 - **Standard has a second set of colour tables, for P, A, S and M.** `FUN_7bc7d896` picks it in those four modes (0x0B, 0x10, 0x11, 0x12; maker note shooting
   modes 6, 7, 8 and 11) when the setting word 0x74001FAE is 0x102 (likely the sales region; an update keeps the camera's own), the initial settings are done, and
   two words that are 1 in Panasonic's file (0x7F43DA, 0x7F731E) are 1. The cross terms and gains then come from file 0x7F72E0 and 0x7F72F0, and the 12 + 12
-  values from 0x7FA340 and 0x7FA360, at every contrast level. The curves stay the same. `gf1fw` does not know 0x7F72E0 to 0x7F72FF, so on such a camera an edit
-  of Standard's gains at 0x7FA200 to 0x7FA29F shows in the other modes only. Standard B&W takes the
+  values from 0x7FA340 and 0x7FA360, at every contrast level. The curves stay the same. On such a camera an edit
+  of Standard's gains at 0x7FA200 to 0x7FA29F shows in the other modes only, so edit 0x7F72E0 to 0x7F72FF as well: `gf1fw patch` takes both and prints a note
+  when only one is edited (Dec 22). Standard B&W takes the
   same second set; the other film modes have none. One of the two words, 0x7F43DA, is in the area an update keeps from the camera, so its value on a real
   camera is not known. To see a colour edit in P, A, S or M for certain, edit Dynamic or Nature.
 - **The camera's own colour tables.** All 30 tables that +0x2C and +0x30 point to (15 pairs) lie at file 0x7F64C0 to 0x7F69F7. That is inside 0x7F4000 to
@@ -164,9 +165,9 @@ uv run gf1fw check out/gf1/GF1__122.bin --camera ../firmware/gf1-1.22/GF1__122.b
 ```
 
 - Offsets are in the deframed image. `--edit OFFSET=@file` takes the bytes from a file.
-- It edits only the film mode tables, and takes only the stock file. `uv run gf1fw tables` lists them: 40 tone curves of 70 bytes, 60 colour
-  tables of 16 and 60 of 24. They are in 0x7F9C00 to 0x7FABF7, with unused gaps that are refused too, and in 0x4A3640 to 0x4A3C4D without gaps.
-  A test compares the list with the table addresses in the film mode code that lie in those two areas, so it does not see Standard's second set at 0x7F72E0 (above). An earlier version of these notes ended the second area at
+- It edits only the film mode tables, and takes only the stock file. `uv run gf1fw tables` lists them: 40 tone curves of 70 bytes, 62 colour
+  tables of 16 and 60 of 24. They are in 0x7F9C00 to 0x7FABF7, with unused gaps that are refused too, in 0x4A3640 to 0x4A3C4D without gaps, and Standard's second set at 0x7F72E0 to 0x7F72FF.
+  A test compares the list with the table addresses in the film mode code that lie in those three areas; it would not see a table elsewhere. An earlier version of these notes ended the second area at
   0x4A3C1D; it missed the fifth level of mode 4 (`FUN_7bc871d6`).
 - Not included: tables shared with other features or not read (block +0x0C, +0x10, +0x1C, +0x20, +0x2C, +0x30). The My Color tints at 0x7F94A0 and 0x7F94A8 stay shut too.
 - A second patch for a camera that already has one needs another `--build` (0x32 and up).

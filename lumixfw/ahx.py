@@ -8,7 +8,8 @@ file that was cut off in the middle of a line for a complete one, and then write
 
 The camera looks for A:\\GF1.AHX when it is switched on with DISPLAY and AF/AE LOCK held and the drive lever on
 SELF-TIMER, and writes it without asking. Use --dump with that camera's own backup (gf1usb): without it the
-camera's settings and what it keeps at 0x760000 are replaced by Panasonic's blank ones.
+camera's settings, what it keeps at 0x760000 (very likely the registered faces) and what it saves at 0x7E0000 are
+replaced by Panasonic's blank ones.
 
 Only unchanged firmware goes in, and never under the name GF1E.AHX, which makes the camera overwrite its
 adjustment data as well. Evidence: docs/notes/gf1/10-recovery.md.
@@ -91,7 +92,8 @@ def settings_valid(body: bytes, at: int, stock: bytes) -> bool:
 def notes(body: bytes, stock: bytes) -> list[str]:
     out = []
     if body == stock:
-        out.append("holds Panasonic's file: replaces the camera's settings and its data at 0x760000 to 0x7dffff")
+        out.append("holds Panasonic's file: replaces the camera's settings, its data at 0x760000 to 0x7dffff (very likely the "
+                   "registered faces) and at 0x7e0000 to 0x7effff (saved with the settings, not known what)")
     if all(struct.unpack_from("<H", body, at + INITIAL)[0] != 1 for at in SETTINGS):
         out.append("its settings say INITIAL SETTINGS not done: the camera will likely need that procedure after "
                    "a recovery (service manual p. 14)")

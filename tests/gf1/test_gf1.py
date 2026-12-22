@@ -97,6 +97,8 @@ def test_header_check_lets_the_patch_in_and_the_stock_file_back():
     ([(0x760000, b"\0")], 0x31, "not in a film"),
     ([(0x7F2840, b"\0")], 0x31, "not in a film"),
     ([(0x7F4000, b"\0")], 0x31, "not in a film"),
+    ([(0x7F72DF, b"\0\0")], 0x31, "0x7f72df is not"),
+    ([(0x7F72FF, b"\0\0")], 0x31, "0x7f7300 is not"),
     ([(0x7FB5CE, b"\0")], 0x31, "not in a film"),  # the key thresholds
     ([(0x7F9BFF, b"\0\0")], 0x31, "0x7f9bff is not"),
     ([(0x7FA1E0, bytes(32))], 0x31, "0x7fa1ea is not"),  # off the end of the last curve of a group
@@ -140,6 +142,8 @@ def test_the_tables_are_the_ones_the_code_points_at():
             v = int.from_bytes(code[i + 2:i + 6], "little")
             if 0x740098B4 <= v < 0x7400A8B4:
                 seen.add(v - 0x74009CB4 + 0x7FA000)
+            elif 0x74006F94 <= v < 0x74006FB4:  # Standard's second set
+                seen.add(v - 0x74009CB4 + 0x7FA000)
             elif 0x404A3640 <= v < 0x404A3C4E:
                 seen.add(v - 0x40000000)
     assert seen == {s for s, _, _ in gf1.FILM_TABLES} - {gf1.BW_TINT}
@@ -148,6 +152,29 @@ def test_the_tables_are_the_ones_the_code_points_at():
     for word, code in (gf1.BW_TINT, 0x588C35), (gf1.BW_TINT + 2, 0x588C41):
         ram = (word - 0x7FA000 + 0x74009CB4).to_bytes(4, "little")
         assert image.count(ram) == 1 and image.find(ram) == code
+
+
+@needs_stock
+def test_standards_second_set_is_used_by_the_film_mode_code_only():
+    """So an edit there changes nothing else: each address occurs once in the image, in FUN_7bc86360."""
+    image = gf1.deframe(stock())
+    for ram in 0x74006F94, 0x74006FA4:
+        at = image.find(ram.to_bytes(4, "little"))
+        assert image.count(ram.to_bytes(4, "little")) == 1 and 0x596360 <= at < 0x59723B
+    first = gf1.STANDARD_PASM[0]
+    assert [s for s, _, _ in gf1.FILM_TABLES if first <= s < gf1.STANDARD_PASM[1]] == [first, first + 16]
+
+
+@pytest.mark.parametrize("places, said", [
+    ([0x7FA200], "P, A, S and M will not show"),
+    ([0x7FA29F], "P, A, S and M will not show"),
+    ([0x7F72E0], "only Standard's second"),
+    ([0x7FA240, 0x7F72FF], None),
+    ([0x7FA000, 0x7FA600, 0x7FA2C0], None),  # a curve, Nature's gains, Standard's 24-byte table
+])
+def test_note_about_standards_two_sets(places, said):
+    got = gf1.warnings([(at, b"\0") for at in places])
+    assert len(got) == (said is not None) and all(said in g for g in got)
 
 
 @needs_stock
