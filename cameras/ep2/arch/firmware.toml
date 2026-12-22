@@ -235,7 +235,7 @@ frame = 0x1C
 evidence = "medium"
 returns = "unsigned"
 args = ["a void *ctrl"]
-note = "img_exec without its semaphore (s16 id at 0x6F1AC6EE) and its look at the cancel word (*(ctrl+0x38)): builds the pass, starts it and waits for its end. ret [d2,d3,a2,a3],0x1C at 0x6F1EE1F1; its one CALL (0x6F1EDDFE, in img_exec) uses the same. Only while holding that semaphore: every pass of the camera takes it [static only]"
+note = "img_exec without its semaphore (s16 id at 0x6F1AC6EE) and its look at the cancel word (*(ctrl+0x38)): builds the pass, starts it and waits for its end. ret [d2,d3,a2,a3],0x1C at 0x6F1EE1F1; its one CALL (0x6F1EDDFE, in img_exec) uses the same. Only while holding that semaphore: img_exec takes it for every pass but those with ctrl+0x34 bit 0x2, which go another way (FUN_6f1ee1f4) [static only]"
 
 [img_block_convert]
 address = 0x6F1FEC7F
