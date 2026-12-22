@@ -439,8 +439,13 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
        each diagonal is set to 0x80 minus its row's off-diagonals, so **1.0 = 0x80 and every row
        sums to 1.0** (neutral greys stay neutral).
 
-    Ghidra decompiles `FUN_6f1ff366` (607 bytes) as only zeroing its output, so what it computes
-    (probably a 3x3 multiply) is not read.
+       In the middle row, m3 and m5 are both rounded down to even if their sum is odd, so m4 is even
+       too: all three green-column entries leave the normalizer even.
+
+    `FUN_6f1ff366` is a 3x3 multiply, out = A x B with each sum shifted right by 8 (`>> 8`, no rounding). The old
+    Ghidra module showed it as only zeroing its output; read Dec 22 with ghidra-mn103
+    (`notes/ep2/01-firmware-and-cpu.md`). In step 1, A is the table entry for the saturation (local+0x21 plus an
+    offset by local+0x25) and B is `ashMat`.
   - The curve block reaches the hardware as one bank: `FUN_6f1f4aa0` copies each context block to
     its register bank, and the curve block (ctx+0x264 = 0x603F55BC) goes to **0x9B600A00**. Other
     fields of that bank: block +0x2C/+0x30 (white balance gains from IMG_PARAM +0x22..+0x28, scaled
