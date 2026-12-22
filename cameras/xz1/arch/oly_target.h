@@ -1,7 +1,7 @@
-/* XZ-1 part of oly.h (included from there; the E-P2's with the XZ-1 differences). NOT TRIED ON THE
-   CAMERA. OLY_LOAD_BASE and OLY_REGION_END come from target.toml via the build. No hooks.c yet:
-   oly_hook_install and oly_code_patch below are declared but not implemented on the XZ-1. Plugin code runs in tasks the loader's task starts, and in
-   hooks on the hooked function's caller task (hooks.c). */
+/* XZ-1 part of oly.h (included from there; the E-P2's with the XZ-1 differences). The log, files and tasks ran
+   on the camera in test 2; the hooks (hooks.c) have not run there yet. OLY_LOAD_BASE and OLY_REGION_END come
+   from target.toml via the build. Plugin code runs in the loader's task, in tasks it starts, and in hooks on
+   the hooked function's caller task. */
 #ifndef OLY_TARGET_H
 #define OLY_TARGET_H
 
@@ -95,7 +95,7 @@ struct oly_slot {
 };
 
 /* Hooks (hooks.c): oly_hook_install/remove patch from the task that calls them and invalidate
-   this core's I-cache only. No core map of the E-P2 exists yet: another core is neither stopped
+   this core's I-cache only. No core map of the XZ-1 exists yet: another core is neither stopped
    nor invalidated. */
 /* On OLY_HOOK_EVERIFY and OLY_HOOK_EICACHE the old bytes are written back. */
 #define OLY_HOOK_EICACHE (-3) /* the I-cache invalidate timed out */
@@ -107,8 +107,8 @@ int oly_code_patch(uint32_t addr, const uint8_t *from, const uint8_t *to, unsign
 
 /* The I-cache invalidate of hooks.c, with interrupts masked: CHCTR ICEN off, wait for !ICBUSY,
    ICINV, wait for !ICBUSY, entry value back; explicit values with the INV bits clear except the one
-   ICINV write. Both waits are bounded. ICBUSY (bit 2) is read the way the E-P2's own cache_busy
-   0x6F2A3E32 reads it (firmware.toml data.chctr). */
+   ICINV write. Both waits are bounded. ICBUSY (bit 2) is read the way the camera's own cache_busy
+   0x6ECA2DD2 reads it (firmware.toml data.chctr). */
 #define OLY_ICACHE_EBUSY (-1)    /* busy before ICINV: nothing invalidated */
 #define OLY_ICACHE_ETIMEOUT (-2) /* still busy after ICINV */
 

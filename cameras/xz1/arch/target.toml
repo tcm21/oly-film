@@ -9,5 +9,6 @@ load = 0x6F4C0000                      # the blank run 0x6F4B5E0C-0x6F663000 aft
 max_size = 0x3E000                     # 0x6F4C0000-0x6F4FE000; the loader stack (0x4000) sits above it, top 0x6F502000.
 
 [irq_off]
-# The cache write-back, which the firmware also runs with interrupts masked (olyfw/irqoff.py).
-allowed = ["dcache_purge_all"]
+# As the E-P2's: the cache write-back, which the firmware also runs with interrupts masked (olyfw/irqoff.py), and
+# hooks.c's patch of a few bytes with its bounded waits for the I-cache.
+allowed = ["dcache_purge_all", "oly_code_patch"]
