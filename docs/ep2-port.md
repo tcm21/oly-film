@@ -373,6 +373,12 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     0.15 s and runs its passes with `FUN_6f1ee184` (`img_pass`), which is `img_exec` without it.
   - **In `filmlook` (`plugin/filmlook/grain.c`, Dec 22; card tests 85 and 86 passed).** RAW + JPEG in Super Fine leaves no room: 13 of the 16 heap blocks are in use when
     the JPEG is made (9 when the RAW's 3200 x 2400 preview is made, before it), so it gets the noise filter grain. RAW Data Edit uses the same stills ctrl and has room (4 blocks in use): texture.
+    **Without heap room it uses raw frames (Dec 22; simulator only, card test 87 not run).** The pool is class 0 of the camera's buffer classes: ids 1 to 8, a byte each
+    at 0x603F7960 (1 = taken) and their count at 0x603F7968 (u8). `FUN_6f20452e(&id, class)` takes one (class 0: `FUN_6f2049a6`, the lowest free) and `FUN_6f20457f(id)`
+    gives it back; `FUN_6f2045d1(id)` is its address. The shutter goes through `FUN_6f21bf2c` / `FUN_6f21c004`, under the semaphore at 0x6F1AC704, and with no frame
+    left it does not shoot (`FUN_6f408549`, `FUN_6f3f500c`). Classes 4, 8, 0xA and 0xC are other names for the same memory with their own counts (0x603F7A17, 7A35,
+    7A65, 7ABC). The plugin marks two free neighbours under that semaphore, only when at most 3 frames are taken, the still's raw is a marked class 0 frame and
+    the other counts are 0, and gives them back before the still ends. Grainy Film uses frames 2 to 4 at the same point without marking them.
     The curve eases back to white from 190 up, taking off less than the texture's mean there, so bright areas come out higher: 9 at 0x80 for brightness 220 with a smooth step (test 85),
     about 5 with a cube (test 86). Grain that reaches 255 in the mix is cut off there, whatever the curve.
     What the look's own hooks must know about our passes: the develop is a mode 4 build, as the camera's last pass of each still is, so it must not count as a photo for EXIF; the noise

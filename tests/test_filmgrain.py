@@ -29,7 +29,7 @@ def test_each_setting_of_the_row_gets_its_grain(tmp_path):
         "-Wl,-e,_sim_start", "-Wl,--no-gc-sections", "-Wl,--orphan-handling=place",
         *(f"-Wl,--section-start=.fw.{n}=0x{address[n]:x}" for n in MOCKED)))
     regions = ("0x6f180000,0x580000", "0x603f0000,0x10000", "0x60470000,0x10000", "0x99200000,0x100",
-               "0xaa530000,0x2800000",
+               "0xaa530000,0x2800000", "0xa0400000,0xa130000", "0x60500000,0xa030000",
                "0x6a530000,0x2800000")
     run = subprocess.run([TOOLCHAIN.tool("run"), *(a for r in regions for a in ("--memory-region", r)),
                           str(elf)], check=False, capture_output=True, text=True, timeout=60)

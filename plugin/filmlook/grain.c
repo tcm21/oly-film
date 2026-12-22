@@ -2,7 +2,8 @@
  * The camera's own grain texture (the one its Grainy Film filter adds) on a still made with a look: the
  * finished route of plugin/grainmix, camera tests 81 to 84. The FILM GRAIN row's LOW, STANDARD and HIGH mix it in
  * at weights 0x20, 0x40 and 0x80 of 0x100 (test 82's three). For a shot with grain, the hook on img_exec
- *   1. takes 10 blocks of the JPEG heap without waiting;
+ *   1. takes 10 blocks of the JPEG heap without waiting, or, when there is no such run (RAW + JPEG leaves 3), two
+ *      raw frames side by side that no shot is using;
  *   2. develops the raw frame there (ucMode 4), look and all: the camera's builders run, with our hooks;
  *   3. reads 241,152 bytes of the texture from flash into the space left before the picture, and
  *      makes a strip of 84 picture rows from it, each row from a random place;
@@ -12,7 +13,7 @@
  *      GR_SHIFT bytes lower, over the strip; the hook on img_block_convert gives these passes a curve that
  *      takes the texture's mean brightness off again;
  *   6. encodes the picture for each call of the camera's retry loop (ucMode 21), then frees.
- * About 1.2 s more than the camera's own pass. Whatever does not fit (no room in the heap, as in a burst;
+ * About 1.2 s more than the camera's own pass. Whatever does not fit (no room in either, as in a burst;
  * other sizes; ISO above 2304; a step that fails) is the camera's own shot: the raw frame is untouched, and
  * nr_build's hook (main.c) gives that shot the noise filter grain, for it acts in ucMode 0 and 1 only.
  */
@@ -29,6 +30,16 @@
 #define GR_HEAP_USED 0x603F7C84u	/* 16 bytes, one per block */
 #define GR_HEAP_LOW 0xAA53BAE0u
 #define GR_HEAP_END (GR_HEAP_LOW + 16u * 0x278C00u)
+/* The sensor's raw frames: class 0 of the camera's buffer pools (FUN_6f204106). FUN_6f2049a6 takes the lowest free
+   one, FUN_6f2052a2 gives it back; the shutter's calls hold the semaphore (FUN_6f21bf2c, FUN_6f21c004). */
+#define GR_FRAME_SEM 0x6F1AC704u	/* s16 */
+#define GR_FRAMES 8u
+#define GR_FRAME_LOW 0xA0AE1EE0u
+#define GR_FRAME_SIZE 0x134B380u
+#define GR_FRAME_USED 0x603F7960u	/* 8 bytes, one per frame */
+#define GR_FRAME_COUNT 0x603F7968u	/* u8, how many are taken */
+#define GR_FRAMES_BUSY 3u		/* with more taken than this, the shutter needs the rest */
+_Static_assert(GR_BLOCKS <= 2 * GR_FRAME_SIZE, "the picture and its texture fit two frames");
 #define GR_QUIET_US 15000000u
 #define GR_QUIET_MAX_US 40000000u
 
@@ -124,13 +135,72 @@ static uint32_t gr_take(void)
 	return a;
 }
 
+static unsigned int gr_frame_map(void)
+{
+	unsigned int map = 0;
+
+	for (unsigned int i = 0; i < GR_FRAMES; i++)
+		if (oly_rd8(GR_FRAME_USED + i))
+			map |= 1u << i;
+	return map;
+}
+
+/* Marks our pair taken or free, as the camera's own two functions do; the frame semaphore is held. */
+static void gr_mark(unsigned int first, unsigned int taken)
+{
+	uint32_t psw = oly_irq_save();
+
+	*(volatile uint8_t *)(GR_FRAME_USED + first) = (uint8_t)taken;
+	*(volatile uint8_t *)(GR_FRAME_USED + first + 1) = (uint8_t)taken;
+	*(volatile uint8_t *)GR_FRAME_COUNT += taken ? 2 : -2;
+	oly_irq_restore(psw);
+}
+
+/*
+ * Two raw frames side by side, marked taken so that the shutter goes round them; never waits for one. The
+ * same memory has other names (classes 4, 8, 0xA and 0xC, for other modes), with counts of their own: only while
+ * nobody uses those, and this still's raw is itself a frame of class 0, do the 8 marks tell who is where.
+ */
+static uint32_t gr_take_frames(uint32_t raw)
+{
+	int sem = *(volatile int16_t *)GR_FRAME_SEM;
+	unsigned int own = (raw - GR_FRAME_LOW) / GR_FRAME_SIZE, map, i;
+
+	if (own >= GR_FRAMES || raw != GR_FRAME_LOW + own * GR_FRAME_SIZE || fw_sem_wait(sem, -1))
+		return 0;
+	map = gr_frame_map();
+	gr_st.frames = (uint8_t)map;
+	gr_st.other_pools = oly_rd8(0x603F7A17u) | oly_rd8(0x603F7A35u) << 8 |
+			    oly_rd8(0x603F7A65u) << 16 | oly_rd8(0x603F7ABCu) << 24;
+	if ((map >> own & 1) && !gr_st.other_pools && oly_rd8(GR_FRAME_COUNT) <= GR_FRAMES_BUSY)
+		for (i = 0; i + 1 < GR_FRAMES; i++)
+			if (!(map >> i & 3)) {
+				gr_mark(i, 1);
+				gr_st.frame = (uint8_t)(i + 1);
+				break;
+			}
+	gr_st.frames_held = (uint8_t)gr_frame_map();
+	fw_sem_signal(sem);
+	return gr_st.frame ? GR_FRAME_LOW + (gr_st.frame - 1u) * GR_FRAME_SIZE : 0;
+}
+
 static void gr_drop(void)
 {
 	uint32_t a = gr_st.picture;
+	unsigned int frame = gr_st.frame;
 
 	gr_st.picture = 0;
-	if (a)
+	gr_st.frame = 0;
+	if (frame) {
+		int sem = *(volatile int16_t *)GR_FRAME_SEM;
+		int r = fw_sem_wait(sem, -1);
+
+		gr_mark(frame - 1, 0);
+		if (!r)
+			fw_sem_signal(sem);
+	} else if (a) {
 		fw_jpeg_heap_free(a);
+	}
 }
 
 static void gr_set8(uint8_t *c, unsigned int at, unsigned int v)
@@ -409,7 +479,11 @@ static void gr_begin(uint32_t *ctrl)
 	if (ctrl[0x68 / 4] != GR_WH || ctrl[0x74 / 4] != GR_WH || (ctrl[0x34 / 4] & ~GR_FLAGS_OK))
 		return;
 	gr_st.route = GR_NO_ROOM;
+	gr_st.frames = gr_st.frames_held = 0;
+	gr_st.other_pools = 0;
 	gr_st.picture = gr_take();
+	if (!gr_st.picture)
+		gr_st.picture = gr_take_frames(ctrl[0]);
 	if (!gr_st.picture)
 		return;
 	step = gr_make(ctrl, &status);
@@ -430,6 +504,11 @@ static void gr_log(const uint32_t *ctrl)
 	oly_log("  %u bytes, quality %u, calls %u", ctrl[0x2C / 4],
 		*(const uint16_t *)((const uint8_t *)ctrl + 0x8C), gr_st.calls);
 	oly_log("  size %08x flags %08x", ctrl[0x68 / 4], ctrl[0x34 / 4]);
+	if (gr_st.route != GR_OFF && gr_st.route != GR_OTHER) {
+		oly_log("  raw %08x, other pools %08x", ctrl[0], gr_st.other_pools);
+		oly_log("  frames %02x, with ours %02x, now %02x", gr_st.frames, gr_st.frames_held,
+			gr_frame_map());
+	}
 	if (gr_st.route != GR_GRAIN)
 		return;
 	oly_log("  seed %08x, develop %u us, load %u us", gr_st.seed, gr_st.us[GR_DEVELOP],

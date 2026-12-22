@@ -63,12 +63,15 @@ struct grain_state {
 	uint32_t image;				/* the finished picture in it */
 	uint32_t bands;				/* our curve passes the block hook saw */
 	uint32_t began, heap;
+	uint32_t other_pools;			/* users of the raw frames' memory by its other names */
 	uint32_t us[GR_STEPS];
 	volatile uint32_t last;			/* timer at the end of the last pass */
 	volatile uint8_t active;		/* between a still's first and last pass */
 	volatile uint8_t held;			/* we have the camera's image semaphore */
 	volatile uint8_t any;			/* there was a still */
 	uint8_t route, calls, level;
+	uint8_t frame;				/* the picture is in raw frames frame - 1 and frame; 0: heap */
+	uint8_t frames, frames_held;		/* the pool's map before us, and with ours */
 };
 
 extern struct grain_state gr_st;
