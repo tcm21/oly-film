@@ -930,3 +930,28 @@ no freeze, heap empty after each scene.
   keeps only 64 brightness levels. The room, with nothing that bright, looks right. Not worth 0.23 s: dropped.
 - Compression: quality number 14 in the room, 9 at the plant, as in test 83.
 - Not covered: a film look with the grain, higher ISO, other sizes, bursts (run B not taken).
+
+## The grain texture in the film-look plugin (test 85, Dec 22, no flash): run A passed
+
+`flashtest/ep2/85-filmgrain` (`plugin/filmlook` at `d030ded`, plugin `24df26f5`). 15 JPEGs of the room, no freeze, no failed step. Every still took
+the route it should (texture for each grain shot; off for GRAIN OFF and for the look OFF; the noise filter grain at ISO 3200), and
+every photo has its own look and grain in EXIF, none left over. Run B (RAW) was not run.
+
+| | Setting | Quality number | JPEG | Time |
+|---|---|---|---|---|
+| Portra | OFF / LOW / STANDARD / HIGH | 3 / 4 / 4 / 13 | 5.5 / 7.4 / 8.8 / 7.8 MB | 0.36 / 1.54 / 1.57 / 1.60 s |
+| Velvia | OFF / HIGH | 3 / 10 | 6.3 / 8.0 MB | 0.38 / 1.68 s |
+| CineStill 800T | OFF / HIGH | 3 / 13 | 5.1 / 7.9 MB | 0.37 / 1.61 s |
+| Tri-X | OFF / HIGH | 2 / 4 | 4.9 / 8.8 MB | 0.36 / 1.57 s |
+| Portra, Large Fine | OFF / HIGH | 8 / 60 | 4.8 / 4.2 MB | 0.36 / 1.51 s |
+| Portra, ISO 1600 | HIGH | 12 | 8.0 MB | 1.46 s |
+| Portra, ISO 3200 | HIGH (old grain) | 4 | 7.9 MB | 0.53 s |
+
+- **The grain is the one the PC works out from the logged seed,** at the row's weight: measured 0.122, 0.250 and 0.48 to 0.51 for 0.125, 0.25 and 0.5; each
+  photo has another grain. No lines at the pass edges.
+- **Colours:** Super Fine median Cb and Cr within 0.5 of the photo without grain, for all four looks, toning (Velvia) and Highlight / Shadow (CineStill)
+  included. Tri-X stays neutral. Brightness 6 to 200 within 1.4.
+- **Bright areas get brighter at HIGH:** where the photo without grain is 200 to 240: Portra 221 -> 230 (LOW 223, STANDARD 226), Velvia 223 -> 231,
+  CineStill 210 -> 216, Tri-X 222 -> 231. Pixels at 254 and up: Portra 0 -> 2.7%, Tri-X 0.3 -> 18%. It is our curve's way back to white, as worked out
+  (the PC predicts the photos' mean within 1), not a fault of the camera. Tests 83 and 84 had too little in that range to show it.
+- **Large Fine at HIGH** compresses as in test 82: the error in fine detail is 6.1 against 2.3 to 3.3 for the colour looks in Super Fine.

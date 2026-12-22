@@ -371,8 +371,9 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     `img_exec` takes its semaphore (id at 0x6F1AC6EE) for each pass. Camera test 84 (passed): holding it, 42 mix passes took 0.57 to 0.59 s, about 2 ms a pass more than
     one full pass, and 21 curve passes 0.13 to 0.14 s; each time it was let go, getting it back took 8 to 13 ms. Who holds it then is inferred. `grainmix` holds the semaphore for up to
     0.15 s and runs its passes with `FUN_6f1ee184` (`img_pass`), which is `img_exec` without it.
-  - **In `filmlook` (`plugin/filmlook/grain.c`, Dec 22, card test 85, not run).** What the look's own hooks must know about our passes:
-    the develop is a mode 4 build, as the camera's last pass of each still is, so it must not count as a photo for EXIF; the noise
+  - **In `filmlook` (`plugin/filmlook/grain.c`, Dec 22; card test 85 passed for JPEGs).**
+    The curve eases back to white from 190 up, taking off less than the texture's mean there, so at 0x80 brightness 220 comes out 9 higher (test 85).
+    What the look's own hooks must know about our passes: the develop is a mode 4 build, as the camera's last pass of each still is, so it must not count as a photo for EXIF; the noise
     filter's hook acts in modes 0 and 1 only, so the two grains never add up; the look's channel tables (toning) are written for the develop,
     not for the mix, curve and encode. The builders get the IMG_CTRL pointer `img_exec` was given (`FUN_6f1fc9ff`: A1 kept in A3 and passed on).
   - **ctrl +0x95 is the bits a sample** (`FUN_6f202800`: 8, 9, 10, 12, 14, else 16). `FUN_6f592b9c` with +0x1F = 1 passes its +0x1E there and keeps

@@ -100,11 +100,15 @@ Velvia at 3200: all passed. Open:
   - Time: **1.52 to 1.54 s a shot in all, 1.2 s longer than stock (camera test 84 passed, Dec 22,
     [04](04-camera-tests.md)),** from 2.18 to 2.37 s. The 16-bit mix tried in it (0.23 s less) turns white black and keeps 64 brightness levels: dropped.
     Left to gain, if wanted: widening during the develop pass (up to 0.16 s, not tried).
-  - **Next: camera test 85** (`flashtest/ep2/85-filmgrain`, from the card, nothing flashed; written, not run): the grain in `filmlook`
+  - **Camera test 85, run A passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/85-filmgrain`, from the card, nothing flashed): the grain in `filmlook`
     (`grain.c`), on the FILM GRAIN row: LOW 0x20, STANDARD 0x40, HIGH 0x80, each with its curve. The noise filter grain stays as the fallback (ISO
     above 2304, other sizes, no room, a failed step). `filmlook.graintexture=off` turns it off. `main` is ahead of what is flashed (test 78's image).
-  - **To decide before a flash:** HIGH at Large Fine, which the camera compresses hard (test 82, the room: quality number 62; test 85 has that
-    scene, OFF and HIGH). And bursts: frames that find no room get the noise filter grain, so one burst would mix two kinds; the flashed plugin does not.
+  - **Next: the curve in bright areas.** At HIGH, brightness 200 to 240 comes out 6 to 9 higher, and more of a bright wall turns white (Tri-X:
+    0.3% to 18% of the picture). On the PC, easing back with a cube instead (t^3 from 190) gives +3.8 instead of +8.7 at 220 and +6.4 instead of
+    +10.3 at 230, with the same grain in the middle; the grain at 220 to 240 gets a little stronger. Needs a card test. Then run B of test 85
+    (RAW + JPEG, RAW Data Edit), not run.
+  - **To decide before a flash:** HIGH at Large Fine, which the camera compresses hard (the room: quality number 62 in test 82, 60 in test 85, about
+    twice the error in fine detail of Super Fine). And bursts: frames that find no room get the noise filter grain, so one burst would mix two kinds; the flashed plugin does not.
   - Not tried: a burst, other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to
