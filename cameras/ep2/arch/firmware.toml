@@ -192,6 +192,42 @@ note = "the image pass: A0 = IMG_CTRL (ucMode +0x9B, flags +0x34, IMG_PARAM +0x3
 relocate = "92 f8 02 34 f8 ec 02"
 note = "mov a0,a2; mov (0x34,a2),d0; btst 2,d0 (7 bytes, three whole instructions). The BEQ at 0x6F1EDDC7 tests the flags of that btst; the trampoline jumps back with them intact. The only CALL/JMP targets in 0x6F1EDDC0..0x6F1EDDC6 in main-code-01 are the 67 CALLs to the entry (Ghidra), and no firmware block stores a pointer to 0x6F1EDDC0..0x6F1EDDC6 (cached, uncached or 0x2F/0xEF alias) (byte scan of all five blocks)"
 
+[sem_wait]
+address = 0x6F190354
+saves = ["d2", "d3"]
+frame = 0xC
+evidence = "medium"
+returns = "int"
+args = ["d int id", "d int timeout"]
+note = "takes a semaphore (its error text: OlSm_Err: SemaphoreWait ID): D0 = id, D1 = timeout, -1 waits. 0 = taken. ret [d2,d3],12 at 0x6F1903A7; all 95 CALLs a byte scan of main-code-01 finds use it [static only]"
+
+[sem_signal]
+address = 0x6F1903AA
+saves = ["d2", "d3"]
+frame = 0xC
+evidence = "medium"
+returns = "int"
+args = ["d int id"]
+note = "gives a semaphore back (SemaphoreSignal), the sem_wait pair. ret [d2,d3],12 at 0x6F1903D3; all 87 CALLs a byte scan finds use it [static only]"
+
+[jpeg_heap_find]
+address = 0x6F20593A
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x70
+evidence = "medium"
+returns = "unsigned"
+args = ["d unsigned bytes"]
+note = "takes a run of the JPEG heap's 16 blocks (0x278C00 bytes each from 0xAA53BAE0, in use: bytes at 0x603F7C84) and returns its uncached address, or 0 when no run is long enough. Not locked: its one CALL (0x6F20473E, in the allocator FUN_6f204720, which repeats it until it fits) is made holding the semaphore whose s16 id is at 0x6F1AC6EC. ret [d2,d3,a2,a3],0x70 at 0x6F205AA2 [static only]"
+
+[jpeg_heap_free]
+address = 0x6F204784
+saves = ["d2"]
+frame = 0x8
+evidence = "medium"
+returns = "void"
+args = ["d unsigned address"]
+note = "frees every JPEG heap block handed out under this address; takes the heap's semaphore itself. ret [d2],8 at 0x6F2047C9; all 14 CALLs a byte scan finds use it [static only]"
+
 [img_curve_upload]
 address = 0x6F1F5B0F
 saves = ["d2", "d3", "a2"]

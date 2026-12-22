@@ -1,0 +1,4 @@
+# Card diagnostic: every second colour still developed to memory and encoded from there (main.c).
+# Load it from the card as FILMDEV.BIN: it then replaces the flashed filmlook plugin until the file
+# is deleted.
+hooks = ["img_exec"]
