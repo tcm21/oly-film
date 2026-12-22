@@ -282,14 +282,17 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     3. The mode 4 develop writes the 4032x3024 picture to 0xA1E2D260.
     4. `FUN_6f592b9c` (mode 24, a hardware pass) mixes the picture and the texture into a buffer it was
        given, with weights 0x100 and 0x100 (IMG_PARAM +0x54/+0x56). The soft focus filter calls the same pass with
-       0x96 and 0x6A, which sum to 0x100. So here it is most likely picture + texture.
+       0x96 and 0x6A, which sum to 0x100. Here it is picture + texture, clipped at 255
+       (camera test 80: all 96 luma samples). In memory the tiled texture's chroma read 0, not 0x80, and the mix kept the
+       picture's 0x80, so chroma seems to be added as plain bytes too; no coloured picture has been through it.
     5. A second pass (`FUN_6f5a026d`, mode 23) writes the result back to 0xA1E2D260 through a fixed tone curve,
        0x6F30C288: a steep S, black up to input 33 of 255 (which also takes off the texture's mean) and 429 of 1023 at
        input 128. `FUN_6f1fec7f` picks it for art filter passes with ulFlag bit 0x100, which this path asks for
        (bit 0x2 of its request); other mode 23 passes get the straight line at 0x6F310BA2.
 
     The JPEG is then encoded from 0xA1E2D260 by a mode 21 pass (`FUN_6f59bf4b`), so every art filter shot already takes
-    the develop, change, encode route a look with this texture would need. Camera test 80 (`plugin/grainyprobe`) times it.
+    the develop, change, encode route a look with this texture would need. Camera test 80 timed it: develop 0.15 s,
+    mix 0.49 s, curve 0.09 s, small copies 0.11 s, encode 0.48 s.
 
     The old note took step 4 for a copy of the picture and missed steps 1 and 2.
   - **The adaptive curve** belongs to the mode 4 develop (step 3), not to the second pass: mode 23 loads no +0xE4

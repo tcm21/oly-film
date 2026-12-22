@@ -76,10 +76,11 @@ Velvia at 3200: all passed. Open:
 - NF High keeps some filtering at full grain. Not traced.
 - **The camera has a grain texture of its own** (Dec 22, static; [ep2-port](../../ep2-port.md), Grainy Film): 1536 x 1536
   noise in flash, tiled over the frame and mixed in by a hardware pass (mode 24). It could give grain at low ISO, where
-  `filmlook`'s has little noise to let through, without the CPU loop that was too slow. Not known: how long the extra passes
-  take, how to send a normal colour still through develop, mix and encode, and whether the texture and the mix
-  buffer fit beside a normal shot's buffers. First step: camera test 80
-  (`flashtest/ep2/80-grainyprobe`, from the card, nothing flashed; written, not run; test 79 froze on entering ART, fixed) times the shot's passes.
+  `filmlook`'s has little noise to let through, without the CPU loop that was too slow. **Fast enough**
+  (camera test 80, [04](04-camera-tests.md)): 1.32 s of image passes a shot against 0.73 s in P, plus once 0.1 s of tiling and
+  up to about 1.6 s of loading. The mix is plain addition. Not known: how to send a normal colour still through develop, mix
+  and encode; what the mix does to colour (seen only in monochrome); whether the buffers stay free in P and in a burst;
+  a curve that takes off the texture's mean (25.7) without Grainy Film's contrast. Next: trace the first and third in the code.
 - Some shots felt slower (not identified). Untimed; to check, time Super Fine grain OFF against HIGH with a stopwatch.
 
 ## 5. Look editor, conversions and card looks

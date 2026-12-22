@@ -773,3 +773,24 @@ froze on turning to ART, with Cross Process selected from before. The log has tw
 - **filmlook is not affected:** it follows ctrl+0x3C only inside the two curve builder hooks, for white balance, where the stock
   builder follows it too.
 - Fixed: the pointer is read only in modes whose handler reads it, and only if it points into RAM. Test 80 repeats the test.
+
+## Passes of a Grainy Film shot (test 80, Dec 22, no flash): passed
+
+`flashtest/ep2/80-grainyprobe` (`plugin/grainyprobe` at `740289d`, plugin `92d318e7`). No freeze on entering ART, so the fix after
+test 79 holds. Five Large Fine shots at ISO 800, all in the log, no pass dropped. By the user: Grainy Film took a few seconds longer, with
+the loading bar on screen.
+
+| Shot | Tiling | Develop | Mix | Curve | Small copies | Encode | All passes |
+|---|---|---|---|---|---|---|---|
+| P (`PC225281`, `84`) | | | | | | | 0.73 s |
+| Grainy Film, first (`82`) | 0.10 | 0.15 | 0.49 | 0.10 | 0.12 | 0.48 | 1.42 s |
+| Grainy Film, straight after (`83`) | none | 0.15 | 0.49 | 0.09 | 0.11 | 0.48 | 1.32 s |
+| Grainy Film, after P (`85`) | 0.10 | 0.15 | 0.48 | 0.10 | 0.12 | 0.48 | 1.42 s |
+
+- **The texture is kept between Grainy Film shots** and made again after a shot in P, as the code says.
+- **Mix = picture + texture, clipped at 255**, in all 96 luma samples of three shots. The curve after it is the same for all.
+- **Loading the texture** (flash read and widening by the CPU, before the tiling) is outside the passes, so not timed. From the photos'
+  times in EXIF (whole seconds) it is between 0.1 and 1.6 s, if the camera takes as long from shutter to develop in every shot.
+- The passes explain 0.6 to 0.7 s of the wait the user saw. The rest is the loading or something outside `img_exec`; not measured.
+- The mix buffer (0xAA53BAE0, 24 MB, from `FUN_6f204720`) covers the place a P shot's JPEG goes to (0xAA544AE0). Grainy Film
+  frees it before it encodes to the same address.
