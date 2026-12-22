@@ -24,7 +24,7 @@ Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930
 | +0x07 | Colour kind: 3 for modes 6, 7 and 8 (black and white), 4 for one scene setting | `FUN_7bc78bc3`, then registers 0xA6 (on), 0xA8 and 0xAA: a fixed colour, read as replacing the picture's own |
 | +0x14, +0x18 | Four cross terms, then four gains, 16 bits each; tungsten and daylight | `FUN_7bc7901e`, then registers 0x62 to 0x68 (cross terms) and 0x6A to 0x70 (gains) |
 | +0x24, +0x28 | 12 + 12 signed bytes; tungsten and daylight | `FUN_7bc78c75`, then registers 0x32 to 0x48 and 0x4A to 0x60 |
-| +0x2C, +0x30 | 12 + 12 signed bytes added to the two above; the ten tables read are all zero | `FUN_7bc78c75` |
+| +0x2C, +0x30 | 12 + 12 signed bytes added to the two above. Zero in Panasonic's file, but part of the camera's own data (corrected Dec 22, below) | `FUN_7bc78c75` |
 | +0x34 | The saturation setting: four equal bytes, 120, 124, 128, 132 or 136 for its five levels | `FUN_7bc87256`, then `FUN_7bc7901e`: each gain is multiplied by it and divided by 128 |
 
 Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path like the curve. `FUN_7bc98a46` fills the block that the writers
@@ -74,6 +74,24 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 - `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE` sets the tint, -32 to 32 each. Not known: the size of a step, and whether the hardware takes
   values past the stock ones the same way.
 
+**What else changes the colour of a shot (Dec 22, from the recheck with the new Ghidra module)**
+
+- **The camera's own colour tables.** All 15 tables that +0x2C and +0x30 point to lie at file 0x7F64C0 to 0x7F69FF. That is inside 0x7F4000 to
+  0x7F6DFF, which an update keeps from the camera. Panasonic's file has zeros there, which says nothing about a real camera: it may hold a
+  correction made in the factory. A flash dump (`gf1usb read`) would show it.
+- **Intelligent exposure** adds a third 12 + 12 table (file 0x7F8C60, 0x7F8C78, 0x7F8C90, 0x7F8D20; values -24 to 0) and uses another table in place
+  of block +0x10. The setting for stills goes to maker note tag 0x5D (IntelligentExposure in ExifTool's list).
+- **Adobe RGB** (settings +0x28 = 1, the byte that also sets the EXIF colour space) multiplies the four gains by 104, 86, 121, 115 (first table)
+  or 104, 86, 118, 113 (second), each divided by 128, and adds 24, 4, -4, -16 to the cross terms. File 0x7F8C00 to 0x7F8C5F, the same for modes 0 to 5; the other
+  modes are left alone.
+- **White balance past 272** (0x74275E1A) lowers the first gain only, down to 116/128 from 286 on.
+- **Live view gains are not the stills' gains:** they are also multiplied by 125/128 and by 0x74275DBC / 100 (100 at start), and by 224/255 when
+  0x74275ADC is 1. So a live view on the screen is not an exact measure of a photo's saturation.
+- A flag (0x74275DBB, 1 or 2; not identified) raises all four gains by 134/128 in some calls.
+- My Color changes the saturation bytes too: effect 9 by its own setting (-5 to 5), effects 0, 1 and 7 by fixed values.
+
+So test shots for matching colours need sRGB, Intelligent exposure off, one fixed white balance and no My Color.
+
 **Likely, not proven**
 
 - Four gains and four cross terms fit the usual design: one pair for each half (plus and minus) of the two colour difference signals, where the cross term mixes
@@ -103,7 +121,7 @@ The accepted payload is copied straight into the flash staging windows (`0xB4A00
 |---|---|---|---|
 | 0x6A0 | 0x0122 | None; sent with the result code, so likely the version shown | |
 | 0x6A2 | 0x30 (build) | Must be above the camera's own 0x6B2 | 0xE0 |
-| 0x6A2 | | Must differ from the camera's own 0x6A2 | 0x10; if 0x6AC differs, 0x33, which passes |
+| 0x6A2 | | Must differ from the camera's own 0x6A2 | 0x10; if 0x6AC differs and 0x741265C8 is 0, 0x33, which passes |
 | 0x6AA | 0xB3 | Must equal the camera's (likely the model) | 0xD0 |
 | 0x6B2 | 0x30 (floor) | Read only here | |
 

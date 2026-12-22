@@ -58,9 +58,9 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **For reading decompiled code, use the second project** `gf1_mn103` (Dec 22): `sh tools/gf1/ghm.sh run <Script>.java ...` or `gui`, the
   nsud-dev/ghidra-mn103 module as on the E-P2 ([why](../ep2/01-firmware-and-cpu.md)). Import takes about 10 minutes, a run seconds. Of 644 sampled functions, 630
   decompile with nothing unexplained, against 326 in `gf1_v122`; of 71 the notes cite, 69 against 29.
-- Not rechecked yet: the old module's C is wrong for `extb` and `exth`. Ten cited functions use them: `FUN_400bb1f7`, `FUN_400bbc0c`,
-  `FUN_400bbcac`, `FUN_400bbe4a`, `FUN_400c89f0`, `FUN_7bc78c75`, `FUN_7bc7901e`, `FUN_7bc82d50`, `FUN_7bc87256`, `FUN_7bc98a46`.
-  They cover the colour tables, the updater and the recovery path. Compare what the notes say with the new C before anything is flashed.
+- Rechecked Dec 22: the ten cited functions that use `extb` or `exth`, which the old module's C gets wrong, against the new C. The updater, header check, USB and
+  recovery claims hold. The colour path had gaps: Intelligent exposure, Adobe RGB, live view gains, and +0x2C/+0x30, which are the camera's own data and not
+  known to be zero. See README, "What else changes the colour of a shot". The cited functions without `extb` or `exth` were not reread one by one.
 - Compact view of a dump: `python research/gf1/ghidra/show.py <FILE> [maxchars] [func-substr ...]`.
 - Raw little-endian pointer search: `python tools/gf1/gf1_xref.py LO_HEX [HI_HEX]`.
 - `tools/` scripts stay out of git (they live outside the repos).
@@ -90,6 +90,7 @@ Tasks 5 and 6 need a camera.
    test shots. Nothing needed for a first camera test is left to do without a camera. Open but not needed: how My Film 1 and 2 pick a mode.
 5. **Try the USB reader on a real GF1.** Needs a camera, but writes nothing. `gf1usb info` first, then `read --stock`. On 1.22 the
    dump should match the stock file outside the camera's own areas. It confirms service mode, the handshake and the memory map.
+   Then look at 0x7F64C0 to 0x7F69FF in the dump: the camera's own colour tables, zero in Panasonic's file (README).
 6. **Camera, last.** Only with the author's explicit go-ahead to build and flash (and against the licence note above), on a
    spare body, full battery. Order: the recovery keys with a card that
    has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER), a backup over USB, then a `GF1.AHX` of that unchanged backup, then a
