@@ -371,9 +371,10 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     `img_exec` takes its semaphore (id at 0x6F1AC6EE) for each pass. Camera test 84 (passed): holding it, 42 mix passes took 0.57 to 0.59 s, about 2 ms a pass more than
     one full pass, and 21 curve passes 0.13 to 0.14 s; each time it was let go, getting it back took 8 to 13 ms. Who holds it then is inferred. `grainmix` holds the semaphore for up to
     0.15 s and runs its passes with `FUN_6f1ee184` (`img_pass`), which is `img_exec` without it.
-  - **In `filmlook` (`plugin/filmlook/grain.c`, Dec 22; card test 85 passed for JPEGs).**
+  - **In `filmlook` (`plugin/filmlook/grain.c`, Dec 22; card tests 85 and 86 passed).** RAW + JPEG in Super Fine leaves no room: 13 of the 16 heap blocks are in use when
+    the JPEG is made (9 when the RAW's 3200 x 2400 preview is made, before it), so it gets the noise filter grain. RAW Data Edit uses the same stills ctrl and has room (4 blocks in use): texture.
     The curve eases back to white from 190 up, taking off less than the texture's mean there, so bright areas come out higher: 9 at 0x80 for brightness 220 with a smooth step (test 85),
-    about 4 with a cube (since then; card test 86, not run). Grain that reaches 255 in the mix is cut off there, whatever the curve.
+    about 5 with a cube (test 86). Grain that reaches 255 in the mix is cut off there, whatever the curve.
     What the look's own hooks must know about our passes: the develop is a mode 4 build, as the camera's last pass of each still is, so it must not count as a photo for EXIF; the noise
     filter's hook acts in modes 0 and 1 only, so the two grains never add up; the look's channel tables (toning) are written for the develop,
     not for the mix, curve and encode. The builders get the IMG_CTRL pointer `img_exec` was given (`FUN_6f1fc9ff`: A1 kept in A3 and passed on).

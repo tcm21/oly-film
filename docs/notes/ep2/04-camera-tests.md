@@ -955,3 +955,19 @@ every photo has its own look and grain in EXIF, none left over. Run B (RAW) was 
   CineStill 210 -> 216, Tri-X 222 -> 231. Pixels at 254 and up: Portra 0 -> 2.7%, Tri-X 0.3 -> 18%. The brighter mean is our curve's way back
   to white, as worked out (the PC predicts the photos' mean within 1), not a fault of the camera; the near-white pixels are mostly grain cut off at 255 in the mix. Tests 83 and 84 had too little in that range to show it.
 - **Large Fine at HIGH** compresses as in test 82: the error in fine detail is 6.1 against 2.3 to 3.3 for the colour looks in Super Fine.
+
+## Grain that lifts bright areas less, and RAW (test 86, Dec 22, no flash): passed
+
+`flashtest/ep2/86-filmgrain2` (`plugin/filmlook` at `9922ebc`, plugin `38560f35`). The room at ISO 200, 1/4 s, f/5, Super Fine. No freeze, no failed
+step, every photo named right in EXIF, none left over.
+
+| Brightness without grain | 6-15 | 15-30 | 30-60 | 60-120 | 120-200 | 200-240 | Pixels at 254 and up |
+|---|---|---|---|---|---|---|---|
+| Portra, OFF -> HIGH | 12.1 -> 12.0 | 22.9 -> 22.3 | 43.1 -> 42.5 | 89.7 -> 89.2 | 169.7 -> 169.7 | 221.2 -> 226.1 | 0 -> 2.6% |
+| Tri-X, OFF -> HIGH | 10.5 -> 10.7 | 22.0 -> 21.4 | 45.7 -> 44.9 | 87.9 -> 87.0 | 158.9 -> 158.4 | 222.6 -> 226.7 | 0.3 -> 17.6% |
+
+- **As worked out on the PC,** within 1 in every group. The lift of bright areas is 4 to 5 (8 to 9 in test 85). The near-white pixels are as many as
+  before, as expected: grain cut off at 255 in the mix. Colours unchanged (median Cb and Cr within 0.02), no lines at the pass edges. 1.54 to 1.55 s a photo.
+- **RAW + JPEG: no texture.** The RAW's preview (3200 x 2400) comes first and is another size; when the full JPEG is made 13 of the 16 memory blocks are in use
+  ("no room"). Both got the noise filter grain. At ISO 200 that hardly shows: fine detail on the wall 4.2, 3.6 without grain, 13.8 with the texture.
+- **RAW Data Edit: texture.** The dialog's pick (Velvia) with grain HIGH, 1.21 s; the grain is the one of the logged seed.

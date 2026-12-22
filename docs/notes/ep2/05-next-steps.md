@@ -106,10 +106,12 @@ Velvia at 3200: all passed. Open:
   - LOW and STANDARD are right as steps, and the detail HIGH loses at Large Fine is acceptable (both the author, Dec 22, after test 85: quality
     number 60, about twice the error in fine detail of Super Fine). **Bursts are shelved** (the author, Dec 22): a frame that finds no room gets the noise filter
     grain, so one burst can mix two kinds. Neither holds up a flash.
-  - **Next: camera test 86** (`flashtest/ep2/86-filmgrain2`, from the card, nothing flashed; written, not run). The curve eases back to white with a cube:
-    on test 85's photos, worked out on the PC, HIGH lifts brightness 200 to 240 by 5 instead of 9. The share of near-white pixels hardly changes
-    (Tri-X 18%, from 0.3% without grain): grain dots that reach 255 in the mix are cut off there. Then RAW + JPEG and RAW Data Edit, not run in test 85.
-  - **Then: the flash,** if test 86 passes.
+  - **Camera test 86 passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/86-filmgrain2`, plugin `38560f35`, from the card, nothing flashed): HIGH
+    lifts brightness 200 to 240 by 5 (9 in test 85), and RAW Data Edit gives the texture.
+  - **RAW + JPEG gets no texture:** no 10 blocks free when its JPEG is made, so the noise filter grain, which hardly shows at ISO 200. RAW Data Edit of the ORF
+    is the way round it. To give it the texture, trace when the RAW's blocks come free and whether the JPEG can be made after that (not started; never
+    wait for room while holding the JPEG buffer).
+  - **Next: the flash** (the author's go-ahead needed), with the plugin of test 86. `[known.*]` stays at test 78 until then.
   - Not tried: a burst, other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to
