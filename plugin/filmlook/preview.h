@@ -43,13 +43,16 @@ _Static_assert(PV_W * PV_H * 2u <= PV_BLOCK, "the develop fits its block");
 #define PV_GONE 3u			/* turns without the dialog before it counts as gone */
 #define PV_QUIET_US 15000000u		/* no log for this long after the dialog */
 #define PV_LEFT_US 2000000u		/* after a dialog left without OK */
+#define PV_TURNS 8u
+#define PV_TURN_W 960u			/* the develop of a photo to be turned: all multiples of 16 */
+#define PV_TURN_H 720u
 #define PV_NOTES 8u
 #define PV_REDRAWS 5u			/* times the camera may draw over us in one dialog */
 
 enum pv_state { PV_IDLE, PV_LOADED, PV_SKIP };
 enum pv_why {
 	PV_OK, PV_NO_FRAME, PV_NO_PASS, PV_SHAPE, PV_RATIO, PV_CARD, PV_NO_RAW, PV_NO_FRAMES, PV_NO_HEAP,
-	PV_LOAD, PV_DEVELOP, PV_CONVERT, PV_REDRAWN, PV_WHYS
+	PV_LOAD, PV_DEVELOP, PV_TURN, PV_CONVERT, PV_REDRAWN, PV_WHYS
 };
 
 /* the camera's last pass into a display frame */
@@ -59,6 +62,13 @@ struct pv_pass {
 	uint16_t src_w, src_h, box_w, box_h;
 	uint16_t x, y, w, h;		/* where in the frame */
 	uint8_t mode;
+	uint8_t turn;			/* its source was turned: 3, 6 or 8 as in EXIF; else 0 */
+};
+
+/* pictures the camera has turned in memory */
+struct pv_turned {
+	uint32_t at;
+	uint8_t turn;
 };
 
 struct pv_note {			/* the last passes into any of the frames, for the log */
@@ -85,6 +95,8 @@ struct preview_state {
 	uint32_t last;			/* timer when the dialog was last up */
 	uint32_t key[2][3];		/* OK's press and release as the key driver posted them */
 	unsigned int timeout;
+	struct pv_turned turned[PV_TURNS];
+	uint32_t turns;
 	struct pv_note note[PV_NOTES];
 	uint32_t notes;
 };

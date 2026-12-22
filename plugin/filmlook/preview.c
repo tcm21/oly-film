@@ -6,6 +6,7 @@
  * The route is the camera's own for its Image Overlay preview (FUN_6f5827ee), and our hooks give the look:
  *   1. once per dialog, raw_load reads the ORF into one of the sensor's raw frames;
  *   2. per pick, raw_develop develops it (ucMode 4) at the size of the photo on screen, into our buffer;
+ *      a photo the camera shows turned is turned by image_turn, as the camera does it;
  *   3. image_convert puts that into the display frame on screen, where the camera's last pass put the photo:
  *      preview_note, in the hook on img_exec, has noted that pass.
  * The photo as it was is kept, and put back when the dialog goes. An OK during any of this is kept from the camera
@@ -14,7 +15,7 @@
  * waits in a hook: a task of its own does all of it.
  *
  * What does not fit is left as it was, with the look's name alone: no pass into the frame seen, a photo
- * upright or not 4:3, no raw frame or heap blocks free, a step that fails.
+ * not 4:3, no raw frame or heap blocks free, a step that fails.
  * Not in the preview: the grain. Execute itself never comes through here.
  */
 #include <oly.h>
@@ -67,7 +68,7 @@ _Static_assert(sizeof(struct pv_develop) == 0x10, "request");
 
 static const char *const pv_whys[PV_WHYS] = {
 	"OK", "NO FRAME", "NO PASS", "NO SIZE", "NO RATIO", "NO CARD", "NO RAW", "NO FRAMES", "NO HEAP",
-	"NO LOAD", "NO DEVELOP", "NO CONVERT", "REDRAWN"
+	"NO LOAD", "NO DEVELOP", "NO TURN", "NO CONVERT", "REDRAWN"
 };
 
 static uint32_t pv_in(const void *ctrl)
@@ -84,14 +85,14 @@ bool preview_convert(const void *ctrl)
 {
 	uint32_t buf = pv.buf;
 
-	return buf && pv_in(ctrl) - buf < PV_BLOCK;
+	return buf && pv_in(ctrl) - buf < PV_BLOCKS * PV_BLOCK;
 }
 
 bool preview_own(const void *ctrl)
 {
 	uint32_t buf = pv.buf;
 
-	return buf && (pv_out(ctrl) - buf < PV_BLOCK || pv_in(ctrl) - buf < PV_BLOCK);
+	return buf && (pv_out(ctrl) - buf < PV_BLOCKS * PV_BLOCK || preview_convert(ctrl));
 }
 
 bool preview_busy(void)
@@ -108,13 +109,58 @@ const char *preview_status(void)
 	return pv.state == PV_SKIP && pv.why ? pv_whys[pv.why] : 0;
 }
 
+/* Playback turns a photo in memory (image_turn), then puts the result on screen with a pass of its own. */
+static unsigned int pv_turn_of(const void *ctrl)
+{
+	uint32_t flags = ((const uint32_t *)ctrl)[0x34 / 4];
+
+	switch (((const uint8_t *)ctrl)[0x9B]) {
+	case 0x1D:
+		return flags & 0x200u ? 8 : 6;
+	case 0x17:
+		return flags == 0x400u ? 3 : 0;
+	}
+	return 0;
+}
+
+static void pv_note_turn(const void *ctrl)
+{
+	unsigned int turn = pv_turn_of(ctrl), i;
+	uint32_t at = pv_out(ctrl);
+
+	for (i = 0; i < PV_TURNS && pv.turned[i].at != at; i++)
+		;
+	if (i == PV_TURNS) {
+		if (!turn)
+			return;
+		i = pv.turns++ % PV_TURNS;
+	}
+	pv.turned[i].turn = 0;
+	pv.turned[i].at = at;
+	pv.turned[i].turn = (uint8_t)turn;
+}
+
+static uint8_t pv_turned_at(uint32_t at)
+{
+	for (unsigned int i = 0; i < PV_TURNS; i++)
+		if (pv.turned[i].at == at)
+			return pv.turned[i].turn;
+	return 0;
+}
+
 void preview_note(const void *ctrl)
 {
 	const uint16_t *h = ctrl;
 	uint32_t off = pv_out(ctrl) - PV_FRAME_LOW;
 	struct pv_pass *p;
 
-	if (off >= PV_FRAMES * PV_FRAME_SIZE || preview_own(ctrl))
+	uint8_t turn;
+
+	if (preview_own(ctrl))
+		return;
+	turn = pv_turned_at(pv_in(ctrl));
+	pv_note_turn(ctrl);		/* also in a frame: playback decodes there too */
+	if (off >= PV_FRAMES * PV_FRAME_SIZE)
 		return;
 	{
 		struct pv_note *n = &pv.note[pv.notes++ % PV_NOTES];
@@ -128,6 +174,7 @@ void preview_note(const void *ctrl)
 	p->n = p->n + 1;
 	p->flags = ((const uint32_t *)ctrl)[0x34 / 4];
 	p->mode = ((const uint8_t *)ctrl)[0x9B];
+	p->turn = turn;
 	p->src_w = h[0x48 / 2];
 	p->src_h = h[0x4A / 2];
 	p->box_w = h[0x4E / 2];
@@ -207,11 +254,25 @@ static bool pv_same(void)
 	       pv.pass[(pv.shown_at - PV_FRAME_LOW) / PV_FRAME_SIZE].n == pv.on.n;
 }
 
+static bool pv_ratio(unsigned int w, unsigned int h, unsigned int rw, unsigned int rh, unsigned int slack)
+{
+	unsigned int a = w * rh, b = h * rw;
+
+	return (a > b ? a - b : b - a) <= slack;
+}
+
 static bool pv_four_thirds(unsigned int w, unsigned int h)
 {
-	unsigned int a = w * 3u, b = h * 4u;
+	return pv_ratio(w, h, 4, 3, 4u * PV_SLACK);
+}
 
-	return (a > b ? a - b : b - a) <= 4u * PV_SLACK;
+/* A 4:3 photo's place on screen, turned: the camera has scaled it for the screen's pixels already, so its source does
+   not tell. The screen's are 1:3 (a photo is 960 x 240 there); a television's are square. */
+static bool pv_turned_shape(const struct pv_pass *p)
+{
+	if (p->turn == 3)
+		return pv_ratio(p->w, p->h, 4, 1, 64) || pv_ratio(p->w, p->h, 4, 3, 64);
+	return pv_ratio(p->w, p->h, 9, 4, 64) || pv_ratio(p->w, p->h, 3, 4, 64);
 }
 
 /* Where the photo is on screen, and the size to develop it at. */
@@ -233,11 +294,18 @@ static unsigned int pv_find(void)
 	/* The camera's pass is image_convert too (camera test 90, FUN_6f57a9d0 and its like): its rotation flags are the
 	   display's, and ours get the same. An upright photo is turned before, so its place is upright. */
 	if (((p->x | p->w | p->h) & 1u) || p->w < 64u || p->h < 64u ||
-	    p->w <= p->h || p->x + p->w > PV_PITCH || p->y + p->h > PV_ROWS)
+	    (p->w <= p->h && !p->turn) || p->x + p->w > PV_PITCH || p->y + p->h > PV_ROWS)
 		return PV_SHAPE;
 	/* the part of the source shown; src_w and src_h are its buffer's, which may be larger than the photo */
-	if (!pv_four_thirds(p->box_w, p->box_h))
+	if (p->turn ? !pv_turned_shape(p) : !pv_four_thirds(p->box_w, p->box_h))
 		return PV_RATIO;
+	if (p->turn) {
+		if (p->w * p->h * 2u > PV_BLOCK)	/* the turned picture takes the last block */
+			return PV_SHAPE;
+		pv.dw = PV_TURN_W;
+		pv.dh = PV_TURN_H;
+		return PV_OK;
+	}
 	if (p->w <= PV_W && p->h <= PV_H && pv_four_thirds(p->w, p->h)) {
 		pv.dw = p->w;
 		pv.dh = p->h;
@@ -353,6 +421,34 @@ static unsigned int pv_read(unsigned int *status)
 	return *status ? PV_LOAD : PV_OK;
 }
 
+/* The develop, and the picture turned as the camera showed it. */
+static struct pv_picture pv_picture_at(uint32_t at, unsigned int w, unsigned int h)
+{
+	return (struct pv_picture){ at, (uint16_t)((w + 15u) & ~15u), (uint16_t)h, (uint16_t)(w / 2u),
+				    (uint16_t)(h / 2u), (uint16_t)w, (uint16_t)h };
+}
+
+static struct pv_picture pv_turned_picture(void)
+{
+	uint32_t at = pv.buf + 2u * PV_BLOCK;
+
+	return pv.on.turn == 3 ? pv_picture_at(at, pv.dw, pv.dh) : pv_picture_at(at, pv.dh, pv.dw);
+}
+
+static unsigned int pv_turn(void)
+{
+	struct pv_picture src = pv_picture_at(pv.buf, pv.dw, pv.dh), dst = pv_turned_picture();
+	struct {
+		struct pv_picture *src, *dst;
+		uint32_t cancel;
+		uint8_t turn;
+	} r = { &src, &dst, (uint32_t)&pv.cancel, pv.on.turn };
+
+	pv.cancel = 0;
+	pv.step = "TURNING";
+	return fw_image_turn(&r) & 0xFFFF;
+}
+
 static unsigned int pv_make(unsigned int *status)
 {
 	struct pv_develop d;
@@ -371,8 +467,12 @@ static unsigned int pv_make(unsigned int *status)
 	pv.step = "DEVELOPING";
 	*status = fw_raw_develop(&d) & 0xFFFF;
 	fw_image_buffer_remove(id);
+	if (*status)
+		return PV_DEVELOP;
+	if (pv.on.turn)
+		*status = pv_turn();
 	pv.us[1] = pv_took(from);
-	return *status ? PV_DEVELOP : PV_OK;
+	return *status ? PV_TURN : PV_OK;
 }
 
 /*
@@ -403,8 +503,7 @@ static bool pv_copy(bool back)
 
 static unsigned int pv_put(unsigned int *status)
 {
-	struct pv_picture src = { pv.buf, (uint16_t)((pv.dw + 15u) & ~15u), pv.dh,
-				  pv.dw / 2u, pv.dh / 2u, pv.dw, pv.dh };
+	struct pv_picture src = pv.on.turn ? pv_turned_picture() : pv_picture_at(pv.buf, pv.dw, pv.dh);
 	struct pv_picture dst = { pv.shown_at, PV_PITCH, PV_ROWS, (uint16_t)(pv.on.x + pv.on.w / 2u),
 				  (uint16_t)(pv.on.y + pv.on.h / 2u), pv.on.w, pv.on.h };
 	uint32_t from = OLY_TIMER_NOW();
@@ -433,6 +532,7 @@ static void pv_skip(unsigned int why, unsigned int status)
 	oly_log("  picture %08x, pass %u, mode %u, flags %08x", oly_rd32(PV_VSC_PICTURE), pv.on.n / 2u,
 		pv.on.mode, pv.on.flags);
 	oly_log("  at %u %u, size %u %u", pv.on.x, pv.on.y, pv.on.w, pv.on.h);
+	oly_log("  turned %u", pv.on.turn);
 	oly_log("  of %u %u, whole %u %u", pv.on.box_w, pv.on.box_h, pv.on.src_w, pv.on.src_h);
 	oly_log("  raw frames taken %u, stack left %u", oly_rd8(PV_RAW_COUNT), pv_stack_left());
 	{
@@ -478,8 +578,8 @@ static void pv_show(unsigned int pick)
 		pv.state = PV_LOADED;
 		oly_log("preview: raw %u loaded in %u us, picture %08x", pv.raw, pv.us[0], pv.shown_at);
 		oly_log("  at %u %u, size %u %u", pv.on.x, pv.on.y, pv.on.w, pv.on.h);
-		oly_log("  mode %u, flags %08x, raw frames taken %u", pv.on.mode, pv.on.flags,
-			oly_rd8(PV_RAW_COUNT));
+		oly_log("  mode %u, flags %08x, raw frames taken %u, turned %u", pv.on.mode, pv.on.flags,
+			oly_rd8(PV_RAW_COUNT), pv.on.turn);
 	}
 	if (!pv_on())
 		return;

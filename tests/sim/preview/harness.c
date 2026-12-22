@@ -22,6 +22,7 @@ static uint32_t dialog, allowed = 1, pick, live;
 static uint32_t loads, develops, converts, takes, gives, finds, frees, adds, purges, held, sem;
 static uint32_t raw_id = 4, find_none, find_bad, load_status, develop_status, convert_status, add_status, check_status, no_file;
 static uint32_t after_load, after_develop, during_convert, new_pick, look;
+static uint32_t turn, turned, turn_status;	/* the photo's EXIF orientation when the camera turns it */
 static uint32_t posts, post[2], ok_held;
 static uint32_t X, Y, W, H, DW, DH, at_frame;
 enum { NOTHING, PICK, OK, GONE, REDRAW, LIVE };
@@ -70,9 +71,30 @@ static void pass(uint32_t k, uint32_t flags)
 	((uint8_t *)ctrl)[0x9B] = 23;
 }
 
+/* the camera's turn of a photo in memory, or its scaling to the same place (mode 0x17, other flags) */
+static void turn_pass(uint32_t at, uint32_t how)
+{
+	uint32_t c[40] = { 0 };
+
+	c[0] = 0xA0AE1EE0u;
+	c[4] = at;
+	c[0x34 / 4] = how == 8 ? 0x200 : how == 6 ? 0x100 : how == 3 ? 0x400 : 0x200000;
+	((uint8_t *)c)[0x9B] = how == 8 || how == 6 ? 0x1D : 0x17;
+	preview_note(c);
+}
+
 static void draw(uint32_t k)
 {
+	if (turn)
+		turn_pass(0xA5000000u, turn);
 	pass(k, 0);
+	if (turn) {
+		uint16_t *h = (uint16_t *)ctrl;
+
+		ctrl[0] = 0xA5000000u;
+		h[0x4E / 2] = W;		/* scaled for the screen before */
+		h[0x50 / 2] = H;
+	}
 	preview_note(ctrl);
 	for (uint32_t y = 0; y < 1080; y += y == 0 && Y > 1 ? Y - 1 : 1) {
 		if (y > Y + H)
@@ -213,14 +235,44 @@ unsigned int mock_raw_develop(const uint16_t *r)
 	return develop_status;
 }
 
+unsigned int mock_image_turn(const uint32_t *r)
+{
+	const uint32_t *src = (const uint32_t *)r[0], *dst = (const uint32_t *)r[1];
+	const uint16_t *s = (const uint16_t *)src, *d = (const uint16_t *)dst;
+	uint32_t c[40] = { 0 }, side = turn != 3;
+
+	check(turn && *(const uint8_t *)&r[3] == turn && held == 3 && r[2] == (uint32_t)&pv.cancel, 101);
+	check(src[0] == HEAP + 2 * BLOCK && s[2] == 960 && s[3] == 720 && s[6] == 960 && s[7] == 720, 102);
+	check(s[4] == 480 && s[5] == 360 && dst[0] == HEAP + 4 * BLOCK, 103);
+	check(d[2] == (side ? 720 : 960) && d[3] == (side ? 960 : 720) && d[6] == d[2] && d[7] == d[3], 104);
+	check(d[4] == d[2] / 2 && d[5] == d[3] / 2 && 720 * 960 * 2 <= BLOCK, 105);
+	c[0] = src[0];
+	c[4] = dst[0];
+	c[0x34 / 4] = 0x100;
+	((uint8_t *)c)[0x9B] = 0x1D;
+	check(preview_own(c) && preview_convert(c), 106);
+	preview_note(c);
+	turned++;
+	return turn_status;
+}
+
 unsigned int mock_image_convert(const uint32_t *src, const uint32_t *dst, unsigned int mono, uint32_t cancel)
 {
 	const uint16_t *s = (const uint16_t *)src, *d = (const uint16_t *)dst;
 	uint32_t c[40] = { 0 };
 
 	check(held == 3 && !mono && cancel == (uint32_t)&pv.cancel && !pv.cancel, 13);
-	check(src[0] == HEAP + 2 * BLOCK && s[2] == ((DW + 15) & ~15u) && s[3] == DH, 14);
-	check(s[4] == DW / 2 && s[5] == DH / 2 && s[6] == DW && s[7] == DH, 15);
+	if (turn) {
+		uint32_t w = turn == 3 ? 960 : 720, h = turn == 3 ? 720 : 960;
+
+		check(turned == develops, 107);
+		check(src[0] == HEAP + 4 * BLOCK && s[2] == w && s[3] == h && s[4] == w / 2 && s[5] == h / 2 &&
+		      s[6] == w && s[7] == h, 14);
+	} else {
+		check(!turned, 107);
+		check(src[0] == HEAP + 2 * BLOCK && s[2] == ((DW + 15) & ~15u) && s[3] == DH, 14);
+		check(s[4] == DW / 2 && s[5] == DH / 2 && s[6] == DW && s[7] == DH, 15);
+	}
 	check(dst[0] == FRAME(at_frame) && d[2] == 1920 && d[3] == 1080, 16);
 	check(d[4] == X + W / 2 && d[5] == Y + H / 2 && d[6] == W && d[7] == H, 17);
 	c[0] = src[0];
@@ -300,7 +352,7 @@ static void fresh(uint32_t p)
 	turns(5);
 	check(!held && takes - gives == 0 && !pv.buf && !pv.raw, 24);
 	draw(2);
-	posts = ok_held = 0;
+	posts = ok_held = turned = 0;
 	loads = develops = converts = takes = gives = finds = frees = adds = purges = 0;
 	pick = p;
 	dialog = 1;
@@ -562,6 +614,52 @@ void harness_main(void)
 		turns(1);
 		check(box(3) && !preview_status(), 69);
 	}
+
+	/* photos the camera shows turned: as on its screen (test 90), upside down, on a television; each put back */
+	static const struct { uint16_t turn, x, y, w, h; } way[] = {
+		{ 6, 210, 0, 540, 240 }, { 8, 210, 0, 540, 240 }, { 3, 0, 0, 960, 240 }, { 8, 550, 0, 810, 1080 },
+	};
+	for (int k = 0; k < 4; k++) {
+		turn = way[k].turn;
+		size(way[k].x, way[k].y, way[k].w, way[k].h, 960, 720);
+		fresh(3);
+		turns(1);
+		check(turned == 1 && box(3), 108);
+		pick = 4;
+		turns(1);
+		check(turned == 2 && loads == 1 && box(4), 108);
+		dialog = 0;
+		turns(3);
+		check(!held && box(0), 109);
+	}
+	/* the turn fails: the photo stands */
+	size(210, 0, 540, 240, 960, 720);
+	turn = 6;
+	fresh(3);
+	turn_status = 0x2D10;
+	refused(110, 1);
+	turn_status = 0;
+	/* upright 3:2 */
+	size(240, 0, 480, 240, 960, 720);
+	fresh(3);
+	refused(111, 0);
+	/* many other turned pictures since; the same place then holds one not turned */
+	size(210, 0, 540, 240, 960, 720);
+	fresh(3);
+	for (uint32_t i = 0; i < 7; i++)
+		turn_pass(0xA6000000u + i * 0x1000u, 8);
+	preview_note(ctrl);
+	turns(1);
+	check(turned == 1 && box(3), 112);
+	turn = 0;
+	size(240, 60, 320, 240, 320, 240);
+	fresh(3);
+	turn_pass(0xA5000000u, 1);
+	pass(2, 0);
+	ctrl[0] = 0xA5000000u;
+	preview_note(ctrl);
+	turns(1);
+	check(!turned && box(3), 113);
 
 	/* what cannot be drawn over */
 	for (int k = 0; k < 9; k++) {

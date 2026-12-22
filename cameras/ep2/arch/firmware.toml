@@ -358,6 +358,15 @@ returns = "unsigned"
 args = ["a void *src", "a void *dst", "d unsigned mono", "d unsigned cancel"]
 note = "scales a picture in memory into a display frame (ucMode 0x16, flags 0x8000, rotation by property 0x9451), as the Image Overlay preview. src, dst: {u32 address, u16 pixels per row, u16 rows, u16 centre x, y, u16 w, h}, w made even in place; cancel is the address of a word that stops it. u16: 0 ok. ret [d2,a2],0x24 at 0x6F580949 [static only]"
 
+[image_turn]
+address = 0x6F580BEF
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x30
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *request"]
+note = "turns a picture in memory, as playback does before image_convert: {void *src, void *dst, u32 address of a word that stops it, u8 EXIF orientation: 6 or 8 (ucMode 0x1D, flags 0x100 or 0x200), or 3 (0x17, 0x400)}; src and dst as image_convert's, dst's w and h swapped for 6 and 8. Sizes are rounded up to 16. Through img_exec. u16: 0 ok. ret [d2,d3,a2,a3],0x30 at 0x6F580E00; 11 CALLs [static only]"
+
 [img_curve_upload]
 address = 0x6F1F5B0F
 saves = ["d2", "d3", "a2"]

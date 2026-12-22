@@ -58,6 +58,8 @@
 	ret	[d2],0x10
 	stuba	raw_develop, trash2a
 	ret	[d2,a2,a3],0x10
+	stuba	image_turn, trash2a
+	ret	[d2,d3,a2,a3],0x30
 	.section .fw.image_convert,"ax"		/* A0, A1, D0, D1: all to C, by the stack */
 	mov	0x5eedbad2,d2
 	mov	d2,a2

@@ -13,7 +13,7 @@ from olyfw import fwapi, plugin
 FILMLOOK = ROOT / "plugin" / "filmlook"
 
 MOCKED = ("raw_frame_take", "raw_frame_give", "play_file", "play_file_check", "play_number", "raw_load", "image_buffer_add",
-          "image_buffer_remove", "raw_develop", "image_convert", "sem_wait", "sem_signal", "jpeg_heap_find", "jpeg_heap_free",
+          "image_buffer_remove", "raw_develop", "image_turn", "image_convert", "sem_wait", "sem_signal", "jpeg_heap_find", "jpeg_heap_free",
           "camera_info_get", "key_state", "dcache_purge_all", "psw_get", "irq_disable_all", "irq_mask", "irq_mask_restore")
 
 pytestmark = [needs_toolchain, pytest.mark.sim]
