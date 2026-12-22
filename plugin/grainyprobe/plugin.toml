@@ -1,0 +1,3 @@
+# Card diagnostic: the image passes of a Grainy Film shot, listed and timed (main.c). Load it from
+# the card as FILMDEV.BIN: it then replaces the flashed filmlook plugin until the file is deleted.
+hooks = ["img_exec"]

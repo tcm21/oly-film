@@ -288,6 +288,9 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
        input 128. `FUN_6f1fec7f` picks it for art filter passes with ulFlag bit 0x100, which this path asks for
        (bit 0x2 of its request); other mode 23 passes get the straight line at 0x6F310BA2.
 
+    The JPEG is then encoded from 0xA1E2D260 by a mode 21 pass (`FUN_6f59bf4b`), so every art filter shot already takes
+    the develop, change, encode route a look with this texture would need. Camera test 79 (`plugin/grainyprobe`) times it.
+
     The old note took step 4 for a copy of the picture and missed steps 1 and 2.
   - **The adaptive curve** belongs to the mode 4 develop (step 3), not to the second pass: mode 23 loads no +0xE4
     curve. `FUN_6f5a0fec` points IMG_PARAM ulAddr (+8) at the image buffer the statistics are read from, for these codes

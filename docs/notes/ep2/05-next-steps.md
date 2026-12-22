@@ -78,7 +78,8 @@ Velvia at 3200: all passed. Open:
   noise in flash, tiled over the frame and mixed in by a hardware pass (mode 24). It could give grain at low ISO, where
   `filmlook`'s has little noise to let through, without the CPU loop that was too slow. Not known: how long the extra passes
   take, how to send a normal colour still through develop, mix and encode, and whether the texture and the mix
-  buffer fit beside a normal shot's buffers. First step: time a Grainy Film shot's passes with a logging plugin.
+  buffer fit beside a normal shot's buffers. First step: camera test 79
+  (`flashtest/ep2/79-grainyprobe`, from the card, nothing flashed; written, not run) times the shot's passes.
 - Some shots felt slower (not identified). Untimed; to check, time Super Fine grain OFF against HIGH with a stopwatch.
 
 ## 5. Look editor, conversions and card looks
