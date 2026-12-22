@@ -1069,6 +1069,8 @@ What `plugin/filmlook/preview.c` rests on. Block 0 (run base 0x6F181420), read i
 - **Turned photos:** playback scales the photo for the screen, turns it in memory with `FUN_6f580bef` (`image_turn`: ucMode 0x1D, flags 0x100 for EXIF
   orientation 6 and 0x200 for 8; 0x17 with 0x400 for 3), then `image_convert` takes the result to the frame. So the pass before with the same output
   address says which way. On the screen an upright photo is 540 x 240 at 210 0, a landscape one 960 x 240 (pixels of 1:3).
+- **The stop flag** (u32 at 0x60472FC8; the playback worker has its own at 0x60472FC4): the GUI sets both when the photo changes (`FUN_6f578f5e`), the loads
+  look at it between their steps, and the loader task clears it before each load (`FUN_6f5815a4`), so it can stay set while nothing loads.
 - **Two at once:** a request (`FUN_6f1bcbce`) gets its answer in a reply queue of its own, one of 8; develops share one queue (id at 0x6F1AC8D8)
   and the ORF is read through `FUN_6f58026c`'s requests. Nothing shared was found between Execute and an overlay preview, but the
   camera never runs both, so the plugin does not either.

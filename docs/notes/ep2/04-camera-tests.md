@@ -1116,3 +1116,17 @@ a dialog left without OK.
 - Execute after a preview: Velvia 50, Grain High (PC235429). The texture is in all four JPEGs, also in the shot after switching off and on.
 - MENU from a preview, a movie, and Fn's panel: no trouble in the log. Both ORFs decode, no empty rows.
 - Not reported: the dialog without the log's words, with the author's own settings.
+
+## The preview for upright photos (test 92, run 1 on Dec 23; run 2 not run)
+
+`flashtest/ep2/92-upright-preview`, from the card, nothing flashed.
+
+**Run 1 (plugin `0da77c65`):** the author: L (shutter button up, EXIF orientation 8) works, R (orientation 6) does not. In the log:
+
+- L: turned 8, at 210 0, 540 x 240; load 0.85 s, develop and turn 0.29 to 0.32 s, convert 0.04 to 0.06 s. Twice, with no failed step. Landscape as before.
+- R: turned 6 was seen, but the preview stopped with NO CARD in the dialog's first moment, and stayed off for that dialog.
+- **Cause, not R's direction:** `preview.c` refused while the camera's stop flag (0x60472FC8) was set. Changing photos sets it (`FUN_6f578f5e`), and only the camera's
+  next load clears it, as its first step (`FUN_6f5815a4`). With no load after, it stays set. It can happen with any photo, also with the flashed test 91.
+- No Execute and no upside-down photo in this run.
+
+**Run 2** (laid out, not run): the flag is cleared before the load, as the camera does, after half a second.

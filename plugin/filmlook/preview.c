@@ -29,7 +29,7 @@
 #define PV_VSC_PICTURE 0x9BE00028u	/* the frame shown, less 0x80000000 (test 44's dumps) */
 #define PV_LIST_INFO 34u	/* setting: the picture list in playback */
 #define PV_FILE_RAW_SIZE 0x40u
-#define PV_CANCEL_LOAD 0x60472FC8u	/* set: raw_load gives up */
+#define PV_CANCEL_LOAD 0x60472FC8u	/* u32, set: raw_load, like the camera's other loads, gives up */
 #define PV_HEAP_SEM 0x6F1AC6ECu	/* s16; the heap as in grain.c */
 #define PV_HEAP_USED 0x603F7C84u
 #define PV_HEAP_BLOCKS 16u
@@ -391,7 +391,7 @@ static unsigned int pv_read(unsigned int *status)
 
 	pv.step = "FILE";
 
-	if (!oly_card_io_allowed() || oly_rd32(PV_CANCEL_LOAD))
+	if (!oly_card_io_allowed())
 		return PV_CARD;
 	file = fw_play_file((unsigned int)fw_camera_info_get(PV_LIST_INFO) & 0xFFFF,
 			    fw_play_number());
@@ -552,6 +552,29 @@ static void pv_skip(unsigned int why, unsigned int status)
 	pv_free();
 }
 
+/*
+ * Leafing through the photos sets the stop flag (FUN_6f578f5e), and only the camera's next load clears it, as its first
+ * step (FUN_6f5815a4): with none after it, it is still set here (camera test 92). So clear it as that does, once a
+ * load that was to stop has had the time. True while waiting.
+ */
+static bool pv_stopping(void)
+{
+	if (!oly_rd32(PV_CANCEL_LOAD)) {
+		pv.stopping = false;
+		return false;
+	}
+	if (!pv.stopping) {
+		pv.stopping = true;
+		pv.stop_at = OLY_TIMER_NOW();
+	}
+	if (pv_took(pv.stop_at) < PV_STOP_US)
+		return true;
+	pv.stopping = false;
+	*(volatile uint32_t *)PV_CANCEL_LOAD = 0;
+	oly_log("preview: stop flag cleared");
+	return false;
+}
+
 static void pv_show(unsigned int pick)
 {
 	unsigned int status = 0, why = PV_OK;
@@ -624,6 +647,7 @@ void preview_tick(void)
 			pv.live = fl_live_builds();
 			pv.leave = false;
 			pv.why = PV_OK;
+			pv.stopping = false;
 			pv.up = true;
 		}
 	} else if (pv.up && ++pv.missed >= PV_GONE) {
@@ -656,6 +680,8 @@ void preview_tick(void)
 	}
 	pick = fl_raw_pick();
 	if (pick != pv.shown) {
+		if (pv.state == PV_IDLE && pv_stopping())
+			return;
 		pv_show(pick);
 		pv.step = 0;
 	}

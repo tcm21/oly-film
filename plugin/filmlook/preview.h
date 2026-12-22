@@ -43,6 +43,7 @@ _Static_assert(PV_W * PV_H * 2u <= PV_BLOCK, "the develop fits its block");
 #define PV_GONE 3u			/* turns without the dialog before it counts as gone */
 #define PV_QUIET_US 15000000u		/* no log for this long after the dialog */
 #define PV_LEFT_US 2000000u		/* after a dialog left without OK */
+#define PV_STOP_US 500000u		/* for a load of the camera's to stop */
 #define PV_TURNS 8u
 #define PV_TURN_W 960u			/* the develop of a photo to be turned: all multiples of 16 */
 #define PV_TURN_H 720u
@@ -90,6 +91,8 @@ struct preview_state {
 	uint8_t state, why, shown, missed, redraws;
 	bool have;			/* the photo as it was is in our buffer */
 	volatile bool up, leave, busy;
+	bool stopping;			/* the camera's stop flag was set; since when */
+	uint32_t stop_at;
 	volatile bool held, released;	/* OK waits here, and its release */
 	volatile bool after;		/* PV_QUIET_US from last are not over */
 	uint32_t last;			/* timer when the dialog was last up */

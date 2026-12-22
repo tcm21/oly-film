@@ -691,10 +691,42 @@ void harness_main(void)
 		check(!takes && !finds, 70 + k);
 	}
 
+	/* the camera's stop flag, left set: cleared after half a second, then the load; not touched when the camera clears it, nor with
+	   no look picked, nor after the dialog has gone */
+	fresh(3);
+	CANCEL = 1;
+	turns(1);
+	TIMER -= 400000;
+	turns(1);
+	check(CANCEL && !loads && !held && box(0), 80);
+	TIMER -= 101000;
+	turns(1);
+	check(!CANCEL && loads == 1 && box(3), 80);
+	fresh(3);
+	CANCEL = 1;
+	turns(1);
+	CANCEL = 0;
+	turns(1);
+	check(loads == 1 && box(3), 80);
+	fresh(3);
+	CANCEL = 1;
+	turns(1);
+	dialog = 0;
+	TIMER -= 600000;
+	turns(4);
+	check(CANCEL && !loads, 80);
+	dialog = 1;		/* a new dialog waits anew */
+	turns(1);
+	check(CANCEL && !loads, 80);
+	pick = 0;
+	TIMER -= 600000;
+	turns(2);
+	check(CANCEL && !loads, 80);
+	CANCEL = 0;
+
 	/* no card, no ORF, no room: no load */
-	for (int k = 0; k < 11; k++) {
+	for (int k = 1; k < 11; k++) {
 		fresh(3);
-		CANCEL = k == 0;
 		MOUNTED = k != 1;
 		no_file = k == 2;
 		check_status = k == 3 ? 0x57A0 : 0;
@@ -712,7 +744,7 @@ void harness_main(void)
 		refused(80 + k, 0);
 		for (int i = 0; i < 16; i++)
 			USED[i] = 0;
-		CANCEL = no_file = check_status = find_none = find_bad = 0;
+		no_file = check_status = find_none = find_bad = 0;
 		MOUNTED = 1;
 		RAW_COUNT = 1;
 		raw_id = 4;
