@@ -231,6 +231,7 @@ as not in the cube. Preview, cube and card agree in the tests (host, 504 passed 
 Grading, B&W Mix; the table is in the README). Only the page converts: the look files and the card format are as
 before. New: Sharpness (not in the preview), Camera Saturation -2 to +2, warmth to the look file's +-300. The channel
 mixer is under Advanced. Not remade as Lightroom's Calibration, which would need a conversion of the matrix.
+Passed card test 89 the same day ([04](../ep2/04-camera-tests.md)): eight editor looks within 0.11 to 0.37 of the preview.
 
 **Dec 20 (`oly-film`, fit):** `looklab fit` (cube to look) now searches warmth (R and B), Highlight and Shadow and
 the six toning values as well as the matrix, contrast and saturation, and writes them to the look file. The fitted

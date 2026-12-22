@@ -1032,3 +1032,27 @@ twice (the second time with two or three single photos before it). 14 RAW + JPEG
 - **Bug found: a wrong grain name in EXIF.** The LOW JPEG says `Grain Med`, the STANDARD one `Grain High`; their RAWs say Low and Med, and the pictures are right.
   `fl_note_still` takes the settings at the still's last pass (mode 4), which the camera runs after the JPEG pass. With the texture that is 1.5 s later, and the
   grain had been changed on the panel in between. Strength and look can go wrong the same way.
+
+## Looks made in the look editor (test 89, Dec 23, no flash): passed
+
+`flashtest/ep2/89-editor-looks`, image `7b160bbd` (test 88) as it was. Eight looks saved with the editor page (`oly-film` 7e9bb71) and
+put in the slots by its picker (`FILMFX.CFG` and `FILMFX.LKS`, as written). One RAW developed with each in RAW Data Edit, against the
+model from its look-OFF JPEG (`looklab check --card`), Oklab x100 over 44,000 block means. A dim room, ISO 200, grain off, nothing clipped:
+
+| Look | Sliders | Error mean (p90) | Look against stock |
+|---|---|---|---|
+| ED WARM | Temp +60 | 0.26 (0.37) | 1.00 |
+| ED COOL | Temp -60, Sharpness -2 | 0.17 (0.28) | 0.91 |
+| ED TINT | Tint +40, Sharpness +2 | 0.14 (0.23) | 0.63 |
+| ED WIDE | Temp +200 | 0.37 (0.49) | 2.63 |
+| ED TONE | Highlights -2, Shadows +3 | 0.11 (0.19) | 3.13 |
+| ED GRAD | Color Grading | 0.20 (0.32) | 1.27 |
+| ED MONO | B&W Mix, toned shadows, Contrast +1 | 0.21 (0.33) | 2.28 |
+| ED MIX | from Kodak Gold, a bit of all, Saturation +1 | 0.17 (0.27) | 1.95 |
+
+- **The editor's preview is right**, Temp and Tint included, and its files are taken as they are: all eight names in the EXIF.
+- **Sharpness works:** fine detail (spread of the pixel Laplacian) 0.94 at -2, 1.29 at the camera's own, 1.59 at +2.
+- **No steps:** no empty brightness level in any channel of any look, Temp +200 included.
+- **Live shots** (separate photos, the camera moved about 4 pixels between them): ED WARM 0.39, ED COOL 0.44, ED WIDE 0.46, ED TONE 0.69.
+- The author: nothing odd in live view or on the camera.
+- Not covered: strong colours and bright highlights (the scene has few), Camera Saturation -2, -1 and +2 from the editor.

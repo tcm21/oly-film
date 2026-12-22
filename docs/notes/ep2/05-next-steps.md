@@ -58,8 +58,8 @@ Still open:
 - A Lightroom edit made outside this project has not been fitted: a colour shift may come back as warmth or as the matrix.
 - A scene with sky, sea or foliage is untried for the warmed looks.
 - Live view with a saturation other than 0 was not reported (the saturation steps test).
-- The editor's Temp and Tint sliders and its preview of saturation -2, -1 and +2 have not been compared with a camera photo
-  (section 5).
+- The editor's preview of Camera Saturation -2, -1 and +2 has not been compared with a photo of an editor look; its factors are
+  measured (saturation steps, Dec 21), and +1 passed in test 89.
 
 ## 4. Grain
 
@@ -130,11 +130,8 @@ Velvia at 3200: all passed. Open:
 Explained in [14-lut-editor](../common/14-lut-editor.md), [16-card-looks](16-card-looks.md) and
 [oly-film/README.md](../../../README.md). Open:
 
-- Looks made in the editor, and its slot picker (`FILMFX.CFG` and `FILMFX.LKS`), have not been on the camera.
-- The editor's Temp and Tint sliders (the look's warmth) have not been checked against a camera photo.
-- **Card test 89 is laid out for both, not run** (Dec 23; `flashtest/ep2/89-editor-looks`, nothing flashed): eight looks saved and put in
-  the slots by the editor page: Temp +-60 and +200, Tint, Highlights and Shadows, Color Grading, B&W Mix, sharpness -2 and +2, a mix.
-  One RAW developed with each in RAW Data Edit, against `looklab check --card`.
+- **Looks made in the editor, its slot picker, Temp and Tint, Color Grading and Sharpness passed card test 89** (Dec 23,
+  [04](04-camera-tests.md)): within 0.11 to 0.37 of the preview (Oklab x100). Not covered: strong colours, bright highlights.
 - The XZ-1 Natural look is a card file only and not in `looks/index.json`. To ship it flashed: add it to
   `looks/index.json`, rebuild, and run a camera test.
 - The camera's 6-colour saturation and hue stage ([14](../common/14-lut-editor.md)) is traced statically only (Dec 16) and
@@ -143,8 +140,8 @@ Explained in [14-lut-editor](../common/14-lut-editor.md), [16-card-looks](16-car
   point traced Dec 21 in section 3), which passed a card test on Dec 21 ([04](04-camera-tests.md), saturation steps).
 - A real film cube has not been fitted (fitting was tried only on exported cubes).
 - Highlight, Shadow and toning in a card look (`FILMFX.LKS`, optional fields 8 and 9) passed camera test 64 (Dec 20),
-  flashed and from the card ([04](04-camera-tests.md)). Not yet checked on the camera: a look saved from the editor
-  with a curve or toning, and the Tone and Plain looks against a stock pair.
+  flashed and from the card ([04](04-camera-tests.md)). A look saved from the editor
+  with a curve or toning passed test 89. Not yet checked on the camera: the Tone and Plain looks against a stock pair.
 - `looklab fit` (cube to look) finds warmth, Highlight and Shadow and toning as well as the matrix, contrast and
   saturation (Dec 20, host only; the 25 looks come back from their cubes, [14](../common/14-lut-editor.md), step 4).
 - `cardlooks/AiryBlue.json` (Dec 21): a card look fitted by eye and measurement to an Instagram photo (airy, cool, milky
