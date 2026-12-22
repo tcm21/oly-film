@@ -114,7 +114,9 @@ Velvia at 3200: all passed. Open:
     the texture in every RAW + JPEG photo taken singly, also shot fast, and all eleven RAWs whole. In a sequence of five the first two got the
     old grain. How: with no room in the heap, `grain.c` takes two
     neighbouring raw frames that no shot uses, marked taken in the camera's own list so that the shutter goes round them ([ep2-port](../../ep2-port.md)).
-  - **Next: the flash** (test 88; the author's go-ahead needed): the texture is ready by the author's rule. `[known.*]` stays at test 78 until then.
+  - **Next: camera test 88** (`flashtest/ep2/88-grain-flash`; laid out Dec 22 with the author's go-ahead, not run): image `7b160bbd`, holding test 87's
+    plugin; fallback test 78's image. Part A, from the card: a sequence started while the grain of the photo before it is being made (RAWs whole?).
+    Part B: the flash, once part A has been checked. `[known.*]` stays at test 78 until then.
   - Not tried: other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to
