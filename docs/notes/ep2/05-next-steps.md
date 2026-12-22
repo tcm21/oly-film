@@ -110,13 +110,12 @@ Velvia at 3200: all passed. Open:
     lifts brightness 200 to 240 by 5 (9 in test 85), and RAW Data Edit gives the texture.
   - **RAW + JPEG decides** (the author, Dec 22): it is how the author mainly shoots. If its JPEG cannot get the texture, the old noise filter grain stays
     and the texture is not flashed. In test 86 it did not: 13 of the 16 heap blocks in use.
-  - **Camera test 87, run A passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/87-rawgrain`, plugin `6fdd3f54`, from the card, nothing flashed):
-    the texture in all five RAW + JPEG photos, four of them shot fast, and all five RAWs whole. How: with no room in the heap, `grain.c` takes two
+  - **Camera test 87 passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/87-rawgrain`, plugin `6fdd3f54`, from the card, nothing flashed):
+    the texture in every RAW + JPEG photo taken singly, also shot fast, and all eleven RAWs whole. In a sequence of five the first two got the
+    old grain. How: with no room in the heap, `grain.c` takes two
     neighbouring raw frames that no shot uses, marked taken in the camera's own list so that the shutter goes round them ([ep2-port](../../ep2-port.md)).
-  - **Next: run B of test 87:** playback right after a photo, a sequence (some photos may get the old grain: at most three frames may be in use), and a JPEG
-    without RAW. To check: every ORF whole, the frames given back (log).
-  - **Then: the flash** (the author's go-ahead needed), if run B passes too. `[known.*]` stays at test 78 until then.
-  - Not tried: a burst, other sizes (they get the noise filter grain).
+  - **Next: the flash** (test 88; the author's go-ahead needed): the texture is ready by the author's rule. `[known.*]` stays at test 78 until then.
+  - Not tried: other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to
   give every frame grain, the picture's blocks must be taken before the JPEG's (in `FUN_6f59f7b6`) or held for the burst.

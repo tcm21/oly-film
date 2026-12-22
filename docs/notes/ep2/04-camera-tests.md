@@ -972,7 +972,7 @@ step, every photo named right in EXIF, none left over.
   ("no room"). Both got the noise filter grain. At ISO 200 that hardly shows: fine detail on the wall 4.2, 3.6 without grain, 13.8 with the texture.
 - **RAW Data Edit: texture.** The dialog's pick (Velvia) with grain HIGH, 1.21 s; the grain is the one of the logged seed.
 
-## The grain texture for RAW + JPEG (test 87, Dec 22, no flash): run A passed, run B open
+## The grain texture for RAW + JPEG (test 87, Dec 22, no flash): passed
 
 `flashtest/ep2/87-rawgrain` (`plugin/filmlook` at `7650aa6`, plugin `6fdd3f54`). The room, ISO 200, 1/4 s, f/5, RAW + Super Fine, Portra, grain HIGH: one
 photo, then four with the shutter 1 to 2 s apart (EXIF times). No freeze, no failed step.
@@ -987,4 +987,18 @@ photo, then four with the shutter 1 to 2 s apart (EXIF times). No freeze, no fai
   for the next shot, next to the borrowed 1 and 2, so its allocator respects the marks. For that next photo the camera itself held three frames (map `0b`),
   exactly the guard's limit, and frames 4 and 5 were borrowed. With one more in use the photo gets the old grain: expected in a sequence.
 - **Time:** 1.30 to 1.61 s per photo, against 0.37 s with the old grain for RAW + JPEG in test 86.
-- **Open (run B):** playback right after a photo, a sequence, a JPEG without RAW.
+- **Run B passed** (one photo and PLAYBACK at once; a sequence of five, turning the camera; one Super Fine without RAW). No freeze, no failed step.
+
+| Photo | Frames in use | Grain |
+|---|---|---|
+| single, then playback | `01` | texture, 1.65 s |
+| sequence 1 | `ff` (all eight) | old: no room |
+| sequence 2 | `1e` (four) | old: no room |
+| sequence 3, 4, 5 | `1c`, `18`, `10` | texture, 1.68, 1.44, 1.44 s |
+| Super Fine without RAW | not asked, the heap had room | texture, 1.62 s |
+
+  - The guard works: the sequence takes all eight frames, and the plugin borrows only once three or fewer are in use. A sequence so mixes two kinds of grain.
+  - All six RAWs are whole by the same checks, now with different views in the sequence (at most 1.9% equal pixels in any 24-row band of any two). The texture
+    is each photo's own seed (correlation 0.95 to 0.98).
+  - No frame is lost: after the pause only the next photo's own frame was marked (`01`).
+  - Not tried: a sequence started while a single photo's grain is still being made (two of the eight frames are then borrowed).
