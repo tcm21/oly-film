@@ -167,6 +167,8 @@ hooks, menu rows and the film-look plugin.
 
 ## 10. Repository
 
+- Read decompiled E-P2 code in the new Ghidra project (`tools/ghm.sh`, [01](01-firmware-and-cpu.md)). The old module's C is wrong
+  for signed bytes and halfwords: check a note taken from it there before building on it.
 - A GitHub remote, when wanted. Nothing has been pushed.
 - The `oly-film` history was squashed to one commit on `main` (Dec 21) and these notes moved into `oly-film/docs/notes/`
   (the old separate `plan/` repo is retired). The 169 old commits are the local branch `archive/pre-squash`, and
