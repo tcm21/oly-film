@@ -844,6 +844,11 @@ static void fl_raw_text(const char *line[2])
 		first[n] = second[n] = 0;
 	line[0] = first;
 	line[1] = second;
+	if (fl_logging && preview_status()) {	/* camera tests: the preview's step, or why there is none */
+		fl_put(first, 0, pick ? name : "CURRENT");
+		fl_put(second, 0, preview_status());
+		return;
+	}
 	if (!pick) {
 		fl_put(first, 0, "<CURRENT>");
 		fl_put(second, 0, row ? name : "OFF");

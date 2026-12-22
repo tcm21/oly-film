@@ -306,10 +306,10 @@ and 48. Test 54 checks it on the camera.
 - UP, DOWN, OK and MENU stay the camera's, and so does the dial: its two directions log the same event (test 48). A
   left turn still goes back.
 - Opening on the look the photo was shot with is for later: [18](18-look-in-exif.md).
-- The photo behind changes to the pick: built, not run on the camera (below).
+- The photo behind changes to the pick: built, not working on the camera yet (below).
 - The text goes when the dialog does, with nothing left on the progress screen or the OK menu.
 
-**Preview (asked by the author, Dec 19; built Dec 23, simulator only, not run on the camera).** While LEFT and RIGHT step the
+**Preview (asked by the author, Dec 19; built Dec 23; did not work in test 90 run 1, corrected, run 2 not run).** While LEFT and RIGHT step the
 pick, the photo on the dialog changes to that look (`plugin/filmlook/preview.c`; `filmlook.rawpreview=off` leaves it out).
 
 - **A real develop, not a recolouring.** The JPEG on screen has the look it was shot with, so changing its colours would put one
@@ -323,8 +323,8 @@ pick, the photo on the dialog changes to that look (`plugin/filmlook/preview.c`;
 - OK during a load or develop is kept from the camera until that step is over and the raw frame and the blocks are given back, so OK can
   take a second or two to act. The camera's own code never loads or develops two at a time (its replies are per caller and file
   reads go through one server, so it might be safe; not tried), and Execute needs the memory.
-- With the debug log on, nothing is written to the card while the dialog is up and for 15 s after.
-- Only the name changes, as before, for a photo that is upright, zoomed or not 4:3, without a free raw frame or heap room, or
+- With the debug log on, nothing is written to the card while the dialog is up and for 15 s after OK (2 s after MENU); the dialog then shows the preview's step or why there is none.
+- Only the name changes, as before, for a photo that is upright or not 4:3, without a free raw frame or heap room, or
   when a step fails. The log says which.
 - Not shown: the grain, and fine detail (the preview is small). Art filters and picture mode 0x43 (as mode 9) may differ from Execute:
   the overlay's develop turns them off or changes them.

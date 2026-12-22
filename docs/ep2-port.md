@@ -1063,7 +1063,8 @@ What `plugin/filmlook/preview.c` rests on. Block 0 (run base 0x6F181420), read i
 - `raw_load` takes 1 and then 8 of the JPEG heap's 16 blocks, and waits for them for ever. So the plugin looks for room first.
 - It fills the develop's record from the camera's settings now, as Execute does, but turns art filters off and maps picture mode 0x43 to 9.
 - **Where the photo is in the frame:** IMG_CTRL of the last pass whose output (+0x10) is the frame: +0x70/+0x72 place, +0x74/+0x76 size,
-  +0x48/+0x4A source size, +0x4E/+0x50 the part used, +0x34 flags (0x10000 and 0x40000 rotate).
+  +0x48/+0x4A the source buffer's row length and rows (not the photo's size), +0x4E/+0x50 the part used, +0x34 flags (0x10000 and 0x40000
+  rotate for the display). Playback draws the photo with `image_convert` too (its 12 callers, `FUN_6f57a9d0` for one).
 
 - **Two at once:** a request (`FUN_6f1bcbce`) gets its answer in a reply queue of its own, one of 8; develops share one queue (id at 0x6F1AC8D8)
   and the ORF is read through `FUN_6f58026c`'s requests. Nothing shared was found between Execute and an overlay preview, but the

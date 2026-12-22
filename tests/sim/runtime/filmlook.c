@@ -30,6 +30,7 @@ bool preview_hold(const uint32_t key[3], unsigned int timeout)
 bool preview_own(const void *ctrl) { (void)ctrl; return sim_preview_owns; }
 bool preview_convert(const void *ctrl) { (void)ctrl; return sim_preview_converts; }
 uint32_t sim_build_age(void) { return fl_build_age(); }
+const char *preview_status(void) { return 0; }
 bool preview_busy(void) { return false; }
 
 /* osdname.c's display job wrapper, entered as the firmware enters it (`calls`, A0 = the parameter

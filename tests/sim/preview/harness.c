@@ -319,7 +319,7 @@ static void refused(int n, uint32_t most_loads)
 	turns(1);
 	l = loads;
 	f = finds;
-	check(!held && box(0) && pv.state == PV_SKIP, n);
+	check(!held && box(0) && pv.state == PV_SKIP && preview_status(), n);
 	turns(4);
 	pick++;
 	turns(2);
@@ -549,16 +549,32 @@ void harness_main(void)
 	check(box(3), 65);
 	size(240, 60, 320, 240, 320, 240);
 
+	/* the display's rotation flags, and a source buffer larger than the photo, as playback has: drawn all the same */
+	for (int k = 0; k < 3; k++) {
+		uint16_t *h = (uint16_t *)ctrl;
+
+		fresh(3);
+		pass(2, k == 0 ? 0x18000 : k == 1 ? 0x48000 : 0x8000);
+		h[0x48 / 2] = 2048;
+		h[0x4A / 2] = 1536;
+		preview_note(ctrl);
+		check(!preview_status(), 69);
+		turns(1);
+		check(box(3) && !preview_status(), 69);
+	}
+
 	/* what cannot be drawn over */
 	for (int k = 0; k < 9; k++) {
 		uint16_t *h = (uint16_t *)ctrl;
 
 		fresh(3);
-		pass(2, k == 0 ? 0x10000 : k == 1 ? 0x40000 : 0);
+		pass(2, 0);
+		if (k < 2)
+			h[0x74 / 2 + k] = 32;				/* tiny */
 		if (k == 2)
 			h[0x74 / 2] = 360, h[0x76 / 2] = 480;		/* upright */
 		if (k == 3)
-			h[0x4E / 2] = 800, h[0x50 / 2] = 600;		/* zoomed */
+			h[0x4E / 2] = 900;				/* 3:2 */
 		if (k == 4)
 			h[0x4A / 2] = h[0x50 / 2] = 900;		/* 16:9 */
 		if (k == 5)

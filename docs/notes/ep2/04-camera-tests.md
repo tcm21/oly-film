@@ -1057,8 +1057,18 @@ model from its look-OFF JPEG (`looklab check --card`), Oklab x100 over 44,000 bl
 - The author: nothing odd in live view or on the camera.
 - Not covered: strong colours and bright highlights (the scene has few), Camera Saturation -2, -1 and +2 from the editor.
 
-## The picked look on RAW Data Edit's photo (test 90, laid out Dec 23, not run)
+## The picked look on RAW Data Edit's photo (test 90, run 1 on Dec 23: the photo did not change; run 2 not run)
 
 `flashtest/ep2/90-raw-preview`, the plugin from the card, nothing flashed. Questions: does the photo behind the dialog change to the
 pick, in what time, with the colours Execute gives; does the photo come back after MENU; do Execute, its grain and the EXIF names
 work as before.
+
+**Run 1 (plugin `8be8491b`): the photo did not change** (the author). The log ends just before the dialog, because it is written only 15 s after
+the dialog has gone, so it does not say why. Found in the code, either enough to stop it for every photo, but not proven to be what did:
+
+- The "zoomed" check took IMG_CTRL +0x48/+0x4A for the photo's size. `FUN_6f5811e0` puts the source buffer's row length and rows there.
+- A pass with a rotation flag was refused. The flag follows property 0x9451, the display's. Playback turns upright photos in a pass
+  of its own (`FUN_6f580bef`) and then uses `image_convert`, as the preview does.
+
+**Run 2** (laid out, not run): both checks gone; with the log on, the dialog shows the preview's step or the reason; the log is written 2 s after
+a dialog left without OK.

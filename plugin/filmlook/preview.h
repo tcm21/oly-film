@@ -17,6 +17,8 @@ bool preview_own(const void *ctrl);
 bool preview_convert(const void *ctrl);
 /* The dialog is up or was a moment ago: we may read the card, or Execute read and write it. No log now. */
 bool preview_busy(void);
+/* For camera tests: what it is doing or why there is no preview, short enough for the dialog; or null. */
+const char *preview_status(void);
 void preview_tick(void);		/* one turn of the task */
 
 /* main.c: whether the plugin has a look to give the dialog, its pick (0: CURRENT), and the live view
@@ -40,12 +42,13 @@ void panel_post(const uint32_t key[3], unsigned int timeout);
 _Static_assert(PV_W * PV_H * 2u <= PV_BLOCK, "the develop fits its block");
 #define PV_GONE 3u			/* turns without the dialog before it counts as gone */
 #define PV_QUIET_US 15000000u		/* no log for this long after the dialog */
+#define PV_LEFT_US 2000000u		/* after a dialog left without OK */
 #define PV_NOTES 8u
 #define PV_REDRAWS 5u			/* times the camera may draw over us in one dialog */
 
 enum pv_state { PV_IDLE, PV_LOADED, PV_SKIP };
 enum pv_why {
-	PV_OK, PV_NO_FRAME, PV_NO_PASS, PV_SHAPE, PV_CARD, PV_NO_RAW, PV_NO_FRAMES, PV_NO_HEAP,
+	PV_OK, PV_NO_FRAME, PV_NO_PASS, PV_SHAPE, PV_RATIO, PV_CARD, PV_NO_RAW, PV_NO_FRAMES, PV_NO_HEAP,
 	PV_LOAD, PV_DEVELOP, PV_CONVERT, PV_REDRAWN, PV_WHYS
 };
 
@@ -73,6 +76,7 @@ struct preview_state {
 	uint32_t us[4];			/* load, develop, save, convert */
 	uint16_t raw;			/* the raw frame's id, or 0 */
 	uint16_t dw, dh;
+	const char *volatile step;	/* what the task is in the middle of */
 	uint8_t state, why, shown, missed, redraws;
 	bool have;			/* the photo as it was is in our buffer */
 	volatile bool up, leave, busy;

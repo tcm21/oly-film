@@ -13,7 +13,7 @@
  * develops two at a time, and Execute needs the memory (its grain takes 10 of the heap's 16 blocks). Nothing here
  * waits in a hook: a task of its own does all of it.
  *
- * What does not fit is left as it was, with the look's name alone: no pass into the frame seen, a photo zoomed,
+ * What does not fit is left as it was, with the look's name alone: no pass into the frame seen, a photo
  * upright or not 4:3, no raw frame or heap blocks free, a step that fails.
  * Not in the preview: the grain. Execute itself never comes through here.
  */
@@ -39,8 +39,7 @@
 #define PV_RAW_MOST 6u		/* one for us, one for Execute */
 #define PV_RAW_KIND 5u		/* the overlay preview's */
 #define PV_LOAD_KIND 6u
-#define PV_ROTATED 0x50000u	/* pass flags */
-#define PV_SLACK 32u		/* pixels a decoded JPEG may be padded by */
+#define PV_SLACK 32u		/* pixels a decoded JPEG may be off 4:3 by */
 #define PV_CACHED(a) ((a) - 0x40000000u)
 #define PV_CHECK_ROWS 16u
 #define PV_KEY_OK 0x04u
@@ -67,8 +66,8 @@ struct pv_develop {
 _Static_assert(sizeof(struct pv_develop) == 0x10, "request");
 
 static const char *const pv_whys[PV_WHYS] = {
-	"ok", "frame unknown", "no pass seen", "size", "card", "no raw", "raw frames", "heap",
-	"load", "develop", "convert", "redrawn"
+	"OK", "NO FRAME", "NO PASS", "NO SIZE", "NO RATIO", "NO CARD", "NO RAW", "NO FRAMES", "NO HEAP",
+	"NO LOAD", "NO DEVELOP", "NO CONVERT", "REDRAWN"
 };
 
 static uint32_t pv_in(const void *ctrl)
@@ -98,6 +97,15 @@ bool preview_own(const void *ctrl)
 bool preview_busy(void)
 {
 	return pv.up || pv.busy || pv.held || pv.after;
+}
+
+const char *preview_status(void)
+{
+	const char *step = pv.step;
+
+	if (step)
+		return step;
+	return pv.state == PV_SKIP && pv.why ? pv_whys[pv.why] : 0;
 }
 
 void preview_note(const void *ctrl)
@@ -199,11 +207,6 @@ static bool pv_same(void)
 	       pv.pass[(pv.shown_at - PV_FRAME_LOW) / PV_FRAME_SIZE].n == pv.on.n;
 }
 
-static bool pv_whole(unsigned int box, unsigned int all)
-{
-	return box <= all && box + PV_SLACK >= all;
-}
-
 static bool pv_four_thirds(unsigned int w, unsigned int h)
 {
 	unsigned int a = w * 3u, b = h * 4u;
@@ -227,12 +230,14 @@ static unsigned int pv_find(void)
 	if (!pv.on.n || (pv.on.n & 1u) || p->n != pv.on.n)
 		return PV_NO_PASS;
 	p = &pv.on;
-	if ((p->flags & PV_ROTATED) || ((p->x | p->w | p->h) & 1u) || p->w < 64u || p->h < 64u ||
+	/* The camera's pass is image_convert too (camera test 90, FUN_6f57a9d0 and its like): its rotation flags are the
+	   display's, and ours get the same. An upright photo is turned before, so its place is upright. */
+	if (((p->x | p->w | p->h) & 1u) || p->w < 64u || p->h < 64u ||
 	    p->w <= p->h || p->x + p->w > PV_PITCH || p->y + p->h > PV_ROWS)
 		return PV_SHAPE;
-	if (!pv_whole(p->box_w, p->src_w) || !pv_whole(p->box_h, p->src_h) ||
-	    !pv_four_thirds(p->box_w, p->box_h))
-		return PV_SHAPE;
+	/* the part of the source shown; src_w and src_h are its buffer's, which may be larger than the photo */
+	if (!pv_four_thirds(p->box_w, p->box_h))
+		return PV_RATIO;
 	if (p->w <= PV_W && p->h <= PV_H && pv_four_thirds(p->w, p->h)) {
 		pv.dw = p->w;
 		pv.dh = p->h;
@@ -316,6 +321,8 @@ static unsigned int pv_read(unsigned int *status)
 	uint32_t from;
 	void *file;
 
+	pv.step = "FILE";
+
 	if (!oly_card_io_allowed() || oly_rd32(PV_CANCEL_LOAD))
 		return PV_CARD;
 	file = fw_play_file((unsigned int)fw_camera_info_get(PV_LIST_INFO) & 0xFFFF,
@@ -327,9 +334,11 @@ static unsigned int pv_read(unsigned int *status)
 		return PV_NO_RAW;
 	if (oly_rd8(PV_RAW_COUNT) > PV_RAW_MOST)
 		return PV_NO_FRAMES;
+	pv.step = "HEAP";
 	pv.buf = pv_take();
 	if (!pv.buf || !pv_heap_room())
 		return PV_NO_HEAP;
+	pv.step = "FRAME";
 	raw = fw_raw_frame_take(PV_RAW_KIND) & 0xFFFF;
 	if (!raw || raw == 0xFF)
 		return PV_NO_FRAMES;
@@ -338,6 +347,7 @@ static unsigned int pv_read(unsigned int *status)
 	load.kind = PV_LOAD_KIND;
 	load.raw = pv.raw;
 	from = OLY_TIMER_NOW();
+	pv.step = "LOADING";
 	*status = fw_raw_load(&load) & 0xFFFF;
 	pv.us[0] = pv_took(from);
 	return *status ? PV_LOAD : PV_OK;
@@ -358,6 +368,7 @@ static unsigned int pv_make(unsigned int *status)
 	d.rows = d.h = pv.dh;
 	d.w = pv.dw;
 	d.colour = 1;
+	pv.step = "DEVELOPING";
 	*status = fw_raw_develop(&d) & 0xFFFF;
 	fw_image_buffer_remove(id);
 	pv.us[1] = pv_took(from);
@@ -399,6 +410,7 @@ static unsigned int pv_put(unsigned int *status)
 	uint32_t from = OLY_TIMER_NOW();
 
 	pv.cancel = 0;
+	pv.step = "CONVERTING";
 	*status = fw_image_convert(&src, &dst, 0, (uint32_t)&pv.cancel) & 0xFFFF;
 	pv.us[3] = pv_took(from);
 	return *status ? PV_CONVERT : PV_OK;
@@ -423,6 +435,13 @@ static void pv_skip(unsigned int why, unsigned int status)
 	oly_log("  at %u %u, size %u %u", pv.on.x, pv.on.y, pv.on.w, pv.on.h);
 	oly_log("  of %u %u, whole %u %u", pv.on.box_w, pv.on.box_h, pv.on.src_w, pv.on.src_h);
 	oly_log("  raw frames taken %u, stack left %u", oly_rd8(PV_RAW_COUNT), pv_stack_left());
+	{
+		unsigned int map = 0;
+
+		for (unsigned int i = 0; i < PV_HEAP_BLOCKS; i++)
+			map |= oly_rd8(PV_HEAP_USED + i) ? 1u << i : 0;
+		oly_log("  heap %04x, with our blocks at %08x", map, pv.buf);
+	}
 	for (uint32_t i = pv.notes < PV_NOTES ? 0 : pv.notes - PV_NOTES; i != pv.notes; i++) {
 		const struct pv_note *n = &pv.note[i % PV_NOTES];
 
@@ -504,6 +523,7 @@ void preview_tick(void)
 			pv.have = false;
 			pv.live = fl_live_builds();
 			pv.leave = false;
+			pv.why = PV_OK;
 			pv.up = true;
 		}
 	} else if (pv.up && ++pv.missed >= PV_GONE) {
@@ -512,7 +532,7 @@ void preview_tick(void)
 	if (pv.up) {
 		pv.last = OLY_TIMER_NOW();
 		pv.after = true;
-	} else if (pv.after && pv_took(pv.last) > PV_QUIET_US) {
+	} else if (pv.after && pv_took(pv.last) > (pv.leave ? PV_QUIET_US : PV_LEFT_US)) {
 		pv.after = false;
 	}
 	if (!pv.up || !pv_on()) {
@@ -535,8 +555,10 @@ void preview_tick(void)
 		}
 	}
 	pick = fl_raw_pick();
-	if (pick != pv.shown)
+	if (pick != pv.shown) {
 		pv_show(pick);
+		pv.step = 0;
+	}
 }
 
 OLY_TASK(flpreview);
