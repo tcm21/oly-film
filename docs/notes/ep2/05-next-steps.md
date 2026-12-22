@@ -110,10 +110,12 @@ Velvia at 3200: all passed. Open:
     lifts brightness 200 to 240 by 5 (9 in test 85), and RAW Data Edit gives the texture.
   - **RAW + JPEG decides** (the author, Dec 22): it is how the author mainly shoots. If its JPEG cannot get the texture, the old noise filter grain stays
     and the texture is not flashed. In test 86 it did not: 13 of the 16 heap blocks in use.
-  - **Next: camera test 87** (`flashtest/ep2/87-rawgrain`, from the card, nothing flashed; written, not run). With no room in the heap, `grain.c` takes two
+  - **Camera test 87, run A passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/87-rawgrain`, plugin `6fdd3f54`, from the card, nothing flashed):
+    the texture in all five RAW + JPEG photos, four of them shot fast, and all five RAWs whole. How: with no room in the heap, `grain.c` takes two
     neighbouring raw frames that no shot uses, marked taken in the camera's own list so that the shutter goes round them ([ep2-port](../../ep2-port.md)).
-    To check: texture in the JPEG, the frames given back (log), and every ORF whole, also in fast shooting, with playback and in a burst.
-  - **Then: the flash** (the author's go-ahead needed), if test 87 passes. `[known.*]` stays at test 78 until then.
+  - **Next: run B of test 87:** playback right after a photo, a sequence (some photos may get the old grain: at most three frames may be in use), and a JPEG
+    without RAW. To check: every ORF whole, the frames given back (log).
+  - **Then: the flash** (the author's go-ahead needed), if run B passes too. `[known.*]` stays at test 78 until then.
   - Not tried: a burst, other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to

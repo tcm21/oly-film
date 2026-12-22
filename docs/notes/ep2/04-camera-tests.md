@@ -971,3 +971,20 @@ step, every photo named right in EXIF, none left over.
 - **RAW + JPEG: no texture.** The RAW's preview (3200 x 2400) comes first and is another size; when the full JPEG is made 13 of the 16 memory blocks are in use
   ("no room"). Both got the noise filter grain. At ISO 200 that hardly shows: fine detail on the wall 4.2, 3.6 without grain, 13.8 with the texture.
 - **RAW Data Edit: texture.** The dialog's pick (Velvia) with grain HIGH, 1.21 s; the grain is the one of the logged seed.
+
+## The grain texture for RAW + JPEG (test 87, Dec 22, no flash): run A passed, run B open
+
+`flashtest/ep2/87-rawgrain` (`plugin/filmlook` at `7650aa6`, plugin `6fdd3f54`). The room, ISO 200, 1/4 s, f/5, RAW + Super Fine, Portra, grain HIGH: one
+photo, then four with the shutter 1 to 2 s apart (EXIF times). No freeze, no failed step.
+
+- **All five JPEGs got the texture,** each the grain of its own logged seed: correlation 0.955 to 0.960, at least 0.90 in every 72-row band, 0.00 with the
+  other photos' grain.
+- **All five RAWs are whole,** as far as the PC can tell (sensor data decoded with rawpy, not the preview). Each matches its own JPEG over the frame as closely
+  as the RAW of test 86 (no borrowed frames) matches its own; the largest difference between 32 px blocks is 33 to 35, there 30, at the same kind of edge. No row
+  or band with odd noise. No two RAWs share data (2.4 to 3.1% equal pixels, at most 4.6% in any 24-row band). The camera was not turned between the
+  shots, so the comparison with the JPEG alone would not show a band of a neighbouring photo; the equal pixels check covers that for the saved five.
+- **Frames:** the photo's own frame was 0, 0, 3, 0, 1; the two borrowed ones were given back each time. During the second photo's grain the camera took frame 3
+  for the next shot, next to the borrowed 1 and 2, so its allocator respects the marks. For that next photo the camera itself held three frames (map `0b`),
+  exactly the guard's limit, and frames 4 and 5 were borrowed. With one more in use the photo gets the old grain: expected in a sequence.
+- **Time:** 1.30 to 1.61 s per photo, against 0.37 s with the old grain for RAW + JPEG in test 86.
+- **Open (run B):** playback right after a photo, a sequence, a JPEG without RAW.
