@@ -170,11 +170,20 @@ def test_standards_second_set_is_used_by_the_film_mode_code_only():
     ([0x7FA29F], "P, A, S and M will not show"),
     ([0x7F72E0], "only Standard's second"),
     ([0x7FA240, 0x7F72FF], None),
-    ([0x7FA000, 0x7FA600, 0x7FA2C0], None),  # a curve, Nature's gains, Standard's 24-byte table
+    ([0x7FA000, 0x7FA600, 0x7FA6C0], None),  # a curve, Nature's gains and 24-byte table
+    ([0x7FA2C0], "24-byte tungsten"),
+    ([0x7FA3F7], "24-byte daylight"),
+    ([0x7FA2C0, 0x7FA360], "24-byte tungsten"),  # the middle one of the other light does not help
+    ([0x7FA2C0, 0x7FA340, 0x7FA3E0, 0x7FA377], None),
+    ([0x7FA340], None),
 ])
 def test_note_about_standards_two_sets(places, said):
     got = gf1.warnings([(at, b"\0") for at in places])
     assert len(got) == (said is not None) and all(said in g for g in got)
+
+
+def test_both_kinds_of_note_can_come_together():
+    assert len(gf1.warnings([(0x7FA200, b"\0"), (0x7FA2C0, b"\0"), (0x7FA2E0, b"\0")])) == 3
 
 
 @needs_stock

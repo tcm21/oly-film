@@ -43,9 +43,11 @@ TINT_MAX = 32
 TINTS = {"sepia": (19, -16), "monochrome": (6, -16)}
 
 # Standard's gains and cross terms: the usual ten tables, and the pair some cameras use instead in P, A, S and M, at
-# every contrast level (FUN_7bc7d896; docs/notes/gf1/README.md). Curves and the 24-byte tables have no second set.
+# every contrast level (FUN_7bc7d896; docs/notes/gf1/README.md). Curves and the 24-byte tables have no second set, but
+# those cameras then take the 24-byte pair of the middle contrast level at every level.
 STANDARD_COLOUR = (0x7FA200, 0x7FA2A0)
 STANDARD_PASM = (0x7F72E0, 0x7F7300)
+STANDARD_SECTORS = [0x7FA2C0 + i * 32 for i in range(10)]  # by contrast level, tungsten then daylight
 
 
 def _film_tables() -> list[tuple[int, int, str]]:
@@ -217,17 +219,23 @@ def tint(text: str) -> tuple[int, bytes]:
 
 
 def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
-    """What to know about edits of Standard's gains and cross terms, which a camera may read from either of two places."""
+    """What to know about edits of Standard's colour tables: some cameras read other ones in P, A, S and M."""
     def touched(area: tuple[int, int]) -> bool:
         return any(at < area[1] and at + len(new) > area[0] for at, new in edits)
+    out = []
+    for light, tables in ("tungsten", STANDARD_SECTORS[::2]), ("daylight", STANDARD_SECTORS[1::2]):
+        middle = tables[2]
+        if any(touched((t, t + 24)) for t in tables if t != middle) and not touched((middle, middle + 24)):
+            out.append(f"Standard's 24-byte {light} tables are edited, but not the middle contrast level's at {middle:#x}: on "
+                       "some cameras P, A, S and M use only that one and will not show the edit")
     usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
-    if usual == pasm:
-        return []
-    if usual:
-        return [f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "
-                "will not show the edit"]
-    return [f"only Standard's second colour set is edited: the other shooting modes, and some cameras, will not show it "
-            f"(usual set at {STANDARD_COLOUR[0]:#x})"]
+    if usual and not pasm:
+        out.append(f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "
+                   "will not show the edit")
+    if pasm and not usual:
+        out.append("only Standard's second colour set is edited: the other shooting modes, and some cameras, will not show it "
+                   f"(usual set at {STANDARD_COLOUR[0]:#x})")
+    return out
 
 
 def read_edits(path: Path) -> list[tuple[int, bytes]]:

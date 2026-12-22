@@ -81,7 +81,7 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
   two words that are 1 in Panasonic's file (0x7F43DA, 0x7F731E) are 1. The cross terms and gains then come from file 0x7F72E0 and 0x7F72F0, and the 12 + 12
   values from 0x7FA340 and 0x7FA360, at every contrast level. The curves stay the same. On such a camera an edit
   of Standard's gains at 0x7FA200 to 0x7FA29F shows in the other modes only, so edit 0x7F72E0 to 0x7F72FF as well: `gf1fw patch` takes both and prints a note
-  when only one is edited (Dec 22). Standard B&W takes the
+  when only one is edited, or when 24-byte tables of other contrast levels are edited without 0x7FA340 or 0x7FA360 (Dec 22). Standard B&W takes the
   same second set; the other film modes have none. One of the two words, 0x7F43DA, is in the area an update keeps from the camera, so its value on a real
   camera is not known. To see a colour edit in P, A, S or M for certain, edit Dynamic or Nature.
 - **The camera's own colour tables.** All 30 tables that +0x2C and +0x30 point to (15 pairs) lie at file 0x7F64C0 to 0x7F69F7. That is inside 0x7F4000 to
