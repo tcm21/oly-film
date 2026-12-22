@@ -19,9 +19,7 @@ Built (Dec 19); on the camera (test 54) the picker and the develop work.
   the camera has drawn into; whether that is the cause is not checked.
 - **Preview on the dialog (asked by the author, Dec 19): done**, flashed with test 91 (Dec 23): the photo changes to the picked look, about 1 s
   for the first, 0.3 s for each next one ([15](15-in-camera-editor.md), `preview.c`).
-- **Upright photos on the preview** (the author, Dec 23): passed from the card (test 92), with a fix for a fault any photo can meet, also in the
-  flashed image: no preview when a dialog opens right after leafing through photos. **Next: flash both, test 93**,
-  `flashtest/ep2/93-upright-flash` (laid out, not run).
+- **Upright photos on the preview: done**, flashed with test 93 (Dec 23), with the fix for no preview right after leafing through photos.
 - Later: non-4:3 photos (they keep the name only), and the grain in the preview.
 - Layout A is for the author to judge on the camera.
 - `osdtext_raw_dialog`, the pixel test that failed (test 48), is still used by the plugin (`osdname.c`, with `osdtext_raw_title`) and by rawprobe.

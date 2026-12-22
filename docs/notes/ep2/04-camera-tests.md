@@ -1137,4 +1137,11 @@ a dialog left without OK.
 - The log lost 52 lines at 67 to 72 s: it holds 512 and is not written while a dialog is up. No effect on the preview.
 - Not covered: an upside-down photo.
 
-The flash is test 93, `flashtest/ep2/93-upright-flash` (laid out, not run).
+## Flash of the upright preview (test 93, Dec 23): passed
+
+`flashtest/ep2/93-upright-flash`, image `fc3c36f8`, plugin `8f6eb1e8` (test 92's; the log shows its 39,148 bytes). No failed step.
+
+- Upright photo, turned 6: preview, then Execute with Velvia, Grain High (PC235443, orientation 6). Landscape: the leftover stop flag came up again in the
+  dialog opened right after leafing, was cleared, and the preview and Execute (PC235444, Tri-X) followed.
+- The grain texture is in all four JPEGs, both ORFs decode with no empty rows, and the names are right.
+- The log has one start after the flash: no switching off and on with a photo after it, as the steps asked. The movie is not reported.
