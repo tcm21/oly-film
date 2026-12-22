@@ -19,7 +19,7 @@ pytestmark = needs_toolchain
 def test_each_setting_of_the_row_gets_its_grain(tmp_path):
     source = tmp_path / "source"
     source.mkdir()
-    for name in ("grain.c", "grain.h"):
+    for name in ("grain.c", "grain.h", "preview.h"):
         shutil.copy(FILMLOOK / name, source)
     (source / "plugin.toml").write_text('hooks = ["img_exec", "img_block_convert"]\n')
     for name in ("harness.c", "entry.S"):

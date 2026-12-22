@@ -306,19 +306,30 @@ and 48. Test 54 checks it on the camera.
 - UP, DOWN, OK and MENU stay the camera's, and so does the dial: its two directions log the same event (test 48). A
   left turn still goes back.
 - Opening on the look the photo was shot with is for later: [18](18-look-in-exif.md).
-- The photo behind does not change yet, only the name does. A preview is wanted (below).
+- The photo behind changes to the pick: built, not run on the camera (below).
 - The text goes when the dialog does, with nothing left on the progress screen or the OK menu.
 
-**Preview (asked by the author, Dec 19; not built, not designed).** While LEFT and RIGHT step the pick, the photo on
-the dialog should change to that look.
+**Preview (asked by the author, Dec 19; built Dec 23, simulator only, not run on the camera).** While LEFT and RIGHT step the
+pick, the photo on the dialog changes to that look (`plugin/filmlook/preview.c`; `filmlook.rawpreview=off` leaves it out).
 
-To find out first:
-
-- What the dialog shows behind the buttons (the photo's stored JPEG is assumed), and whether that buffer can be written.
-- Whether the camera can be made to develop the RAW without saving it, at screen size, and how long it takes. Traced so
-  far: no live view build runs on the dialog, and nothing starts a develop from code.
-- Failing that, whether the look can be applied to the picture on screen. It would be approximate: that picture already
-  carries the shot's own look and tone.
+- **A real develop, not a recolouring.** The JPEG on screen has the look it was shot with, so changing its colours would put one
+  look over the other, and could not undo Tri-X. So the ORF is developed at screen size, with the plugin's own hooks giving
+  the look, by the route the camera has for its Image Overlay preview ([ep2-port.md](../../ep2-port.md), Preview on RAW Data Edit).
+- The first LEFT or RIGHT reads the ORF once, into a free raw frame. Each pick is then one develop into 3 blocks of the JPEG
+  heap and one convert into the picture frame on screen, at the place where the camera's own last pass put the photo.
+- A dialog that opens on CURRENT keeps the photo as it is and reads nothing. Stepped back to, CURRENT shows a develop with the
+  settings as they are, which is what Execute makes, not the JPEG.
+- The photo as it was is kept, and put back when the dialog goes without a new picture. Execute itself does not go through any of this.
+- OK during a load or develop is kept from the camera until that step is over and the raw frame and the blocks are given back, so OK can
+  take a second or two to act. The camera's own code never loads or develops two at a time (its replies are per caller and file
+  reads go through one server, so it might be safe; not tried), and Execute needs the memory.
+- With the debug log on, nothing is written to the card while the dialog is up and for 15 s after.
+- Only the name changes, as before, for a photo that is upright, zoomed or not 4:3, without a free raw frame or heap room, or
+  when a step fails. The log says which.
+- Not shown: the grain, and fine detail (the preview is small). Art filters and picture mode 0x43 (as mode 9) may differ from Execute:
+  the overlay's develop turns them off or changes them.
+- To see on the camera (test 90): how long the load and a develop take, whether MENU redraws the photo by itself, whether raw frames and
+  heap blocks are free in playback, and whether the preview has the colours of the developed JPEG.
 
 **Design.**
 

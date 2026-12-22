@@ -17,8 +17,10 @@ Built (Dec 19); on the camera (test 54) the picker and the develop work.
 - **To do later (the author, test 62):** rarely, after MENU from the RAW Data Edit dialog, a thin part of the pick's
   text stays on the menu until another menu is shown. The erase (`osdtext_column_erase`, test 55) keeps any column
   the camera has drawn into; whether that is the cause is not checked.
-- **Preview on the dialog (asked by the author, Dec 19):** the photo should change to the picked look while choosing.
-  Not looked into (15).
+- **Preview on the dialog (asked by the author, Dec 19):** the photo changes to the picked look while choosing. Built Dec 23
+  (`preview.c`, [15](15-in-camera-editor.md)), tested in the simulator only. **Next: camera test 90**, from the card, nothing flashed:
+  `flashtest/ep2/90-raw-preview`. Flash only after its log has been read.
+- Later, if the preview works: upright and non-4:3 photos (they keep the name only), and the grain in the preview.
 - Layout A is for the author to judge on the camera.
 - `osdtext_raw_dialog`, the pixel test that failed (test 48), is still used by the plugin (`osdname.c`, with `osdtext_raw_title`) and by rawprobe.
 

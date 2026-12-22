@@ -1056,3 +1056,9 @@ model from its look-OFF JPEG (`looklab check --card`), Oklab x100 over 44,000 bl
 - **Live shots** (separate photos, the camera moved about 4 pixels between them): ED WARM 0.39, ED COOL 0.44, ED WIDE 0.46, ED TONE 0.69.
 - The author: nothing odd in live view or on the camera.
 - Not covered: strong colours and bright highlights (the scene has few), Camera Saturation -2, -1 and +2 from the editor.
+
+## The picked look on RAW Data Edit's photo (test 90, laid out Dec 23, not run)
+
+`flashtest/ep2/90-raw-preview`, the plugin from the card, nothing flashed. Questions: does the photo behind the dialog change to the
+pick, in what time, with the colours Execute gives; does the photo come back after MENU; do Execute, its grain and the EXIF names
+work as before.

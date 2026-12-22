@@ -104,6 +104,9 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
   strength and grain. The pick is for developing: the look setting is not changed, and live view drops the pick. The
   dialog is recognised from the screen: its layout and "RAW" in its title (`docs/notes/ep2/15-in-camera-editor.md`). The plugin
   keeps LEFT and RIGHT from the camera there (stock LEFT goes back).
+- **The pick on the photo** (`preview.c`; simulator only, not run on a camera yet): the photo behind that dialog changes to the picked
+  look, developed from the RAW at screen size, without the grain. Upright, zoomed and non-4:3 photos keep the name only.
+  `filmlook.rawpreview=off` turns it off.
 - **No card writes**: the plugin only reads the card, so it cannot write while the camera saves a photo, which likely broke
   one in test 25. FILMFX.CFG is read at every boot and stays. Builds up to camera test 62 used the name `FOVEA` for these card files
   (`.CFG`, `.LKS`, `FOVEADEV.BIN`): those are not read any more, so rename them.
@@ -372,6 +375,7 @@ the repository.
 | `test_fit.py` | Fitting: every look comes back from its exported cube; synthetic cubes; the command |
 | `test_lookfile.py` | The card file: what `looklab card` writes, the plugin's parser reads; wrong entries leave the flashed look (needs a host gcc) |
 | `test_editor.py` | the look editor: sliders and looks, the preview against the model, saving, the server |
+| `test_preview.py` | the picked look on RAW Data Edit's photo (`preview.c`), in the simulator |
 | `test_chart.py` | the colour chart: written, edited in simulation, read back, refused when edits are local |
 | `test_xmp.py` | Lightroom profiles: the encoding, reading back, other colour spaces, export then fit |
 | `test_looks.py` | The look files: `film_looks.h` is what they generate, their order, bad files are refused |

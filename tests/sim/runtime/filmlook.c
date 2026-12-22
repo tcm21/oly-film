@@ -14,6 +14,24 @@
 #include "../../../plugin/filmlook/osdname.c"
 #include "../../../plugin/filmlook/panel.c"
 
+/* preview.c has a test of its own (tests/test_preview.py), and its stack does not fit here */
+unsigned int sim_preview_keys;
+uint32_t sim_preview_last;
+bool sim_preview_holds, sim_preview_owns, sim_preview_converts;
+int preview_start(void) { return 1; }
+void preview_note(const void *ctrl) { (void)ctrl; }
+bool preview_hold(const uint32_t key[3], unsigned int timeout)
+{
+	(void)timeout;
+	sim_preview_keys++;
+	sim_preview_last = key[1];
+	return sim_preview_holds;
+}
+bool preview_own(const void *ctrl) { (void)ctrl; return sim_preview_owns; }
+bool preview_convert(const void *ctrl) { (void)ctrl; return sim_preview_converts; }
+uint32_t sim_build_age(void) { return fl_build_age(); }
+bool preview_busy(void) { return false; }
+
 /* osdname.c's display job wrapper, entered as the firmware enters it (`calls`, A0 = the parameter
    block, D2, D3, A2 and A3 live in the caller) with a stand-in for the stock job at its address. The
    stand-in notes A0 and ends like the stock one, in `retf`, which returns through MDR. */
@@ -199,6 +217,10 @@ int sim_toning(void)
 	fl_strength = 0;
 	fl_toning(ctrl);
 	fl_strength = FL_FULL;
+	/* the preview's convert: the look is in the picture */
+	sim_preview_converts = true;
+	fl_toning(ctrl);
+	sim_preview_converts = false;
 	/* the grain texture's passes after its develop, and any pass while they hold the image semaphore */
 	gr_st.sub[0x34 / 4] = 0;
 	for (unsigned int m = 21; m <= 23; m += 2) {

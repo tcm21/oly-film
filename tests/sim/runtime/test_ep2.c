@@ -973,6 +973,17 @@ static void sim_filmlook_exif(void)
 	SIM_CHECK(SIM_C_EXIF, sim_exif_call(sim_stock_desc));
 	/* RAW+JPEG: two builds, two files, then nothing left to name */
 	sim_still();
+	/* the preview's develop is no photo, and no live view: neither the names nor the look tag see it */
+	{
+		extern bool sim_preview_owns; /* filmlook.c */
+		uint32_t sim_build_age(void);
+
+		SIM_TIMER -= 5000000;
+		sim_preview_owns = true;
+		sim_look_build(4, sim_mat_unit);
+		sim_preview_owns = false;
+		SIM_CHECK(SIM_C_EXIF, sim_build_age() >= 5000000);
+	}
 	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 100% Grain Low"));
 	sim_still();
 	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 100% Grain Low"));
@@ -1480,6 +1491,10 @@ static void sim_panel_keys(void)
 	SIM_CHECK(SIM_C_PANEL, sim_line(0, NULL));
 }
 
+extern unsigned int sim_preview_keys;	/* filmlook.c */
+extern uint32_t sim_preview_last;
+extern bool sim_preview_holds;
+
 static void sim_panel(void)
 {
 	sim_queue_wrap = filmlook_hookwrap_queue_send;
@@ -1651,6 +1666,21 @@ static void sim_panel(void)
 
 	/* a key held as the panel closes: OK's own release is kept after it closed */
 	SIM_CHECK(SIM_C_PANEL, sim_key(0x02000004u, false));
+	/* RAW Data Edit's preview sees each key first, may keep it, and posts it later past the hook */
+	SIM_CHECK(SIM_C_PANEL, sim_preview_keys && sim_preview_last == 0x02000004u);
+	{
+		static const uint32_t key[3] = { 1, 0x02000004u, 2 };
+		void panel_post(const uint32_t k[3], unsigned int timeout);
+		uint32_t posts, seen = sim_preview_keys;
+
+		sim_preview_holds = true;
+		SIM_CHECK(SIM_C_PANEL, sim_key(0x0200000Eu, false));
+		sim_preview_holds = false;
+		posts = sim_post[3];
+		panel_post(key, 9);
+		SIM_CHECK(SIM_C_PANEL, sim_post[3] == posts + 1 && sim_post[0] == SIM_KEY_QUEUE && sim_post[1] == 9 &&
+			  sim_preview_keys == seen + 1);
+	}
 	panel_tick();
 	SIM_CHECK(SIM_C_PANEL, sim_line(0, NULL) && sim_key(0x02010004u, false));
 	oly_log_flush();

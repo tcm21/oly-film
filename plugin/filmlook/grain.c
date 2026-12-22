@@ -20,6 +20,7 @@
 #include <oly.h>
 #include "log.h"
 #include "grain.h"
+#include "preview.h"
 
 #define GR_CTRL 0x6047D0B0u		/* the stills JPEG's IMG_CTRL (FUN_6f59f239) */
 #define GR_WH (3024u << 16 | 4032u)
@@ -526,6 +527,7 @@ static unsigned int gr_exec(void *p)
 	/* our mix, on its way through img_mix */
 	if (gr_st.held && mode == 24 && ctrl[0] - gr_st.image < GR_PICTURE)
 		return gr_pass(p);
+	preview_note(p);
 	if ((uint32_t)p != GR_CTRL || mode > 1)
 		return OLY_ORIG(img_exec)(p);
 

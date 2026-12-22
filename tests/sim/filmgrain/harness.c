@@ -48,6 +48,14 @@ void harness_block(void *b, void *c);
 
 static void check(int ok, int n);
 
+/* preview.c: sees every pass but our mix */
+static uint32_t noted;
+void preview_note(const void *c)
+{
+	check(((const uint8_t *)c)[0x9B] != 24 || c != gr_st.sub, 139);
+	noted++;
+}
+
 /* main.c: the FILM GRAIN row. It moves on as soon as it was read: only the first read may count. */
 unsigned int fl_grain_level(void)
 {

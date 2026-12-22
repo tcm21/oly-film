@@ -24,6 +24,7 @@
 #include "osdname.h"
 #include "osdtext.h"
 #include "panel.h"
+#include "preview.h"
 
 #define PANEL_KEY_QUEUE 0x603E60F0u	/* the key driver's queue id (its post, 0x6F1C2CA7) */
 #define PANEL_MSG_SIZE 12u
@@ -135,11 +136,19 @@ static int panel_send(unsigned int queue, unsigned int timeout, const unsigned i
 	uint32_t keys = oly_rd32(PANEL_KEY_QUEUE);
 
 	if (queue == keys && keys && msg[1] == PANEL_MSG_SIZE && msg[0] && !(msg[0] & 3u) &&
-	    panel_key(((const uint32_t *)msg[0])[1]))
+	    (preview_hold((const uint32_t *)msg[0], timeout) ||
+	     panel_key(((const uint32_t *)msg[0])[1])))
 		return 0;
 	return OLY_ORIG(queue_send)(queue, timeout, msg);
 }
 OLY_HOOK(queue_send, panel_send);
+
+void panel_post(const uint32_t key[3], unsigned int timeout)
+{
+	const unsigned int msg[2] = { (unsigned int)key, PANEL_MSG_SIZE };
+
+	OLY_ORIG(queue_send)(oly_rd32(PANEL_KEY_QUEUE), timeout, msg);
+}
 
 static char *panel_put(char *d, const char *end, const char *s)
 {

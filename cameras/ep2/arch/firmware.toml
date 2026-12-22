@@ -268,6 +268,96 @@ returns = "void"
 args = ["d unsigned address"]
 note = "frees every JPEG heap block handed out under this address; takes the heap's semaphore itself. ret [d2],8 at 0x6F2047C9; all 14 CALLs a byte scan finds use it [static only]"
 
+[raw_frame_take]
+address = 0x6F21BF2C
+saves = ["d2"]
+frame = 0x8
+evidence = "medium"
+returns = "unsigned"
+args = ["d unsigned kind"]
+note = "takes a sensor raw frame (class 0 of FUN_6f204106's pools: u8[8] used at 0x603F7960, count 0x603F7968) under the semaphore whose s16 id is at 0x6F1AC704, and gives its u16 id, or 0xFF when there is none. Kind 5 is what the Image Overlay preview asks for; kind 0 turns into 3 with property 0x8441 set. ret [d2],8 at 0x6F21BF54 [static only]"
+
+[raw_frame_give]
+address = 0x6F21C004
+saves = ["d2"]
+frame = 0x1C
+evidence = "medium"
+returns = "void"
+args = ["d unsigned id"]
+note = "gives raw_frame_take's frame back, under the same semaphore; an id of 0 or above 0x19 is an error log. ret [d2],0x1c at 0x6F21C053 [static only]"
+
+[play_file]
+address = 0x6F374E3F
+saves = []
+frame = 0x4
+evidence = "medium"
+returns = "void *"
+args = ["d unsigned list", "d unsigned number"]
+note = "the file object of picture `number` of `list` (setting 34), through FUN_6f223c80; 0 for list 0x8010. What Execute of RAW Data Edit hands its develop (FUN_6f375594). Object: +0x24 u16 index, +0x3C raw start, +0x40 raw size (0: no ORF). Pointer in A0; ret [],4 at 0x6F374E53 [static only]"
+
+[play_file_check]
+address = 0x6F223CB3
+saves = []
+frame = 0x0
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *file"]
+note = "0 if the object is still the file it was made for, else a u16 error. retf [],0 at 0x6F223CD9 [static only]"
+
+[play_number]
+address = 0x6F3DB8DB
+saves = []
+frame = 0x0
+evidence = "medium"
+returns = "unsigned"
+args = []
+note = "the number of the picture on screen in playback, as Execute (0x6F3F8414) takes it. retf [],0 at 0x6F3DB8E8 [static only]"
+
+[raw_load]
+address = 0x6F58224F
+saves = ["d2", "a2", "a3"]
+frame = 0x10
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *request"]
+note = "reads an ORF into a raw frame with its develop record from the camera's settings now, as for the Image Overlay preview: {void *file, u16 kind = 6, u16 raw frame id}. Takes 1 and 8 blocks of the JPEG heap meanwhile (waits for them) and frees them. u16: 0 ok, 0x1800 when the word at 0x60472FC8 is set (cancel). ret [d2,a2,a3],0x10 at 0x6F582342 [static only]"
+
+[image_buffer_add]
+address = 0x6F2047CC
+saves = ["d2", "a2", "a3"]
+frame = 0x18
+evidence = "medium"
+returns = "unsigned"
+args = ["a unsigned short *id", "d unsigned address"]
+note = "names an address for raw_develop, one of 12 entries: 0 and the u16 id, or 0xFF when full. ret [d2,a2,a3],0x18 at 0x6F204836 [static only]"
+
+[image_buffer_remove]
+address = 0x6F204839
+saves = ["d2"]
+frame = 0x10
+evidence = "medium"
+returns = "unsigned"
+args = ["d unsigned id"]
+note = "undoes image_buffer_add. ret [d2],0x10 at 0x6F204879 [static only]"
+
+[raw_develop]
+address = 0x6F583987
+saves = ["d2", "a2", "a3"]
+frame = 0x10
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *request"]
+note = "develops a raw frame into memory (request 0x1007 to the develop task, waits for it; ucMode 4, so through img_curve_build): {u32 raw frame id, u16 buffer id, u16 pixels per row (multiple of 16), u16 rows, u16 w, u16 h, u16 1 (2: black and white)}. u16: 0 ok. 4:2:2, 2 bytes a pixel. ret [d2,a2,a3],0x10 at 0x6F5839F5 [static only]"
+
+[image_convert]
+address = 0x6F5808EC
+saves = ["d2", "a2"]
+frame = 0x24
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *src", "a void *dst", "d unsigned mono", "d unsigned cancel"]
+note = "scales a picture in memory into a display frame (ucMode 0x16, flags 0x8000, rotation by property 0x9451), as the Image Overlay preview. src, dst: {u32 address, u16 pixels per row, u16 rows, u16 centre x, y, u16 w, h}, w made even in place; cancel is the address of a word that stops it. u16: 0 ok. ret [d2,a2],0x24 at 0x6F580949 [static only]"
+
 [img_curve_upload]
 address = 0x6F1F5B0F
 saves = ["d2", "d3", "a2"]

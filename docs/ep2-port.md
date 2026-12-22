@@ -1047,6 +1047,29 @@ the stock job.
 Test 20 passed with it: flips were counted for nearly every name, so the live view uses this job, and the flicker is
 practically gone.
 
+## Preview on RAW Data Edit (Dec 23, static only)
+
+What `plugin/filmlook/preview.c` rests on. Block 0 (run base 0x6F181420), read in `research/ep2/ghidra-mn103`; the functions are in
+`cameras/ep2/arch/firmware.toml` (`raw_load` and its neighbours).
+
+- **The photo on screen:** register 0x9BE00028 holds the picture frame shown, less 0x80000000. There are four: 0xADE1E400 and on, 0x3F4800 apart,
+  1920 x 1080 at 2 bytes a pixel. The text layers are apart from it (0x9BE00038). In test 44's dumps the OK menu and the RAW dialog show the
+  same frame, 0x2E607400, so MENU probably does not draw the photo again.
+- **Execute:** GUI 0x6F3F8414 takes setting 34 (the list) and the picture number (0x6F3DB8DB), `FUN_6f375594` sends command 0x82 with the file object,
+  the worker `FUN_6f57e598` loads the ORF and develops (request 0x1003). Its `FUN_6f37712a` registers the new file: a preview must never call it.
+- **The Image Overlay preview** (`FUN_6f5827ee`) develops to memory and saves nothing: a raw frame (`raw_frame_take`, kind 5), the ORF into it
+  (`raw_load`, kind 6), an address under an id (`image_buffer_add`), request 0x1007 (`raw_develop`, ucMode 4, so through `img_curve_build`), then
+  `image_convert` (ucMode 0x16) into the display frame.
+- `raw_load` takes 1 and then 8 of the JPEG heap's 16 blocks, and waits for them for ever. So the plugin looks for room first.
+- It fills the develop's record from the camera's settings now, as Execute does, but turns art filters off and maps picture mode 0x43 to 9.
+- **Where the photo is in the frame:** IMG_CTRL of the last pass whose output (+0x10) is the frame: +0x70/+0x72 place, +0x74/+0x76 size,
+  +0x48/+0x4A source size, +0x4E/+0x50 the part used, +0x34 flags (0x10000 and 0x40000 rotate).
+
+- **Two at once:** a request (`FUN_6f1bcbce`) gets its answer in a reply queue of its own, one of 8; develops share one queue (id at 0x6F1AC8D8)
+  and the ORF is read through `FUN_6f58026c`'s requests. Nothing shared was found between Execute and an overlay preview, but the
+  camera never runs both, so the plugin does not either.
+- Property 0x9451, which turns `image_convert`'s picture, looks like the display's, not the photo's: movie play and the GUI's frame setup read it too. What sets it was not traced.
+
 ## Drawing with interrupts off (Dec 20)
 
 Do not draw with interrupts off. The look panel did (each line swapped under `oly_irq_save`, about 3,000 pixel writes,

@@ -87,7 +87,8 @@
  * RAW Data Edit: on its Execute / Cancel dialog LEFT and RIGHT pick the look for the develop:
  * CURRENT (the default: the settings as they are), OFF, or a menu slot, drawn left of the buttons
  * with the strength and grain, which stay the settings'. The pick is kept here (setting 266 is not
- * written) until a live view build, so it never stays for shooting. The dialog is recognised from
+ * written) until a live view build, so it never stays for shooting. The photo behind the dialog changes to
+ * the pick (preview.c); filmlook.rawpreview=off leaves it alone. The dialog is recognised from
  * what is on screen (osdname_dialog_seen): camera test 52 showed that playback's dialogs are not on
  * the GUI's screen stack.
  *
@@ -114,6 +115,7 @@
 #include "osdname.h"
 #include "osdtext.h"
 #include "panel.h"
+#include "preview.h"
 
 /* The main plugin's look table: only the matrix, ids, labels and tone fields are used here. */
 #pragma GCC diagnostic push
@@ -196,6 +198,7 @@ static OLY_CFG_BOOL(fl_tag, "filmlook.tag", 1);
 static OLY_CFG_BOOL(fl_exif_on, "filmlook.exif", 1);
 static OLY_CFG_BOOL(fl_graincap, "filmlook.graincap", 1);
 static OLY_CFG_BOOL(fl_graintexture, "filmlook.graintexture", 1);
+static OLY_CFG_BOOL(fl_rawpreview, "filmlook.rawpreview", 1);
 static OLY_CFG_BOOL(fl_tonecurve, "filmlook.tonecurve", 1);
 static OLY_CFG_BOOL(fl_toning_on, "filmlook.toning", 1);
 /* Warmth (item 4 of the plan): the camera's red and blue white balance gains, scaled by this many parts
@@ -455,7 +458,8 @@ static void fl_apply(void *blk, void *ctrl, unsigned int look, int strength)
 	int16_t in[9], out[9], l[9];
 
 	fl_st.calls++;
-	fl_st.built_at = OLY_TIMER_NOW();
+	if (!ctrl || !preview_own(ctrl))	/* or the look tag takes it for live view */
+		fl_st.built_at = OLY_TIMER_NOW();
 	fl_st.mode[mode < FL_MODES - 1 ? mode : FL_MODES - 1]++;
 	for (unsigned int i = 0; i < 9; i++)
 		fl_st.stock[i] = in[i] = m[i];
@@ -476,9 +480,19 @@ static void fl_apply(void *blk, void *ctrl, unsigned int look, int strength)
 }
 
 /* The plugin has a look to give RAW Data Edit's dialog. Also from the display job. */
-static bool fl_raw_allowed(void)
+bool fl_raw_allowed(void)
 {
 	return fl_has_row && !fl_locked;
+}
+
+unsigned int fl_raw_pick(void)
+{
+	return fl_pick;
+}
+
+uint32_t fl_live_builds(void)
+{
+	return fl_st.calls89;
 }
 
 bool fl_raw_key(int dir)
@@ -524,7 +538,7 @@ unsigned int fl_grain_level(void)
 {
 	int strength;
 
-	return fl_has_row && fl_cur_at(&strength) != FL_OFF ? fl_grain : 0;
+	return fl_has_row && fl_graintexture && fl_cur_at(&strength) != FL_OFF ? fl_grain : 0;
 }
 
 /* Puts the look's tone into the local block; saved gets the camera's values. */
@@ -651,8 +665,9 @@ static void fl_note_still(const void *ctrl, unsigned int look, int strength)
 	unsigned int grain;
 	uint32_t psw;
 
-	/* grain.c's develop is one more build in that mode, not one more photo */
-	if (!ctrl || oly_rd8((uint32_t)ctrl + 0x9B) != FL_PASS_LAST || grain_own(ctrl))
+	/* grain.c's develop is one more build in that mode, not one more photo, and preview.c's is none */
+	if (!ctrl || oly_rd8((uint32_t)ctrl + 0x9B) != FL_PASS_LAST || grain_own(ctrl) ||
+	    preview_own(ctrl))
 		return;
 	grain = fl_has_row && look != FL_OFF ? fl_grain : 0;
 	psw = oly_irq_save();
@@ -718,7 +733,7 @@ static void fl_toning(const void *ctrl)
 	uint32_t g;
 
 	if (!fl_toning_on || !ctrl || (oly_rd32((uint32_t)ctrl + 0x34) & FL_ART) ||
-	    grain_after_develop(ctrl))
+	    grain_after_develop(ctrl) || preview_convert(ctrl))
 		return;
 	look = fl_cur_at(&strength);
 	if (!toning_any(fl_tab[look].toning, strength))
@@ -1130,6 +1145,12 @@ static void fl_menu_poll(void)
 	oly_log("menu value %u: look %s", v, fl_tab[fl_slot_look(v)].id);
 }
 
+/* The log may go to the card. */
+static bool fl_quiet(void)
+{
+	return grain_quiet() && !preview_busy();
+}
+
 static void fl_cfg_log(int r)
 {
 	struct oly_cfg_stats st;
@@ -1198,7 +1219,7 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	cfg = oly_cfg_init();	/* before the hooks: they read the looks */
 	if (fl_logging) {	/* else the records stay in memory */
 		oly_file_read_only(false);
-		oly_log_gate(grain_quiet);
+		oly_log_gate(fl_quiet);
 		init = oly_log_start();
 	}
 	oly_log("filmlook: loaded at %08x, %u bytes, log %d", load_base, image_size,
@@ -1238,8 +1259,14 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 			  oly_hook_install(&oly_hook_exif_serialize));
 	if (fl_has_row)	/* without the hook the looks work, only without grain */
 		oly_log("hook nr_build install %d", oly_hook_install(&oly_hook_nr_build));
-	if (fl_has_row && fl_graintexture)	/* without these there is the noise filter grain */
-		oly_log("grain texture hooks install %d", grain_start());
+	bool passes = false;	/* the hook on img_exec, which the preview needs too */
+
+	if (fl_has_row && (fl_graintexture || fl_rawpreview)) {	/* without: the noise filter grain */
+		int g = grain_start();
+
+		passes = !g;
+		oly_log("grain texture hooks install %d", g);
+	}
 	if (fl_has_row) {	/* also with filmlook.name=off: it watches for menus */
 		if (fl_tag)
 			osdname_tag(fl_tag_text);
@@ -1253,6 +1280,8 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 		/* also with filmlook.panel=off: it has the dialog's keys. Without the panel Fn steps
 		   the row */
 		oly_log("keys start %d", panel_start());
+		if (fl_rawpreview && passes && panel_ready())
+			oly_log("raw preview start %d", preview_start());
 	}
 	if (fl_logging)
 		oly_log_flush();
