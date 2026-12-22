@@ -81,7 +81,7 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
   live view and the review picture show none. LOW, STANDARD and HIGH are 1/3, 2/3 and all of the filtering given up. From ISO 3200 HIGH is held at
   STANDARD, where the camera compresses hard (`filmlook.graincap=off` lifts that, meant for Super Fine). It goes with a
   look: with FILM LOOK at OFF there is no grain.
-- **Grain texture** (`grain.c`; in the source since Dec 22, not flashed; card tests 85 to 87 passed): with a look, LOW, STANDARD and HIGH mix the
+- **Grain texture** (`grain.c`; flashed Dec 22, camera test 88): with a look, LOW, STANDARD and HIGH mix the
   camera's own grain (Grainy Film's texture) into full-size JPEGs, at 1/8, 1/4 and 1/2 strength, at ISO up to 2304. About 1.2 s more a photo.
   RAW + JPEG has it too. Everything else (ISO above that, other sizes, no memory free, as in the first photos of a sequence) gets the grain above. RAW Data Edit gives the texture. `filmlook.graintexture=off` turns it off.
   In Large Fine the camera compresses HIGH hard; Super Fine does not have that. HIGH makes bright areas (200 to 240 of 255) about 5 brighter (test 86).

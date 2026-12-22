@@ -1003,7 +1003,7 @@ photo, then four with the shutter 1 to 2 s apart (EXIF times). No freeze, no fai
   - No frame is lost: after the pause only the next photo's own frame was marked (`01`).
   - Not tried: a sequence started while a single photo's grain is still being made (two of the eight frames are then borrowed).
 
-## The flash of the grain texture (test 88): part A passed (Dec 22, from the card), part B, the flash, open
+## The flash of the grain texture (test 88, Dec 22): passed, flashed
 
 `flashtest/ep2/88-grain-flash` (image `7b160bbd`, plugin `6fdd3f54`, the one of test 87). Part A: sequential shooting, one photo, then a held sequence; done
 twice (the second time with two or three single photos before it). 14 RAW + JPEG photos, no freeze, no failed step.
@@ -1015,3 +1015,20 @@ twice (the second time with two or three single photos before it). 14 RAW + JPEG
   shooting while a photo is processed, and whether it does so without the plugin too, is not known.
 - **From the code** (static): `FUN_6f408549` reserves the frames of a sequence one at a time through the allocator that skips marked frames, and stops asking when it
   gets none. So with two borrowed it would reserve six, not write into ours. In test 87 a single shot did take a frame during the grain, and went round them.
+
+**Part B, the flash, passed.** Portra, RAW + Super Fine, single shots; the log is on. Nothing odd seen (Fn panel, look tag, ISO menu, movie). No failed step.
+
+| Photo | Grain | Fine detail | Strength found (meant) | Correlation with its seed's grain |
+|---|---|---|---|---|
+| ISO 200, OFF | none | 2.9 | | |
+| LOW | texture | 3.9 | 0.122 (0.125) | 0.66 |
+| STANDARD | texture | 6.1 | 0.248 (0.25) | 0.88 |
+| HIGH | texture | 11.3 | 0.502 (0.5) | 0.96 |
+| ISO 3200, HIGH | old, as meant | 13.1 | | |
+| after switching off and on, HIGH | texture | 11.0 | 0.500 (0.5) | 0.97 |
+
+- **All six RAWs whole** by the same checks. Two RAW Data Edits of the ISO 3200 photo got the old grain, as they should: Cinestill, and Portra, whose JPEG
+  has the size of the photo's own.
+- **Bug found: a wrong grain name in EXIF.** The LOW JPEG says `Grain Med`, the STANDARD one `Grain High`; their RAWs say Low and Med, and the pictures are right.
+  `fl_note_still` takes the settings at the still's last pass (mode 4), which the camera runs after the JPEG pass. With the texture that is 1.5 s later, and the
+  grain had been changed on the panel in between. Strength and look can go wrong the same way.

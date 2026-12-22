@@ -64,8 +64,8 @@ Still open:
 ## 4. Grain
 
 Explained in [oly-film/README.md](../../../README.md) and the grain tests in [04](04-camera-tests.md). The CPU grain
-route is too slow (6 to 10 s a shot against a 3 s target) and stays a diagnostic. The shipped route is the noise filter
-stage.
+route is too slow (6 to 10 s a shot against a 3 s target) and stays a diagnostic. Shipped since test 88: the camera's grain
+texture, with the noise filter stage where that cannot be used.
 
 Card test 72 (Dec 22, [04](04-camera-tests.md)) covered every Noise Filter setting, Super Fine with `graincap=off` and
 Velvia at 3200: all passed. Open:
@@ -102,7 +102,7 @@ Velvia at 3200: all passed. Open:
     Left to gain, if wanted: widening during the develop pass (up to 0.16 s, not tried).
   - **Camera test 85, run A passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/85-filmgrain`, from the card, nothing flashed): the grain in `filmlook`
     (`grain.c`), on the FILM GRAIN row: LOW 0x20, STANDARD 0x40, HIGH 0x80, each with its curve. The noise filter grain stays as the fallback (ISO
-    above 2304, other sizes, no room, a failed step). `filmlook.graintexture=off` turns it off. `main` is ahead of what is flashed (test 78's image).
+    above 2304, other sizes, no room, a failed step). `filmlook.graintexture=off` turns it off.
   - LOW and STANDARD are right as steps, and the detail HIGH loses at Large Fine is acceptable (both the author, Dec 22, after test 85: quality
     number 60, about twice the error in fine detail of Super Fine). **Bursts are shelved** (the author, Dec 22): a frame that finds no room gets the noise filter
     grain, so one burst can mix two kinds. Neither holds up a flash.
@@ -114,9 +114,11 @@ Velvia at 3200: all passed. Open:
     the texture in every RAW + JPEG photo taken singly, also shot fast, and all eleven RAWs whole. In a sequence of five the first two got the
     old grain. How: with no room in the heap, `grain.c` takes two
     neighbouring raw frames that no shot uses, marked taken in the camera's own list so that the shutter goes round them ([ep2-port](../../ep2-port.md)).
-  - **Next: camera test 88** (`flashtest/ep2/88-grain-flash`; laid out Dec 22 with the author's go-ahead): image `7b160bbd`, holding test 87's
-    plugin; fallback test 78's image. Part A, from the card, passed (Dec 22): sequences right after single photos, 14 RAWs whole.
-    **Part B, the flash, is next.** `[known.*]` stays at test 78 until then.
+  - **Flashed: camera test 88 passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/88-grain-flash`, image `7b160bbd`, the plugin of test 87). All levels at
+    their strength, 20 RAWs whole, sequences and RAW Data Edit fine.
+  - **Open: the EXIF name of a photo can be wrong** when look, strength or grain is changed within about 1.5 s after the shot (found in test 88; the picture and the
+    RAW's name are right). To fix: note the settings when the picture is developed (modes 0, 1 and grain.c's own develop), and use them at the mode 4 pass
+    (`fl_note_still`). Then a card test, and a flash with whatever comes next.
   - Not tried: other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to

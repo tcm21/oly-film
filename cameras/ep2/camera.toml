@@ -19,9 +19,9 @@ plugin_region = 0x3E000                # and the room it has there
 
 # sha256 of builds that passed on the camera, by the camera test that ran them.
 [known.plugin]
-sha256 = "2fad6f6651427c9dfba37893e2ece617ce363f2ee298ad04e735258f2c491c0a"
-test = "test 78"
+sha256 = "6fdd3f541c80862bddc8c1df081bf03647905f08847d2a1fe8305730fba1907e"
+test = "test 88"
 
 [known.image]
-sha256 = "ca0dfcf8ebc0fc1ec320c2b6fb3549d06ccabfea6995b0ec3f62bd756ab7a485"
-test = "test 78"
+sha256 = "7b160bbd72251656f997e52fdfaeff695f91cb3545f2b7102db4aef872bbc485"
+test = "test 88"
