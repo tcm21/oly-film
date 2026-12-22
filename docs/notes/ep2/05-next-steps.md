@@ -160,6 +160,10 @@ Most useful first. Explained in the test files under `tests/`.
      per cent of the box (the band was 1 to 50). Menus read 8 to 28, the level gauge 55, the histogram 100. Band now 4 to 40
      (plugin 2fad6f66, simulator checks for the crosshair and the gauge). Card test 77 written, not run
      (`flashtest/ep2/77-fn-menu-band`, from the card). Then a flash image with a fallback (test 69's image).
+  1f. Card test 77 passed (Dec 22, the author): menus ignore Fn, the crosshair grid and the other plain screens open the panel;
+     no log needed. Flash test 78 written, not run (`flashtest/ep2/78-fn-menu-flash`: image ca0dfcf8, plugin 2fad6f66, fallback
+     test 69's image). `[known.*]` in `cameras/ep2/camera.toml` to be updated after it passes. Open: the AF frame and focus
+     peaking on a plain screen were not tried.
   2. Find how the plugin's Fn press handler decides to open the panel, and what it can read to tell that a directional
      menu is up (a stock state flag or the menu's task, from the Ghidra project). The Super Control Panel already blocks
      the panel, so find what that check reads and whether the four menus can use the same one.
