@@ -795,7 +795,7 @@ the loading bar on screen.
 - The mix buffer (0xAA53BAE0, 24 MB, from `FUN_6f204720`) covers the place a P shot's JPEG goes to (0xAA544AE0). Grainy Film
   frees it before it encodes to the same address.
 
-## A colour still by way of memory (test 81, Dec 22, no flash): run A passed, run B (burst) not run
+## A colour still by way of memory (test 81, Dec 22, no flash): passed
 
 `flashtest/ep2/81-memshot` (`plugin/memshot` at `6a73e8c`, plugin `5cc5172f`). Six Large Fine shots in mode M, f/8, 1/4 s at ISO 200 (four)
 and 1/30 s at ISO 1600 (two); every second one developed to memory (mode 4) and encoded from there (mode 21), no grain.
@@ -812,3 +812,22 @@ and 1/30 s at ISO 1600 (two); every second one developed to memory (mode 4) and 
   (`PC225287`) is the sharpest of the four. At 1/4 s that is most likely movement, not the route.
 - **The detour costs 0.12 to 0.14 s.** With the mix (0.49 s in test 80) a shot with grain would take about 0.6 s longer, plus loading.
 - The heap was as expected: JPEG in blocks 0 to 2, picture from block 3 (0xAACA5EE0), empty at the report.
+
+Run B, a burst of 7 (Large Fine, ISO 200, 1/4 s; frames from 12:01:07 to 12:01:11): passed, no freeze, all seven pictures whole (48 px block
+means within 5 of 255 of the first, colour within 1.4).
+
+| Frame | Route | JPEG at block | Blocks in use | Time |
+|---|---|---|---|---|
+| 1 | stock | 0 | 0-2 | 0.34 s (two calls) |
+| 2 | memory | 3 | 0-5 | 0.32 s |
+| 3 | stock | 0 | 0-5 | 0.17 s |
+| 4 | **no room**, so stock | 6 | 0-8 | 0.17 s |
+| 5 | stock | 0 | 0-2, 6-8 | 0.17 s |
+| 6 | memory | 3 | 0-5 | 0.33 s |
+| 7 | stock | 0 | 0-5 | 0.17 s |
+
+- **Frame 4 is the hang that waiting would have caused:** its own JPEG buffer sat in blocks 6 to 8, so 10 blocks in a row could not
+  come free before it was done. Not waiting is right.
+- After the first frame a burst encodes in one call (mode 0, the quality of the frame before), so the detour costs 0.15 s.
+- The raw frames were in pool buffers 1 to 7, 0xA0AE1EE0 to 0xA7EA53E0: a burst does use Grainy Film's working area.
+- Only every second frame asked for memory here. With grain on every frame, more would find no room.

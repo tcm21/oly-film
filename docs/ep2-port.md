@@ -309,7 +309,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     pixels. It needs the two-pass route (develop to memory, mix, encode), next item. Not tried; about 0.5 s a
     shot by the times of camera test 80.
   - a CPU pass over the raw or YCbCr buffer: too slow (test 9, below).
-- **A normal colour still by way of memory (Dec 22, static; single shots passed in camera test 81).**
+- **A normal colour still by way of memory (Dec 22, static; passed in camera test 81).**
   - **What picks the route:** `FUN_6f59c70c` turns the shot's picture mode (+0x6F00 of the shot state) into a class: 0 normal,
     1 Pop Art and the like, 2 (0x49, 0x52), 3 Soft Focus, Grainy Film and 0x56/0x58. For any class but 0, the task before the JPEG
     (`FUN_6f5a2980` -> `FUN_6f5a2d5e` -> `FUN_6f59beef`) runs the filter's recipe, if it has one. The JPEG function `FUN_6f59f846` then develops
@@ -329,7 +329,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     the middle (blocks 4 to 9 in Large Fine), 10 blocks in a row never come free and the camera hangs. The other
     order can hang too (picture in the middle, Super Fine). So: take the picture's blocks without waiting, or with a time limit, and
     develop the stock way when there are none. In a burst, some shots would then have no texture.
-  - **Hook point:** the `img_exec` hook does it, no new one is needed (`plugin/memshot`, camera test 81: single shots passed, burst not run): on the stills ctrl
+  - **Hook point:** the `img_exec` hook does it, no new one is needed (`plugin/memshot`, camera test 81, passed): on the stills ctrl
     (0x6047D0B0, modes 0 and 1) it runs a copy of the ctrl in mode 4 to memory, then answers each call of the camera's retry loop
     (`FUN_6f1ede17`) with a mode 21 pass and hands size (+0x2C) and status (+0x44) back.
     The first call of a normal still has +0x8E = 3 and only measures (0x2D70 always comes back), the next ones have 1 and the

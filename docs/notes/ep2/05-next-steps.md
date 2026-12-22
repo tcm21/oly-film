@@ -83,7 +83,9 @@ Velvia at 3200: all passed. Open:
   a strip of texture in the JPEG heap. Not Grainy Film's own buffers: they are raw frames 2 to 4 of a burst. Never wait for heap
   space while holding the JPEG buffer (hang). First step: camera test 81
   (`flashtest/ep2/81-memshot`, `plugin/memshot`, from the card, nothing flashed): every second shot by way of
-  memory with no grain. Run A passed: same picture, 0.13 s longer. Run B, a burst, is open. Then the mix at a few strengths.
+  memory with no grain. Passed: same picture, 0.13 s longer, and a burst of 7 without a
+  freeze. Next: the mix at a few strengths. Open for bursts: one frame of three that asked found no room and would have no grain; to
+  give every frame grain, the picture's blocks must be taken before the JPEG's (in `FUN_6f59f7b6`) or held for the burst.
 - Some shots felt slower (not identified). Untimed; to check, time Super Fine grain OFF against HIGH with a stopwatch.
 
 ## 5. Look editor, conversions and card looks
