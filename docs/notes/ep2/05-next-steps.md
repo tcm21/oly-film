@@ -78,9 +78,11 @@ Velvia at 3200: all passed. Open:
   noise in flash, tiled over the frame and mixed in by a hardware pass (mode 24). It could give grain at low ISO, where
   `filmlook`'s has little noise to let through, without the CPU loop that was too slow. **Fast enough**
   (camera test 80, [04](04-camera-tests.md)): 1.32 s of image passes a shot against 0.73 s in P, plus once 0.1 s of tiling and
-  up to about 1.6 s of loading. The mix is plain addition. Not known: how to send a normal colour still through develop, mix
-  and encode; what the mix does to colour (seen only in monochrome); whether the buffers stay free in P and in a burst;
-  a curve that takes off the texture's mean (25.7) without Grainy Film's contrast. Next: trace the first and third in the code.
+  up to about 1.6 s of loading. The mix is plain addition. **A colour still can
+  take this route** (static, Dec 22; [ep2-port](../../ep2-port.md), "A normal colour still by way of memory"): one hook, the picture and
+  a strip of texture in the JPEG heap. Not Grainy Film's own buffers: they are raw frames 2 to 4 of a burst. Never wait for heap
+  space while holding the JPEG buffer (hang). Next: a card test plugin, first step develop and encode by way of memory with no grain,
+  against a stock shot (same picture? time?), then the mix at a few strengths, then a burst.
 - Some shots felt slower (not identified). Untimed; to check, time Super Fine grain OFF against HIGH with a stopwatch.
 
 ## 5. Look editor, conversions and card looks

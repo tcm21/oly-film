@@ -306,8 +306,36 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
   Tcp unit is not set by any of these branches. Ways to add grain to a look:
   - the camera's own noise with the filter turned down (what `filmlook` does): real grain that grows with ISO.
   - **the camera's texture and mode 24 pass**, which would also give grain at low ISO without a CPU loop over 12 M
-    pixels. It needs the two-pass route (develop to memory, mix, encode). Not tried; its time is not measured.
+    pixels. It needs the two-pass route (develop to memory, mix, encode), next item. Not tried; about 0.5 s a
+    shot by the times of camera test 80.
   - a CPU pass over the raw or YCbCr buffer: too slow (test 9, below).
+- **A normal colour still by way of memory (Dec 22, static; nothing built).**
+  - **What picks the route:** `FUN_6f59c70c` turns the shot's picture mode (+0x6F00 of the shot state) into a class: 0 normal,
+    1 Pop Art and the like, 2 (0x49, 0x52), 3 Soft Focus, Grainy Film and 0x56/0x58. For any class but 0, the task before the JPEG
+    (`FUN_6f5a2980` -> `FUN_6f5a2d5e` -> `FUN_6f59beef`) runs the filter's recipe, if it has one. The JPEG function `FUN_6f59f846` then develops
+    and encodes in one pass (`FUN_6f59fbc3`) for classes 0 and 1, and encodes from 0xA1E2D260 for 2 and 3.
+  - **Colour works in stock:** Soft Focus (0x45, `FUN_6f59ca41`) develops in colour (mode 4, ucFunc 0), blurs a copy and mixes
+    it in with mode 24, in place (output = first input), weights 0x96 and 0x6A. With test 80's chroma (0x80 + 0 gave 0x80), a
+    texture with chroma 0 should leave the picture's colour as it is.
+  - **The filters' buffers are raw buffers.** The pool (`FUN_6f204106`) has 8 raw frames of 0x134B380 bytes from 0xA0AE1EE0 up to the JPEG
+    heap. 0xA1E2D260 is the second frame, and the tiled texture and its source cover the third and fourth. A shot in P may
+    have the next raws of a burst there, so a look must not use these addresses. How the camera keeps a burst
+    off them in ART was not found.
+  - **The JPEG heap has room:** `FUN_6f204720` / `FUN_6f204784` (allocate, free; semaphore; an allocation waits until it fits) hand out runs
+    of 16 blocks of 0x278C00 bytes from 0xAA53BAE0. A 4032x3024 picture takes 10 blocks and leaves 189 rows of the same width
+    for a strip of texture. A JPEG with its preview takes 5 blocks in Super Fine, 3 in Large Fine, 2 in Large Normal (sizes from the
+    table at 0x6F2C44C0; which row is which quality is inferred from the sizes).
+  - **Never wait for the picture while holding the JPEG buffer.** `FUN_6f59f7b6` allocates the JPEG first. If earlier JPEGs push it to
+    the middle (blocks 4 to 9 in Large Fine), 10 blocks in a row never come free and the camera hangs. The other
+    order can hang too (picture in the middle, Super Fine). So: take the picture's blocks without waiting, or with a time limit, and
+    develop the stock way when there are none. In a burst, some shots would then have no texture.
+  - **Hook point:** `FUN_6f59fbc3`, one caller. In its place: allocate; develop with the ctrl that `FUN_6f5a0b0a` makes (the stock
+    mode 4 setup for normal shots; it takes input, output and size from its second argument); mix strips of texture in place with
+    `FUN_6f592b9c`; encode with mode 21 as `FUN_6f59bf4b` does; free. The second weight is the grain's strength. The texture's mean is
+    25.7 at full weight, about 6 at a quarter, and would have to come off in the look's curve.
+  - **Not known:** whether a mode 4 develop at full size looks the same as the stock mode 1 pass; weights that do not sum to 0x100
+    in colour; if a strip repeated down the frame shows (each strip can start at another place in the texture); the time to
+    load a strip (about an eighth of the whole texture).
 - **The JPEG encoder and the grain hook point (Dec 13, static).**
   - The JPEG encoder is part of the image pass: registers **0x9A800000**. `FUN_6f1f3830`, called
     from the engine start `FUN_6f1f3f6c`, programs it on passes with flag 0x20000 (output node 0xD); its quantization tables (the
@@ -322,7 +350,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     adjusted by `FUN_6f1ee24f`). So the raw image is developed and encoded in one hardware pass,
     and **no developed frame sits in memory before the JPEG**. The mode 4 pass that follows makes
     another image (most likely the rec view; not traced).
-  - Grainy Film is the exception: its path (above) develops to a full-size YCbCr frame in memory
+  - The art filters of classes 2 and 3 are the exception: their path (above) develops to a full-size YCbCr frame in memory
     (mode 4, 0xA1E2D260) and encodes in a second pass.
   - **So the grain hook point is `img_exec` itself** (`firmware.toml` `img_exec`, hook span
     `mov a0,a2; mov (0x34,a2),d0; btst 2,d0`): before calling the original for a stills pass with
