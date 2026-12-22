@@ -113,6 +113,14 @@ Most useful first. Explained in the test files under `tests/`.
   and Shadow, but its looks come from `test_camera.py`, which takes both out. They are fitted on made-up looks only.
 - Room: the simulator test links into the plugin's own 248 KB, with about 4 KB left (Dec 22). Put large buffers at
   `SIM_SCRATCH` (`test_ep2.c`).
+- **Alignment is not checked.** A word access at an address not a multiple of 4 (halfword: 2) is reported to trap on these
+  CPUs but not in the GNU simulator ([olympus-firmware-notes](https://github.com/nsud-dev/olympus-firmware-notes), for the
+  E-M5 III and PEN-F; not tested on the E-P2). A check on the linked plugin, beside `olyfw/isa.py`, could find the accesses
+  whose address or offset is known. Their checker, [preflash-mn103](https://github.com/nsud-dev/preflash-mn103)
+  (Apache-2.0), does this (A3), and also finds loops with interrupts off (T1; compare test 67). Not run on our plugin.
+- **Hooks across a 16-byte line:** the 5-byte jump does so at `img_curve_build89`, `img_curve_upload` and `exif_serialize`.
+  This matters only if a second core runs that code while the hook is written. The same notes find the CPU1 and CPU2
+  interrupt controllers only from the E-P3 on, which hints that the E-P2 has one core: a lead, not checked here.
 
 ## 7. Look tag and the name flash
 
