@@ -84,7 +84,9 @@ Velvia at 3200: all passed. Open:
   space while holding the JPEG buffer (hang). First step: camera test 81
   (`flashtest/ep2/81-memshot`, `plugin/memshot`, from the card, nothing flashed): every second shot by way of
   memory with no grain. Passed: same picture, 0.13 s longer, and a burst of 7 without a
-  freeze. Next: the mix at a few strengths. Open for bursts: one frame of three that asked found no room and would have no grain; to
+  freeze. Next: camera test 82 (`flashtest/ep2/82-grainmix`,
+  `plugin/grainmix`, from the card, nothing flashed; written, not run): the texture at weights 0x20, 0x40 and 0x80 beside stock shots.
+  Open after it: taking the texture's mean off in the look's curve (it lifts blacks by 3, 6, 13 of 255). Open for bursts: one frame of three that asked found no room and would have no grain; to
   give every frame grain, the picture's blocks must be taken before the JPEG's (in `FUN_6f59f7b6`) or held for the burst.
 - Some shots felt slower (not identified). Untimed; to check, time Super Fine grain OFF against HIGH with a stopwatch.
 

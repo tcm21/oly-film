@@ -210,6 +210,24 @@ returns = "int"
 args = ["d int id"]
 note = "gives a semaphore back (SemaphoreSignal), the sem_wait pair. ret [d2,d3],12 at 0x6F1903D3; all 87 CALLs a byte scan finds use it [static only]"
 
+[flash_read]
+address = 0x6F1BF219
+saves = ["d2", "a2"]
+frame = 0x4C
+evidence = "medium"
+returns = "unsigned"
+args = ["a unsigned to", "a unsigned flash", "d unsigned bytes", "d int mode"]
+note = "reads flash to an uncached RAM address: hands the request to the flash task and waits for its answer, one at a time (FMEM...), so any task may call it. D0 = status, 0 = done (the low 16 bits). Mode 0x101 reads in 0x200 units, 0x103 in 0x400 (FUN_6f29e7d4 aligns the address so and rounds the length up to 32 bytes). The boot copies its sections with it. ret [d2,a2],0x4C at 0x6F1BF325 [static only]"
+
+[img_mix]
+address = 0x6F592B9C
+saves = ["d2", "a2"]
+frame = 0x8
+evidence = "high"
+returns = "unsigned"
+args = ["a void *request"]
+note = "mixes two pictures in memory into a third with a hardware pass (ucMode 24), through img_exec's entry: out = in1 * w1/256 + in2 * w2/256 on plain bytes, clipped at 255 (seen with w1 = w2 = 0x100, camera test 80; which weight belongs to which input is inferred). Request: +0 in1, +4 in2, +8 out, +0xC the cancel word's address, u16 +0x12 width, +0x14 height, +0x16, +0x18 the same again, +0x1A w1, +0x1C w2, u8 +0x1E 0x10, +0x1F 0. Soft Focus mixes in place (out = in1). ret [d2,a2],8 at 0x6F592C3F; all 7 CALLs use it"
+
 [jpeg_heap_find]
 address = 0x6F20593A
 saves = ["d2", "d3", "a2", "a3"]

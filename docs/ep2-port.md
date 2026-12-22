@@ -340,6 +340,12 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     `FUN_6f592b9c`; encode with mode 21 as `FUN_6f59bf4b` does; free. The second weight is the grain's strength. The texture's mean is
     25.7 at full weight, about 6 at a quarter, and would have to come off in the look's curve.
   - A mode 4 develop at full size gives the same picture as the stock pass (camera test 81).
+  - **The strip (`plugin/grainmix`, camera test 82, not run):** behind the picture, 160 rows of 4032 pixels made from 241,152 bytes of texture read
+    with `flash_read` (`FUN_6f1bf219`: the flash task does it, so any task may ask); each row starts at a random place in them, and
+    each of the 21 mix passes (144 rows, in place) at a random place in the strip. On the PC the largest repeat then matches
+    8% of the frame's grain. With mode 24 the hardware gets the picture as 8064 plain bytes a row (`FUN_6f592b9c` with +0x1F = 0), which is
+    why colour bytes are simply added and the strip's must be 0. Stack: the stills task (0x3C, `FUN_6f59f074`) has 0x1700 bytes;
+    the filter task (0x3E, `FUN_6f5a28df`), which does the same read and mix, has 0x900.
   - **Not known:** weights that do not sum to 0x100
     in colour; if a strip repeated down the frame shows (each strip can start at another place in the texture); the time to
     load a strip (about an eighth of the whole texture).
