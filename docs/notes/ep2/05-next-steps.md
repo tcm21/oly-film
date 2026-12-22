@@ -74,6 +74,11 @@ Velvia at 3200: all passed. Open:
   nor the look: Super Fine is clean uncapped, Large Fine Velvia at the capped 2/3 is at quantizer 10 (from the grain),
   Portra uncapped at 9, no blocks seen. `filmlook.graincap=off` lifts it, for Super Fine.
 - NF High keeps some filtering at full grain. Not traced.
+- **The camera has a grain texture of its own** (Dec 22, static; [ep2-port](../../ep2-port.md), Grainy Film): 1536 x 1536
+  noise in flash, tiled over the frame and mixed in by a hardware pass (mode 24). It could give grain at low ISO, where
+  `filmlook`'s has little noise to let through, without the CPU loop that was too slow. Not known: how long the extra passes
+  take, how to send a normal colour still through develop, mix and encode, and whether the texture and the mix
+  buffer fit beside a normal shot's buffers. First step: time a Grainy Film shot's passes with a logging plugin.
 - Some shots felt slower (not identified). Untimed; to check, time Super Fine grain OFF against HIGH with a stopwatch.
 
 ## 5. Look editor, conversions and card looks
@@ -168,7 +173,7 @@ hooks, menu rows and the film-look plugin.
 ## 10. Repository
 
 - Read decompiled E-P2 code in the new Ghidra project (`tools/ghm.sh`, [01](01-firmware-and-cpu.md)). The old module's C is wrong
-  for signed bytes and halfwords: check a note taken from it there before building on it.
+  for signed bytes and halfwords. The notes on the 66 cited functions that use them were rechecked Dec 22 ([01](01-firmware-and-cpu.md)).
 - A GitHub remote, when wanted. Nothing has been pushed.
 - The `oly-film` history was squashed to one commit on `main` (Dec 21) and these notes moved into `oly-film/docs/notes/`
   (the old separate `plan/` repo is retired). The 169 old commits are the local branch `archive/pre-squash`, and

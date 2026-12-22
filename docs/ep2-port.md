@@ -76,8 +76,8 @@ is in `firmware.toml` yet, and nothing has run on the camera. Strings sit at fil
 main-code-01.
 
 - **`img_exec` is 0x6F1EDDC0** (A0 = the pass control block; `RET [A2,D2],0xc`). It takes a semaphore
-  (`FUN_6f190354`, ID u16 at 0x6F1AC6EE), runs the pass (`FUN_6f1ee184`, or `FUN_6f1ee1f4` when bit 2 of
-  ctrl+0x34 is set), and releases it (`FUN_6f1903aa`). It has 66 call sites in the stills, movie and
+  (`FUN_6f190354`, ID u16 at 0x6F1AC6EE), runs the pass (`FUN_6f1ee184`), and releases it (`FUN_6f1903aa`).
+  When ctrl+0x34 has 0x2 set it runs `FUN_6f1ee1f4` instead, without the semaphore. It has 66 call sites in the stills, movie and
   live-view modules (0x6F55xxxx–0x6F65xxxx). It sits below 0x6F371000, so it is in RAM from the start of
   boot (see the hook rule under "First camera test"). The movie module's wrapper 0x6F55D0D0 prints
   "MOV img_exec" and the IMG_PARAM dump before calling it.
@@ -90,7 +90,7 @@ main-code-01.
   | +0x00 | not in the dump (pExifParam on the E-PL3) | +0x00 |
   | +0x04 | pIImgEmode: +0 rgbgamma (u16 table pointer), +4 cknee_cb_x, +0x1C sp (astArea[], ucSPCMO) | piFinishPrm +0x04 |
   | +0x08, +0x0C | ulAddr, ulFlag | +0x10, +0x14 |
-  | +0x10..+0x20 | ashMat[9] (u16) | +0x18 |
+  | +0x10..+0x20 | ashMat[9] (s16) | +0x18 |
   | +0x22..+0x28 | usRgain, usGrgain, usGbgain, usBgain | +0x2A.. |
   | +0x2A..+0x30 | usObr, usObgr, usObgb, usObb | +0x36.. |
   | +0x32, +0x34 | shSv, shSvBase | +0x3E (shSv) |
@@ -149,9 +149,10 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
   2. 0x6F55A7BD → `FUN_6f55c2e1` → `FUN_6f55d512` → `FUN_6f55cf76`. The other caller of
      `FUN_6f55d512`, `FUN_6f55c52d`, is called from eight places in 0x6F55A98D–0x6F55ADEF (most
      likely the movie recording frames).
-  3. `FUN_6f55cf76` sets ctrl `ucMode` to 8 if bit 0x20 of its request flags is set, else 9
-     (0x6F55D048–0x6F55D058), then runs `img_exec`. `FUN_6f55d0d0` (`MOV img_exec`) sets 8 when bit 0
-     of its flags is set (0x6F55D14A).
+  3. `FUN_6f55cf76` sets ctrl `ucMode` to 9 only when its request flags have bit 0 set and bit 0x20
+     clear, else to 8 (0x6F55CF76–0x6F55D058). `FUN_6f55d512` then calls `FUN_6f55d0d0`, which runs
+     `img_exec`; that one sets 8 itself when bit 0 is set and the word at 0x6038D778 is not 0
+     (0x6F55D14A). (Corrected Dec 22; it fits the camera, where mode 9 never ran.)
   Nothing outside this module stores 8 or 9 to `ucMode` (all 17 byte stores to +0x9B, Ghidra).
   So live view (and movie frames) build their curve block with `img_curve_build89`, not
   `img_curve_build`. What bits 0x20 and 0 mean is not read.
@@ -231,8 +232,8 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     else 3), plus two more nibbles from 0x6F30E870 / 0x6F30E878 (9 and 8 for bands 0–2, 1 above).
   - `FUN_6f1fffbf` then runs 17 setups. Twelve of them interpolate 8-point tables with
     `FUN_6f20154b` (piecewise linear in shSv, the sensitivity). `FUN_6f2006d5` and `FUN_6f20099b`
-    take their table from the RAM pointer table 0x6038AFA4 indexed by the **Noise Filter** setting
-    (local+0x23), unless local+0x33 is set. `FUN_6f201347` and `FUN_6f20142d` take more nibbles by
+    take their factors from RAM pointer tables indexed by the **Noise Filter** setting (local+0x23, signed):
+    0x6038AFA4 and 0x6038AFC4, or 0x6038AFB4 and 0x6038AFD4 when local+0x33 is set. `FUN_6f201347` and `FUN_6f20142d` take more nibbles by
     ISO band (tables 0x6F30EB7C.., 0x6F30ED2C..).
   - Three more steps (`FUN_6f201647`, `FUN_6f20189d`, `FUN_6f201af3`) copy fields +0xA8..+0x15C
     out; they are skipped when ctrl `ucFunc` is 1 or 2.
@@ -261,7 +262,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
   A look can set its own sharpening in the same hook as the matrix and curve, by writing +0x4E (and
   +0x4C) after the stock build; a softer film look would lower +0x4E. Not tried; the register
   meaning is inferred from the inputs only.
-- **Grainy Film (Dec 13, static): no grain generator found.** Its codes are `ucExpose` 0x4A (stills)
+- **Grainy Film (static, Dec 13; corrected Dec 22): it adds a stored grain texture.** Its codes are `ucExpose` 0x4A (stills)
   and 0x53 (movie), as on the E-PL3: the movie module's debug command prints `ROUGH_MONOCHROME` and
   sets property 0xC011 to 0x53 (0x6F55F1BB). All 62 comparisons with 0x4A/0x53 in main-code-01 were
   checked; the image-related ones make this recipe:
@@ -270,26 +271,40 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     builder combine again (step 2 of `FUN_6f1feff7`) and skips unit 6's copy-out steps.
   - **No noise filter and no sharpening:** unit 6 is skipped and both sharpening tables are zero
     for these codes (above).
-  - **Two passes with an adaptive curve:** `FUN_6f59beef` sends these codes to `FUN_6f59d0c5`,
-    which runs the develop (`img_exec`), copies the 4032x3024 result from 0xA1E2D260 to 0xA3604A60
-    with the DMA pass (mode 24, `FUN_6f592b9c`), and runs a second pass (`FUN_6f5a026d`).
-    `FUN_6f5a0fec` points IMG_PARAM ulAddr (+8) at an image buffer for these codes (and Cross
-    Process), and `FUN_6f1ffb8f` -> `FUN_6f1eec0d` builds the second curve (+0xE4, buffer 0x603F7530,
-    registers 0x9B612800) from statistics of that buffer: three levels clamped to 8–0x114,
-    0x170–0x270 and 800–0x3F4, joined by straight segments into a 1024-entry table, then composed
-    with the first curve. A hard, image-adaptive contrast curve.
+  - **A grain texture, mixed in by the hardware** (`FUN_6f59beef` sends these codes to `FUN_6f59d0c5`):
+    1. `FUN_6f59d1dd` reads 0x240000 bytes of resource type 10 into 0xA51C6260 and widens them to a grey
+       picture (Y = the byte, chroma 0x80) at 0xA4D46260. The bytes are flash 0x41560400, which is block 2 of
+       the image (`02.OE-0106`, at 0x3E0): **1536 x 1536 white noise**, values 0–63, mean 25.7, standard
+       deviation 19.1, no correlation between neighbours, no seam at the wrap (`tools/grainblock.py`).
+    2. `FUN_6f59d240` tiles it across the frame into 0xA3604A60 with three `img_exec` passes (mode 23) and
+       copies it down with `FUN_6f5a04d9` (mode 26). Steps 1 and 2 are skipped when the last
+       filter was already Grainy Film (0x6047CBF4).
+    3. The mode 4 develop writes the 4032x3024 picture to 0xA1E2D260.
+    4. `FUN_6f592b9c` (mode 24, a hardware pass) mixes the picture and the texture into a buffer it was
+       given, with weights 0x100 and 0x100 (IMG_PARAM +0x54/+0x56). The soft focus filter calls the same pass with
+       0x96 and 0x6A, which sum to 0x100. So here it is most likely picture + texture.
+    5. A second pass (`FUN_6f5a026d`, mode 23) writes the result back to 0xA1E2D260 through a fixed tone curve,
+       0x6F30C288: a steep S, black up to input 33 of 255 (which also takes off the texture's mean) and 429 of 1023 at
+       input 128. `FUN_6f1fec7f` picks it for art filter passes with ulFlag bit 0x100, which this path asks for
+       (bit 0x2 of its request); other mode 23 passes get the straight line at 0x6F310BA2.
+
+    The old note took step 4 for a copy of the picture and missed steps 1 and 2.
+  - **The adaptive curve** belongs to the mode 4 develop (step 3), not to the second pass: mode 23 loads no +0xE4
+    curve. `FUN_6f5a0fec` points IMG_PARAM ulAddr (+8) at the image buffer the statistics are read from, for these codes
+    (and Cross Process), and `FUN_6f1ffb8f` -> `FUN_6f1eedef` -> `FUN_6f1eec0d` builds the curve (+0xE4, buffer
+    0x603F7530, registers 0x9B612800) from a histogram of 16-bit samples there: three levels clamped to
+    8–0x114, 0x170–0x270 and 800–0x3F4, joined by straight segments into a 1024-entry table, which the stock
+    gamma curve is then put through. A hard, image-adaptive contrast curve.
   - The exposure module only lists 0x4A among the art codes; the other hits are file names ("JPG").
-  So the grain is most likely the sensor's own noise, left unfiltered and pushed up by the hard
-  curve, not an added texture. The Tcp unit is not set by any of these branches.
-  For Fovea's grain this means there is no stock grain stage to reuse. Two places to add it:
-  - after the develop pass and before JPEG, in the YCbCr output buffer (Grainy Film's own DMA step
-    shows the buffer, 0xA1E2D260 for a 4032x3024 shot); a hook after the mode 4 `img_exec` could add
-    grain to Y there. Cost: 12 M pixels on the CPU.
-  - the camera's own way: noise filter off and a harder curve, which gives real sensor grain that
-    grows with ISO, for free.
+  So its grain is this texture, plus the sensor's own noise left unfiltered and pushed up by the adaptive curve. The
+  Tcp unit is not set by any of these branches. Ways to add grain to a look:
+  - the camera's own noise with the filter turned down (what `filmlook` does): real grain that grows with ISO.
+  - **the camera's texture and mode 24 pass**, which would also give grain at low ISO without a CPU loop over 12 M
+    pixels. It needs the two-pass route (develop to memory, mix, encode). Not tried; its time is not measured.
+  - a CPU pass over the raw or YCbCr buffer: too slow (test 9, below).
 - **The JPEG encoder and the grain hook point (Dec 13, static).**
   - The JPEG encoder is part of the image pass: registers **0x9A800000**. `FUN_6f1f3830`, called
-    from the engine start `FUN_6f1f3f6c`, programs it on every pass; its quantization tables (the
+    from the engine start `FUN_6f1f3f6c`, programs it on passes with flag 0x20000 (output node 0xD); its quantization tables (the
     standard JPEG ones in zigzag order at 0x6F3038E4, pointer table 0x6F303B20) go to 0x9A801C00 /
     0x9A801C80 (`FUN_6f1f39f2`), the Huffman tables from 0x6F303964 (`FUN_6f1f3a56`). It writes
     0x9A800008 = 1 for `ucMode` 0 and 1 (table 0x6F303B00), else 0: in modes 0/1 the encoder takes
@@ -389,8 +404,12 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
   - With `ucTcp` 0 and gradation 1 or -1: 0x6F30B488 or 0x6F30B688.
   - Otherwise, the curve pointer comes from the RAM table 0x6038AEE0 (0x6038AF0C for picture mode
     class 3), at index (0x6F30E29A[picture mode class] + contrast).
-  - It then composes the curve through a second table, picked by `ucType` (0x6F30CA9A / D29A / DA9A),
-    into the RAM buffer **0x603F7730**, and returns that buffer.
+  - **From ISO 6400 up only** (shSv 2816 or more; 256 per stop, ISO 100 = 1280), it composes the curve through a
+    second table into the RAM buffer **0x603F7730** and returns that buffer. Below that it returns the ROM curve
+    itself. The table goes by shSv (0x6F30CA9A from 2816, D29A from 3072, DA9A from 3328), and all three hold the same
+    values: shadows darker (input 128 -> 83 of 1023), within 1 of the input from 208 up. `ucType` only picks which copy of
+    the limits is read, and those are equal too. (Corrected Dec 22: the note said the table went by `ucType`
+    and was always used.)
   - `FUN_6f1feed5` stores the pointer at curve block +0xE0.
 - **The other curve-block pointers:** set by `FUN_6f1fd3a7`.
   - +0xE4 is the gamma curve, set by the three builders unless Cross Process (modes 16 and 21–23 set 0): `FUN_6f1ffb8f` returns a ROM curve picked by
@@ -411,8 +430,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
 - **Hook points for a film curve:**
   - After `FUN_6f1fd3a7` (stills) or `FUN_6f1fe82f` (modes 8/9) return, set curve block +0xE0 to the
     look's own table.
-  - Or write the look's curve into 0x603F7730, which is reloaded on every pass that uses it. Then
-    the curve also follows the camera's picture mode and contrast choice.
+  - Not by writing the look's curve into 0x603F7730: the camera uses that buffer only from ISO 6400 up (above).
   - Both functions are below 0x6F371000, so they are in RAM from the start of boot.
   - Calls: `FUN_6f1fd3a7` is `CALL [D2,D3,A2,A3],0x1c` (`RET [A3,A2,D3,D2],0x1c`); A0 = curve block,
     A1 = ctrl, D0 = local block. `firmware.toml` has it as `img_curve_build` (hook span `mov a1,(4,sp); mov (0x3c,a1),a2`), and the modes 8/9 builder as `img_curve_build89` (same span); `sdk/projects/looktest` uses it. **Camera (Dec 13):** both hooks run. Live view builds through
@@ -427,9 +445,9 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
   clip, the label's box and its logo trade colours the same way. So the matrix and the curve both reach the
   JPEG. Sharpening off cannot be judged from these shots: the posterize hides the edges.
 - **The colour matrix** (Dec 12, static only):
-  - Path: IMG_PARAM `ashMat` (+0x10, 9 u16) -> the fill step stores its address at local+4 ->
+  - Path: IMG_PARAM `ashMat` (+0x10, 9 s16) -> the fill step stores its address at local+4 ->
     `FUN_6f1feff7`, the first call of the tone setup `FUN_6f1feed5`, builds the matrix -> curve block
-    **+0x38..+0x49** (9 u16, packed into 5 words) -> written to the image processor at
+    **+0x38..+0x49** (9 s16, packed into 5 words) -> written to the image processor at
     **0x9B600A3C..0x9B600A4C** by `FUN_6f1f4d97`.
   - `FUN_6f1feff7`:
     1. combines `ashMat` with `FUN_6f1ff366`;
@@ -502,8 +520,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
       this looks more like a lens or tone correction than grain.
     - The unit runs only when ctrl flags bit 0x10000 is set; the mode-0 flag setter `FUN_6f202fdd`
       (table 0x6F310DA4, by `ucMode`) copies that bit into the pass flags.
-  - Grainy Film's grain: see "Grainy Film" above (no grain generator found; most likely unfiltered
-    sensor noise under a hard curve).
+  - Grainy Film's grain: see "Grainy Film" above (a stored texture mixed in by a hardware pass).
 - **Settings to IMG_PARAM:** the movie module reads camera properties through `FUN_6f1c1124(id)`:
   `ucTcp` 0x9961, `ucExpose` 0xC011, `chNf` 0x9719. `FUN_6f1fd007` reads 0x0AA2 and 0x85E1 the same way.
 
@@ -518,7 +535,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
 | `dcache_purge_all_irqsafe` | 0x6E8ECCE4 | **no wrapper**: call 0x6F19092F, 0x6F2A3E45, 0x6F190950 | mask (= E-PL3 0x6E623B1F), purge (= E-PL3 0x6E634C41), restore: exact byte matches; the E-P2 inlines the sequence (0x6F59D099) |
 | `OlyTaskCreate` | 0x6E62158D | **0x6F19056E (no name argument; different argument order)** | An unused Oly wrapper in the same block as `OlyTaskSleep`/`OlyTaskSelfEnd`. It builds a 24-byte packet and calls the kernel's `acre_tsk` at 0x6F1A204E. **Arguments:** D0 = mode (byte; 2 = create and start, like the E-PL3), D1 = exinf, A0 = **entry**, A1 = **stack base** (0 = the kernel allocates from its heap, which can fail with E_NOMEM), caller (4,SP) = priority (u16), caller (8,SP) = stack size. The callee ends `RET [],0x1c`, so call it `CALL 0x6f19056e,[],0x1c`. **Returns** the task ID (> 0) or a negative µITRON error (−11 E_RSATR bad mode, −17 E_PAR priority outside 1..16 or stack < 0x14, −25 E_CTX, −33 E_NOMEM). The kernel checks are read in 0x6F1A204E; the stack path is in 0x6F1A24F2 (base 0 → `FUN_6f1a7c5d` allocates `stksz`). **Packet** (µITRON T_CTSK): +0 mode, +4 exinf, +8 entry, +0xC u16 priority, +0x10 stack size, +0x14 stack base. This is the same layout as the static task table at 0x6F1A8EC8 (105 records of 0x1C bytes = ID + packet; e.g. ID 0x55 `Tsk_USHL`: entry 0x6F1BADE0, priority 11, stack 0x1000, base 0). Priorities used there: 69 tasks at 11, 26 at 4, a few at 1/7–10/12; the maximum is 16 (u16 at 0x6F1ACC84). A second wrapper, 0x6F19058D (`CALL [d2,d3,a2,a3],0x30`), takes a priority relative to the caller's own (via `FUN_6f1a2f8b`, clamped to 1..16) with the stack size at (4,SP). Neither wrapper has a firmware caller. The loader and the SDK's `oly_task_start` use 0x6F19056E on the camera (Dec 12/13); 0x6F19058D is unproven. Task-ID limit (`FUN_6f1a65fd` returns ≤ 0 when no ID is free): range 0..150 on the camera, 107 used with the loader's task and FYKLOG (Dec 13) |
 | `rpc_fopen` / `rpc_fread` / `rpc_fclose` | 0x6E7B817D… | **`FUN_6f1ecd7f` (0x6F1ECD7F), one call finds and reads a whole file** | CALL `[d2,a2,a3],0x58`, A0 = request (5 call sites and the RET agree). Request (zero ≥ 0x2C bytes): +0 u16 drive (0 = SD), +4 dir (NULL = card root), +8 11-char 8.3 pattern, +0xC buffer, +0x10 max size, +0x20 out size, +0x24 out start cluster. Returns 0 = loaded, 0xE0C = not found/empty/too big, 0xD0E = card not mounted. Reads whole 512-byte sectors (round the buffer up); stock callers use uncached buffers. **Name check (confirmed Dec 12):** the match callback `FUN_6f1ecded` skips entries whose attribute byte has any of the bits 0x1E set (hidden, system, volume label, directory), so `FILMFX.BIN` must not be hidden. It parses name characters 5–8 with `FUN_6f1ecea3` and keeps the entry only if that value is above the best so far, which `FUN_6f1ecd7f` starts at 0 (req+0x28). The parser stops at the first character outside 0x30–0x66. '0'–'9', 'A'–'F' and 'a'–'f' add their hex value; other characters in that range (e.g. 'G'–'Z', ':') shift the value without adding to it. `FILMFX  BIN` gives 'F' = 0xF, 'X' shifts it to 0xF0, then the space stops the parse: 0xF0 > 0, so it is accepted. A name whose 5th character is a space or below '0' parses as 0 and is never accepted. It runs the FAT search in the caller's task, without a lock found; stock code does the same. Alternative: commands 0x62 (search) + 0x53 (read) to the FILECLBK task via `FUN_6f1bcbce`. Never send 0x61 (mount) in normal mode. Details: `ghidra/agentA_report.md` |
-| `fat_mounted` (MOUNTED) | 0x6059C978 | **u16 at 0x60415CF8** (drive 0 = SD; drive 1 at +2) | 5 code references: cleared by FAT init `FUN_6f228f76`, set to 1 by the mount op `FUN_6f22997c` (0x6F229A06), 0 on unmount `FUN_6f229937`; `FUN_6f229018` refuses sector I/O with 0xD0E while it is 0. **Normal-boot mount site: not found (Dec 12).** Every mount reaches `FUN_6f22997c` through `FUN_6f229018` op 0. Routes traced:<br>• FILECLBK command 0x61 → directory op 0: only the card updater (0x6F1ECD74) and drive 1 (`FUN_6f65bc11`) send it.<br>• Command 0x51 → device op 0 (`FUN_6f22fcae`; 0x52–0x56 = ops 2–6): no sender found.<br>• Command 0x31 → media op 0 (`FUN_6f22fe03` → `FUN_6f224b50`; 0x32 unmount, 0x35 format): sent by the audio debug dump (`aud_debug_mount`, drive 0) and by a USB-mode handler (`FUN_6f62e5d9`, drive from `FUN_6f373a3a(0x22)`, likely the remount after USB).<br>• The debug shell's `file mount` (0x6F230078).<br>• Direct callers of the media dispatcher `FUN_6f224b50` whose op comes from passed-in data (e.g. `FUN_6f22207c`, `FUN_6f282bd9`, `FUN_6f59fd65`).<br>• 0x01–0x20, the most-used command range, goes through a dispatcher not yet read.<br>The loader doesn't need the site; see "Design points". Check on the camera how long after boot the flag becomes 1 |
+| `fat_mounted` (MOUNTED) | 0x6059C978 | **u16 at 0x60415CF8** (drive 0 = SD; drive 1 at +2) | 5 code references: cleared by FAT init `FUN_6f228f76`, set to 1 by the mount op `FUN_6f22997c` (0x6F229A06), 0 on unmount `FUN_6f229937`; `FUN_6f229018` refuses sector I/O with 0xD0E while it is 0. **Normal-boot mount site: not found (Dec 12).** Every mount reaches `FUN_6f22997c` through `FUN_6f229018` op 0. Routes traced:<br>• FILECLBK command 0x61 → directory op 0: only the card updater (0x6F1ECD74) and drive 1 (`FUN_6f65bc11`) send it.<br>• Command 0x51 → device op 0 (`FUN_6f22fcae`; 0x52–0x56 = ops 2–6): no sender found.<br>• Command 0x31 → media op 0 (`FUN_6f22fe03` → `FUN_6f224b50`; 0x32 unmount, 0x35 format): sent by the audio debug dump (`aud_debug_mount`, drive 0) and by a USB-mode handler (`FUN_6f62e5d9`, drive from `FUN_6f373a3a(0x22)`, likely the remount after USB).<br>• The debug shell's `file mount` (0x6F230078).<br>• Direct callers of the media dispatcher `FUN_6f224b50`. `FUN_6f22207c`, `FUN_6f282bd9` and `FUN_6f59fd65` are not mounts: they pass fixed ops 1 and 2 (corrected Dec 22). Others not read.<br>• 0x01–0x20, the most-used command range, goes through a dispatcher not yet read.<br>The loader doesn't need the site; see "Design points". Check on the camera how long after boot the flag becomes 1 |
 | stub area (never-run code, ≥ 340 bytes) | 0x6E7BA37B, `fileiftest_write_rec` | **0x6F542ACE, the `tft` serial-shell command handler, 1,564 bytes (to 0x6F5430EA)** | Same rule as the E-PL3's stub: reached only from the serial debug shell. Chain: the `S_SHELL` console task (0x6F193301, prompt `:-) `) reads characters one at a time from the debug port with echo and backspace (`FUN_6f193279`), and forwards lines to the `Tsk_USHL` user shell (`u_shell`, entry 0x6F1BADE0 in the task table at 0x6F1A9804, prompt `USR> `) through the message buffer whose ID is at 0x6F1AC954. That shell looks the first word up in a 35-entry name/handler table (0x6F2BB5B0, `FUN_6f1bada7`), where `tft` → 0x6F542ACE (prints `[TFT DBG]START`, then subcommands `gets`, `duty`, `i2cr`, `hdmi`…). The only other table copy (0x6F2BB1F4) is read only by `dbgall_usr_do_com` (`FUN_6f1bac0d`), reached only from the `dbgall` command, whose built-in script (0x6F2BB3B4, 12 lines: `app show …`, `take dbginfo`, `exp all`, `mec info`…) never runs `tft`. A raw scan of the whole image for pointers (cached and 0xA… alias) and PC-relative CALL/JMP/CALLS into 0x6F542ACE–0x6F5430EA finds only the two table words. Three apparent d16 JMPs (from 0x6F53E9A5, 0x6F53E9E2, 0x6F53F561) land mid-instruction, so they are byte coincidences. The function starts with `MOVM` (`cf f0`) and ends with `RET` at 0x6F5430E7. sha256 of the 1,564 original bytes: `e32b55fb1398985be882de33a342ac784867cd3a0338e1d62ec09eb12b44721c`. Optional hardening: point both `tft` table words at the `echo` handler (0x6F1BAD01) so that typing `tft` on the debug port can't jump into the stub. Listing: `ghidra/tft1.txt` |
 | payload RAM (`load`, `max_size`, stack) | 0x6EA70000, 0x7A000 | **0x6F4F0000, 0x3E000, stack top 0x6F532000 (canary-tested on the camera Dec 12, HDMI not covered; see "Second camera test")** | the gap 0x6F4EF77C–0x6F533000 (0x43884 bytes) between two sections that `FUN_6f1bb2a5` names by their bounds: 0x6F371000–0x6F4EF77C and 0x6F533000–0x6F6043C0. Same kind of gap as fovea uses on the E-M10 II, and the E-PL3's 0x6EA70000 also lies in an FF gap (0x6EA6D29F–0x6EAEEE00). No instruction in the image has an operand in the gap or its 0xA… alias (Ghidra scan, `ghidra/gaprefs.txt`); the 32 aligned words that fall in it are instruction bytes, strings or table bytes, not pointers; the reset code's BSS clears do not touch it. **Loading (Dec 12):** `FUN_6f1bb2a5` loads both sections from flash with `FUN_6f1bf219` (A0 = RAM destination in the uncached alias, 0xAF371000 / 0xAF533000; A1 = flash source, 0x8024FC00 / 0x80411C00; D0 = length; D1 = 0x103), then calls 0x6F533000. Flash and RAM are a linear map (0x8024FC00 − 0x4006EC00 = 0x6F371000 − 0x6F190000), so the gap's flash bytes (all FF in the image) are skipped and never loaded. **Runtime use (Dec 12, static):** Ghidra's saved disassembly is incomplete (it lacks the boot function itself), so the image was also scanned raw. Every 4-byte value at any alignment that falls in the gap (both aliases) gives 104 hits. All are text (`…Pos`, `…Pow`), fill patterns, bytes inside other instructions, or the boot code's own `MOV 0x6f4ef77c,D0` length calculation. The only other `FC`-prefixed immediate (0x6F625AEB) lands mid-instruction. No start/size or start/end pair in the image (aligned start, round size) covers the gap; the hits are u16 pairs and string bytes. Code addresses nothing between 0x6F4EF574 (a loop bound in the first section) and 0x6F53310F. Not covered: addresses computed at run time, and what hardware engines do. **Camera test:** fill the gap with a canary pattern at boot, then check it is still intact after shooting, video, playback, menus and HDMI before using it |
 
