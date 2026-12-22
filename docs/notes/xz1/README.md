@@ -12,18 +12,25 @@ Camera: the stock reflash (test 1, [01-stock-reflash-test.md](01-stock-reflash-t
 
 ## Findings: the card updater (Ghidra, `research/xz1/ghidra/`)
 
-Block 0 imported at 0x6EC81420: 43,720 functions, 43.4% of the block disassembled, 183 error bookmarks (the E-P2's were 93 on a smaller block). Listing of the updater: `research/xz1/ghidra/out/updater_dump.txt` (37 functions, 0x6ED3350F to 0x6EF04622). Run with `tools/ghi.sh` and `tools/ghl.sh`.
+Block 0 imported at 0x6EC81420: 43,720 functions, 43.4% of the block disassembled, 183 error bookmarks (the E-P2's were 93 on a smaller block). Listing of the updater: `research/xz1/ghidra/out/updater_dump.txt` (37 functions, 0x6ED3350F to 0x6EF04622), made with `tools/ghi.sh` and `tools/ghl.sh`.
 
-**This is still the old Ghidra module (txt231).** Its C is wrong for `exth` and `extb` ([why](../ep2/01-firmware-and-cpu.md)), and the updater and boot-order listings below contain `exth`. The E-P2 and GF1 notes were rechecked with nsud-dev/ghidra-mn103 on Dec 22; the XZ-1 has no project with it yet and was not rechecked.
+**That is the old Ghidra module (txt231); to read decompiled code use the new project** `xz1_mn103` (nsud-dev/ghidra-mn103, [why](../ep2/01-firmware-and-cpu.md)): `sh tools/xz1/ghm.sh run <Script>.java ...` or `gui`; import takes about 5 minutes. 43,719 functions, 44.1% of the block, no function called with two different register lists or frame sizes.
+
+**Rechecked Dec 22 with the new module.** Of the 81 functions these notes, `cameras/xz1/` and the old listings name, 12 use `exth` or `extb`, nearly all only to pass a task number. No claim here was wrong because of them. The recheck did find other things:
+
+- **Our file code passed requests that were too small** (`cameras/xz1/arch/file.c`, copied from the E-P2; fixed). The XZ-1's whole-file read also writes +0x2C (from the exFAT "no FAT chain" bit, `FUN_6ed34166`), so its request is 0x30 bytes, not 0x2C. Its whole-file write also writes +0x30 to +0x47 (`FUN_6ed74779`); ours was 0x2C bytes on the stack, so every write would have overwritten 24 bytes beside it. The E-P2's functions stay inside 0x2C bytes. The loader was not affected: the extra word falls in the unused end of its frame.
+- **The card-mounted flag is confirmed** (0x608AB180, table below).
+- **The file split** takes up to 13 blocks, not 12, and its caller reports 0x3322.
+- **An eighth `E` block kind**, low byte 7 (`NOREXE`): written at its load address without the + 0x40000000, after the main code, and then the update ends itself. The stock file has none; never build one.
 
 It is the E-P2's updater with the model number changed. Each point below was read in the decompiled code:
 
 | | E-P2 ([02-card-updater.md](../ep2/02-card-updater.md)) | XZ-1 |
 |---|---|---|
 | Model check on each block header (big-endian bytes 2 and 3) | 0x0700, else error 0x3202 | **0x0710**, else 0x3202 (`FUN_6ed34652`, `FUN_6ed3621b`) |
-| Block kinds by header type byte | E main, A language, L lens, F flash, M IBIS | the same letters, the same error codes 0x3210 to 0x3213 |
+| Block kinds by header type byte | E main, A language, L lens, F flash, M IBIS | the same letters; a bad sum gives 0x3211 (E), 0x3210 (A), 0x3212 (L), 0x3213 (F), else 0x3203. The model is checked on E, A and M blocks |
 | Checksum | head and tail first 20 bytes equal, sum is 0, before any write | the same (`FUN_6ed3621b`, error text `FIRMUP_CHECKSUM_ERROR`, `usr_checksum_error`) |
-| File split | up to 12 blocks, else 0x3321 | the same code 0x3321 |
+| File split | up to 12 blocks, else 0x3321 inside, reported as 0x3322 | up to **13** blocks, the same codes. 0x3321 is also reported for two blocks of the same kind (A, L, F, M) |
 | Version / signature | no version check | **no version compare and no signature check seen on this path.** A string `sign: ____ size: %d addr` at 0x6EE89674 is elsewhere and unread |
 | File name | `E070????BIN` | `E071????BIN` (also S, G, H, W, A, M, V, N), in `DCOLYMP`; search table at 0x6F02B664 |
 | Success and failure | `Seikou`, `Shippai` | the same (`FUN_6ef0419c`, `FUN_6ef042ce`) |
@@ -66,7 +73,7 @@ Every piece the E-P2's FLASH loader ([06-port-notes.md](../ep2/06-port-notes.md)
 | `flash_copy` (`D1 = 0x103`) | 0x6F1BF219 | **0x6EC9D3EC**, `[d2,a2],0x4c` | exact match; USTART1 calls it |
 | whole-file read | 0x6F1ECD7F, `[d2,a2,a3],0x58` | **0x6ED340F8**, `[d2,a2,a3],0x6C` | same code, request fields at the same offsets; the call's frame size differs |
 | whole-file write | 0x6F22C785 | **0x6ED74758** (from `memdump`, FUN_6ed7f3f5) | same 33-byte dispatcher |
-| card-mounted flag | u16[2] at 0x60415CF8 | **u16[3] at 0x608AB180 (inferred)** | cleared in the FAT init `FUN_6ED6D707` the way the E-P2's is; not yet seen read as "mounted" |
+| card-mounted flag | u16[2] at 0x60415CF8 | **u16[3] at 0x608AB180** | the mount (`FUN_6ed6e743`) sets 1, a failed mount, the unmount and the FAT init set 0, and file requests answer 0xD0E while it is 0 (`FUN_6ed6d815`) (Dec 22) |
 | `USTART1` task body | 0x6F1BB2A5 (task 90) | **0x6ED05AF0** (task 88) | static task table at 0x6ECF3DF0 (28-byte entries, as 0x6F1A9110 on the E-P2) |
 
 **Hook site.** In `USTART1` the two section copies come first (`flash_copy` of 0x6F03B000 to 0x6F4B5E0C, from flash 0x80419C00). The E-P2 replaced a trivial `call … ,[],0` after them. Here the same shape exists at **0x6ED05C28**: `dd a4 47 01 00 00 00` = `call 0x6ED1A3CC,[],0` where `0x6ED1A3CC` is `clr d0; retf`, so the replaced call returns 0 and the next instructions reload D0 for the next start-task call. sha256 of those 7 bytes `85bc05a5…354e6d`. It is after the update check (0x6ED05A01), so a bad plugin should stay recoverable from the card.
@@ -75,7 +82,7 @@ Every piece the E-P2's FLASH loader ([06-port-notes.md](../ep2/06-port-notes.md)
 
 **Payload RAM (candidate).** After the last section `USTART1` copies (ends 0x6F4B5E0C) the image has 1.7 MB of `0xFF` up to 0x6F663000, where the next overlay (`USTART4`) loads. The reset code copies to no address in that range, and no code loads an address from it. **Candidate: load 0x6F4C0000, 0x3E000 bytes, loader stack above it**, all inside the blank run; from flash alias 0x8089EC00 (the formula reproduces the second `USTART1` copy's source). On the E-P2 this area was only trusted after a canary check on the camera (240 checks), so the same check is needed here.
 
-**Not yet checked:** task priorities and the valid range (E-P2: 1 to 16, most tasks at 11), the loader's request-field sizes against `FUN_6ed341b3`, whether `0x608AB180` is really "mounted", and the E-P2's `FOVEA.BIN` model field (`E-P2` in the header; the XZ-1's loader would check `XZ-1`).
+**Not yet checked:** task priorities and the valid range (E-P2: 1 to 16, most tasks at 11), and the E-P2's `FOVEA.BIN` model field (`E-P2` in the header; the XZ-1's loader would check `XZ-1`).
 
 ## The loader (built Dec 17, 2026, `oly-film` `cameras/xz1/loader/`)
 
@@ -85,7 +92,7 @@ Every piece the E-P2's FLASH loader ([06-port-notes.md](../ep2/06-port-notes.md)
 - the six simulator scenarios of the E-P2 loader (no override file, override file, bad override, read error, card mounted late, no plugin in the image) pass on the XZ-1 bytes at the XZ-1 addresses, with the harness's mocks at the XZ-1 function addresses;
 - the edits replace exactly the stock bytes analysed, do not overlap, the hook is after the update check and calls the stub, the stub is inside the section `USTART1` copies, and the plugin's room in the stock image is blank.
 
-What this does not show: that the XZ-1 functions behave as the E-P2's do (the mounted flag at 0x608AB180 is inferred, the task priority 11 and the whole-file read's field use are unchecked), and that RAM at 0x6F4C0000 is free. The plugin runtime (`cameras/xz1/arch`), a `hello` test plugin and the image builder now exist (Dec 17, 2026): `olyfw --camera xz1 build` gives a card file `E0719999.BIN` that differs from stock in the hook (6 B), the stub (369 B) and the 3,040-byte plugin only, and reads back with valid checksums (`tests/test_xz1_image.py`). Still no hooks, menu rows or film-look plugin. The next camera tests are in the order: stock reflash, the loader with `hello` (as the flashed plugin and as `FOVEADEV.BIN`), the RAM canary check.
+What this does not show: that the XZ-1 functions behave as the E-P2's do (the task priority 11 is unchecked; the mounted flag and the whole-file read's fields were read in the code on Dec 22), and that RAM at 0x6F4C0000 is free. The plugin runtime (`cameras/xz1/arch`), a `hello` test plugin and the image builder now exist (Dec 17, 2026): `olyfw --camera xz1 build` gives a card file `E0719999.BIN` that differs from stock in the hook (6 B), the stub (369 B) and the 3,040-byte plugin only, and reads back with valid checksums (`tests/test_xz1_image.py`). Still no hooks, menu rows or film-look plugin. The next camera tests are in the order: stock reflash, the loader with `hello` (as the flashed plugin and as `FOVEADEV.BIN`), the RAM canary check.
 
 ## Phase 0 steps
 
@@ -99,7 +106,6 @@ Phase 1 onward follows the E-P2 only if step 5 passes.
 
 ## Open
 
-- Import block 0 with the new Ghidra module (as `tools/ghm.sh` does for the E-P2) and recheck the functions cited here that use `exth` or `extb`, before the next XZ-1 flash.
 - The `sign:` string at 0x6EE89674. (The update key is OK, camera-tested Dec 17.)
 
 - Whether the XZ-1 can be recovered if a flash fails.

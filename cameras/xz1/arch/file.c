@@ -34,6 +34,7 @@ struct fep2_load_req {		/* fat_load_file */
 	uint32_t size;		/* +0x20: set by the callee */
 	uint32_t cluster;	/* +0x24: set by the callee */
 	uint32_t best;		/* +0x28: set by the callee */
+	uint32_t nochain;	/* +0x2C: set by the callee (2 = exFAT file without a FAT chain); the E-P2 has no such field */
 };
 
 struct fep2_save_req {		/* fat_save_file, also fat_dir_op's first 0x14 bytes */
@@ -49,10 +50,11 @@ struct fep2_save_req {		/* fat_save_file, also fat_dir_op's first 0x14 bytes */
 	uint32_t r20, ts, r28;	/* +0x24: timestamp, 0 = now */
 };
 
-_Static_assert(sizeof(struct fep2_load_req) == 0x2C, "fat_load_file request");
+_Static_assert(sizeof(struct fep2_load_req) == 0x30, "fat_load_file request");
 _Static_assert(sizeof(struct fep2_save_req) == 0x2C, "fat_save_file request");
 
-/* The firmware's own delete requests are 0x80-byte blocks (0x6F22C872): the rest stays zero. */
+/* The firmware's own save and delete requests are 0x80-byte blocks (FUN_6ed7f3f5): the rest stays zero. The
+   callee writes past the fields above (fat_save_file up to +0x47, fat_dir_op up to +0x5B), so pass nothing smaller. */
 union fep2_dir_req {
 	struct fep2_save_req req;
 	uint8_t raw[0x80];
@@ -221,13 +223,18 @@ static uint32_t fep2_load(void)
 	return 0;
 }
 
-static uint32_t fep2_delete(const char *name)
+static struct fep2_save_req *fep2_zero_req(void)
 {
-	struct fep2_save_req *req = &fep2.dir_req.req;
-	uint8_t *drive = fw_fat_drive_info(FEP2_DRIVE_SD);
-
 	for (unsigned int i = 0; i < sizeof(fep2.dir_req.raw); i++)
 		fep2.dir_req.raw[i] = 0;
+	return &fep2.dir_req.req;
+}
+
+static uint32_t fep2_delete(const char *name)
+{
+	struct fep2_save_req *req = fep2_zero_req();
+	uint8_t *drive = fw_fat_drive_info(FEP2_DRIVE_SD);
+
 	req->op = FEP2_DIR_DELETE;
 	req->drive = FEP2_DRIVE_SD;
 	req->dir = *(uint32_t *)(drive + FEP2_DRIVE_BASE_DIR);
@@ -240,22 +247,23 @@ static uint32_t fep2_delete(const char *name)
    firmware's write allocates no cluster for it. */
 static uint32_t fep2_save(void)
 {
-	struct fep2_save_req req = { 0 };
+	struct fep2_save_req *req;
 	uint32_t r;
 
 	fep2.cached = false;
 	oly_dcache_flush();
 	if (!fep2.len)
 		return fep2_delete(fep2.name);
-	req.op = FEP2_SAVE_WRITE;
-	req.drive = FEP2_DRIVE_SD;
-	req.dir = FEP2_DIR_BASE;
-	req.path = 0;
-	req.name = fep2.name;
-	req.buf = (uint32_t)fep2_buf();
-	req.sectors = 0;
-	req.len = fep2.len;
-	r = fw_fat_save_file(&req) & 0xFFFFu;
+	req = fep2_zero_req();
+	req->op = FEP2_SAVE_WRITE;
+	req->drive = FEP2_DRIVE_SD;
+	req->dir = FEP2_DIR_BASE;
+	req->path = 0;
+	req->name = fep2.name;
+	req->buf = (uint32_t)fep2_buf();
+	req->sectors = 0;
+	req->len = fep2.len;
+	r = fw_fat_save_file(req) & 0xFFFFu;
 	if (r)
 		return r;
 	fep2.cached = true;

@@ -98,7 +98,7 @@ frame = 0x6C
 evidence = "high"
 returns = "unsigned"
 args = ["a void *req"]
-note = "ret [d2,a2,a3],0x6c; all 4 CALLs use it (the E-P2's frame is 0x58). Finds and reads a whole file; request fields as the E-P2's (+0 u16 drive, +4 dir (0 = root), +8 11-char 8.3 name, +0xC buffer (uncached), +0x10 max size, +0x20 out size, +0x28 best name value); the card updater builds the same request"
+note = "ret [d2,a2,a3],0x6c; all 5 CALLs use it (the E-P2's frame is 0x58). Finds and reads a whole file; request fields as the E-P2's (+0 u16 drive, +4 dir (0 = root), +8 11-char 8.3 name, +0xC buffer (uncached), +0x10 max size, +0x20 out size, +0x28 best name value) plus +0x2C, written by the callee (exFAT no-FAT-chain flag), so the request is 0x30 bytes; the card updater builds the same request"
 
 [fat_save_file]
 address = 0x6ED74758
@@ -107,7 +107,7 @@ frame = 0x4
 evidence = "medium"
 returns = "unsigned"
 args = ["a void *req"]
-note = "the dispatcher of the shell's `memdump` (FUN_6ed7f3f5): request +4 u16 op (0 = write a whole file), +6 u16 drive, +8 dir (fat_drive_info(drive)+0x1C), +0xC path, +0x10 name, +0x14 data (uncached), +0x18 sectors, +0x1C length, +0x24 timestamp; the shell zeroes a 0x80-byte block first and sets +0x30 = 0 as well. The E-P2's 0x6F22C785 has the same 33-byte shape"
+note = "the dispatcher of the shell's `memdump` (FUN_6ed7f3f5): request +4 u16 op (0 = write a whole file), +6 u16 drive, +8 dir (fat_drive_info(drive)+0x1C), +0xC path, +0x10 name, +0x14 data (uncached), +0x18 sectors, +0x1C length, +0x24 timestamp. The callee writes +0x20 to +0x47 (the E-P2's stays below +0x2C): pass a 0x80-byte block, as the shell does; it zeroes the block first and sets +0x30 = 0 as well. The E-P2's 0x6F22C785 has the same 33-byte shape"
 
 [fat_dir_op]
 address = 0x6ED72FD6
@@ -145,8 +145,8 @@ note = "the same MMIO address as the E-P2's free-running timer; one reference in
 [data.fat_mounted]
 address = 0x608AB180
 type = "u16"
-evidence = "low"
-note = "INFERRED: cleared per drive (u16[3]) by the FAT init FUN_6ed6d707 next to the handler tables, as the E-P2's 0x60415CF8; never seen read as 'mounted'"
+evidence = "high"
+note = "u16[3], one per drive. The mount (FUN_6ed6e743) sets 1 on success, a failed mount, the unmount (FUN_6ed6e697) and the FAT init (FUN_6ed6d707) set 0; the file requests (FUN_6ed6d815) answer 0xD0E while it is 0. Not measured on the camera"
 
 [data.wake_reason]
 address = 0x6069C586

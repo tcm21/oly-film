@@ -28,12 +28,12 @@
    Register convention (Panasonic ABI as observed): D0/D1 and A0/A1 are scratch, D2/D3/A2/A3 are
    preserved by every callee (the CALL register list is the callee's save list). The register list
    and frame size of each CALL are those of the firmware's own call sites of that function:
-   fat_load_file [d2,a2,a3],0x6c (4 sites; the E-P2's is 0x58), the others as on the E-P2: OlyTaskSleep [d2],8,
+   fat_load_file [d2,a2,a3],0x6c (5 sites; the E-P2's is 0x58), the others as on the E-P2: OlyTaskSleep [d2],8,
    OlyTaskSelfEnd [],8, dbg_puts_hex [d2,a2],0x18, irq_mask/irq_restore [],0, dcache_purge_all [d2],8.
    OlyTaskCreate [],0x1c is its RET (byte-identical to the E-P2's). A CALL stores the return
    address at the caller's (0,sp), so stack arguments start at (4,sp) and (0,sp) holds no local.
    Firmware addresses are linker symbols (loader.ld). */
-	.equ MOUNTED, 0x608ab180	/* fat_mounted: u16[3] (INFERRED from the FAT init FUN_6ed6d707), [0] = SD card, 1 = FAT mounted */
+	.equ MOUNTED, 0x608ab180	/* fat_mounted: u16[3], [0] = SD card, 1 = FAT mounted (set by the mount, FUN_6ed6e743) */
 	.equ LOAD,    0x6f4c0000	/* payload RAM candidate (docs/notes/xz1/README.md), not proven */
 	.equ LOAD_UC, 0xaf4c0000	/* uncached alias: stock callers of fat_load_file read uncached */
 	.equ MAXSZ,   0x0003e000	/* LOAD..STK; a multiple of 512, so whole-sector reads stay inside */
@@ -47,7 +47,7 @@
 	.equ TICKS,   100		/* OlyTaskSleep ticks between tries */
 	.equ SETTLE,  500		/* ticks after the mount before the first directory search */
 	.equ REQ,     0x10		/* fat_load_file request on the task stack */
-	.equ REQSZ,   0x2c		/* highest field: +0x28 u32 (best hex value, set by the callee) */
+	.equ REQSZ,   0x2c		/* zeroed part. The callee also writes +0x2C (u32), the last word of FRAME: keep FRAME >= REQ + 0x30 */
 	.equ FRAME,   0x40		/* REQ + REQSZ rounded up */
 
 	.equ FLASHSRC, 0x8089ec00	/* 0x80419C00 + (LOAD - 0x6F03B000) = 0x80060000 + 0x20 + (LOAD - 0x6EC81420) */
