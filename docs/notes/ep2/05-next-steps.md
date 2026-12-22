@@ -19,8 +19,8 @@ Built (Dec 19); on the camera (test 54) the picker and the develop work.
   the camera has drawn into; whether that is the cause is not checked.
 - **Preview on the dialog (asked by the author, Dec 19):** the photo changes to the picked look while choosing. Built Dec 23
   (`preview.c`, [15](15-in-camera-editor.md)), works on the camera from the card: about 1 s for the first look, 0.3 s for each next
-  (test 90 run 2, [04](04-camera-tests.md)). Test 90 passed, with Execute, grain and EXIF names. **Next: flash it, test 91**,
-  `flashtest/ep2/91-raw-preview-flash` (laid out, not run).
+  (test 90 run 2, [04](04-camera-tests.md)). Test 90 passed, with Execute, grain and EXIF names. **Next: test 91**,
+  `flashtest/ep2/91-raw-preview-flash` (laid out, not run): part A from the card for the EXIF name fix (below), then the flash of both.
 - Later, if the preview works: upright and non-4:3 photos (they keep the name only), and the grain in the preview.
 - Layout A is for the author to judge on the camera.
 - `osdtext_raw_dialog`, the pixel test that failed (test 48), is still used by the plugin (`osdname.c`, with `osdtext_raw_title`) and by rawprobe.
@@ -119,9 +119,9 @@ Velvia at 3200: all passed. Open:
     neighbouring raw frames that no shot uses, marked taken in the camera's own list so that the shutter goes round them ([ep2-port](../../ep2-port.md)).
   - **Flashed: camera test 88 passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/88-grain-flash`, image `7b160bbd`, the plugin of test 87). All levels at
     their strength, 20 RAWs whole, sequences and RAW Data Edit fine.
-  - **For the next flash (the author, Dec 22): fix the EXIF name of a photo,** which can be wrong when look, strength or grain is changed within about 1.5 s after the shot (found in test 88; the picture and the
-    RAW's name are right). To fix: note the settings when the picture is developed (modes 0, 1 and grain.c's own develop), and use them at the mode 4 pass
-    (`fl_note_still`). Not started. Card test first, then in the next flash; not worth one of its own.
+  - **The EXIF name of a photo** (wanted in the next flash by the author, Dec 22) could be wrong when look, strength or grain was changed within
+    about 1.5 s after the shot (test 88). Fixed Dec 23, simulator only: `fl_note_still` notes the settings at the build that develops the picture
+    and uses them at the camera's last pass. In test 91, part A first.
   - Not tried: other sizes (they get the noise filter grain).
 
   Open for bursts: one frame of three that asked found no room and would have no grain; to

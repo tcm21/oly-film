@@ -79,8 +79,8 @@
  *
  * The look in EXIF (plan 18): every photo the camera writes gets the look, strength and grain its
  * still build used in ImageDescription ("Portra 400 100% Grain Low"), or the camera's own text
- * with the look OFF or in ART and SCN; filmlook.exif=off stops that. Each still build's last pass
- * (mode 4) counts one photo to name, each call of the EXIF writer takes one, and a call with none
+ * with the look OFF or in ART and SCN; filmlook.exif=off stops that. The settings are those the picture was
+ * developed with (fl_note_still). Each still build's last pass (mode 4) counts one photo to name, each call of the EXIF writer takes one, and a call with none
  * left (nothing was built: camera test 48 saw a build before every photo and develop) leaves the
  * record alone. The record's bytes go back after the writer.
  *
@@ -660,18 +660,33 @@ static volatile uint32_t fl_shot;
 static volatile uint32_t fl_shots;
 static volatile uint32_t fl_exif_named;	/* for the log */
 
+/* The settings of the still being made, as its picture was developed: a word like fl_shot, with FL_NOTED. */
+#define FL_NOTED 0x80000000u
+static uint32_t fl_developed;
+
+/* The picture is developed in modes 1 and 0 or by grain.c's own pass, the last of them being the one kept; the
+   camera's mode 4 pass, one per photo, comes up to 1.5 s later, when the panel may have changed a setting (camera test 88). */
 static void fl_note_still(const void *ctrl, unsigned int look, int strength)
 {
-	unsigned int grain;
-	uint32_t psw;
+	unsigned int grain, mode;
+	uint32_t psw, shot;
 
-	/* grain.c's develop is one more build in that mode, not one more photo, and preview.c's is none */
-	if (!ctrl || oly_rd8((uint32_t)ctrl + 0x9B) != FL_PASS_LAST || grain_own(ctrl) ||
-	    preview_own(ctrl))
+	if (!ctrl || preview_own(ctrl))		/* the preview's develop is no photo */
+		return;
+	mode = oly_rd8((uint32_t)ctrl + 0x9B);
+	if (mode > 1 && mode != FL_PASS_LAST)
 		return;
 	grain = fl_has_row && look != FL_OFF ? fl_grain : 0;
+	shot = look | (uint32_t)strength << 8 | (uint32_t)grain << 16;
+	if (mode != FL_PASS_LAST || grain_own(ctrl)) {
+		fl_developed = shot | FL_NOTED;
+		return;
+	}
+	if (fl_developed)
+		shot = fl_developed & ~FL_NOTED;
+	fl_developed = 0;
 	psw = oly_irq_save();
-	fl_shot = look | (uint32_t)strength << 8 | (uint32_t)grain << 16;
+	fl_shot = shot;
 	if (fl_shots < FL_SHOTS_MAX)
 		fl_shots++;
 	oly_irq_restore(psw);

@@ -56,6 +56,8 @@ Dec 18, 2026. Wanted by the author. Built and flashed Dec 19 (camera test 50). T
 
 **As built.** Three differences from the plan above:
 
+- The settings named are those of the build that developed the picture (mode 1 or 0, or grain.c's own mode 4), kept until the camera's mode 4 pass
+  (Dec 23, not run on the camera). Before, the pass's own were taken, wrong if one was changed in the 1.5 s between (test 88).
 - The writer is not given a name on every call. Each still build's last pass (mode 4) counts one photo to name and each
   call takes one; with none left (a JPEG Edit, if it builds nothing) the record is left alone. Test 48 showed a build
   before every photo and develop, with REC VIEW off only.

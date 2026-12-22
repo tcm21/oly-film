@@ -988,6 +988,39 @@ static void sim_filmlook_exif(void)
 	sim_still();
 	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 100% Grain Low"));
 	SIM_CHECK(SIM_C_EXIF, sim_exif_call(sim_stock_desc));
+	/* a setting changed after the picture was developed, before the last pass (camera test 88): the picture's.
+	   Developed by the camera's own passes, by the grain's, and by the camera's after the grain's failed */
+	for (unsigned int k = 0; k < 3; k++) {
+		uint8_t *own = sim_grain_ctrl();
+
+		sim_menu_value = k == 2 ? 1 : 2;
+		sim_grain = k == 2 ? 3 : 1;
+		sim_fl_read();
+		if (k) {
+			own[0x9B] = 4;
+			lt.bad |= (uint32_t)call_curve_caller(lt.blk, own, (unsigned int)lt.local);
+		}
+		sim_menu_value = 2;
+		sim_grain = 1;
+		sim_fl_read();
+		if (k != 1) {
+			sim_look_build(1, sim_mat_unit);
+			sim_look_build(0, sim_mat_unit);
+		}
+		sim_menu_value = 1;
+		sim_strength = 5;
+		sim_grain = 2;
+		sim_fl_read();
+		sim_look_build(4, sim_mat_unit);
+		SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 100% Grain Low"));
+		sim_strength = 0;
+	}
+	/* and the next photo has its own */
+	sim_menu_value = 2;
+	sim_fl_read();
+	sim_still();
+	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 100% Grain Med"));
+	SIM_CHECK(SIM_C_EXIF, sim_exif_call(sim_stock_desc));
 	/* a burst: two builds before the first file */
 	sim_strength = 10;
 	sim_grain = 3;
