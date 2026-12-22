@@ -228,6 +228,19 @@ returns = "unsigned"
 args = ["a void *request"]
 note = "mixes two pictures in memory into a third with a hardware pass (ucMode 24), through img_exec's entry: out = in1 * w1/256 + in2 * w2/256 on plain bytes, clipped at 255 (seen with w1 = w2 = 0x100, camera test 80; which weight belongs to which input is inferred). Request: +0 in1, +4 in2, +8 out, +0xC the cancel word's address, u16 +0x12 width, +0x14 height, +0x16, +0x18 the same again, +0x1A w1, +0x1C w2, u8 +0x1E 0x10, +0x1F 0. Soft Focus mixes in place (out = in1). ret [d2,a2],8 at 0x6F592C3F; all 7 CALLs use it"
 
+[img_block_convert]
+address = 0x6F1FEC7F
+saves = ["d2", "a2", "a3"]
+frame = 0x10
+evidence = "medium"
+returns = "void"
+args = ["a void *blk", "a void *ctrl"]
+note = "img_curve_build's counterpart for passes that start from a developed picture: ret [d2,a2,a3],16 at 0x6F1FED86; its one CALL (0x6F1FCE9C, in FUN_6f1fce8a, the img_exec handler for ucMode 16, 21-23 and 28, only when the route has the colour unit) uses [d2,a2,a3],0x10. A0 = the pass context's curve block (0x603F55BC), A1 = the IMG_CTRL given to img_exec, the same pointer. Sets the matrix, the chroma gains and the brightness curve at +0xE0: Grainy Film's (0x6F30C288) or a straight line (0x6F310BA2). Leaves sharpening (+0x4C/+0x4E) and white balance as the last develop set them (docs/ep2-port.md, A curve after the mix) [static only]"
+
+[img_block_convert.hook]
+relocate = "92 f1 d6 fc cc 02 01 01 00"
+note = "mov a0,a2; mov a1,d2; mov 0x10102,d0: position independent. No branch byte pattern in main-code-01 but the CALL lands in 0x6F1FEC7F..0x6F1FEC87, and no firmware block stores a pointer there (cached, uncached or 0x2F/0xEF alias) (byte scan of all five blocks)"
+
 [jpeg_heap_find]
 address = 0x6F20593A
 saves = ["d2", "d3", "a2", "a3"]

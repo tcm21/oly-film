@@ -12,10 +12,11 @@
 #define USED ((volatile uint8_t *)0x603F7C84u)
 #define TIMER (*(volatile uint32_t *)FW_TIMER_NOW)
 #define WH (3024u << 16 | 4032u)
-#define PICTURE 0xAACA5EE0u	/* the heap's fourth block */
-#define STRIP (PICTURE + 4032u * 3024u * 2u)
+#define BLOCKS 0xAACA5EE0u	/* the heap's fourth block */
+#define PICTURE (BLOCKS + 0x176000u)
+#define STRIP BLOCKS
 #define SOURCE (STRIP + 160u * 8064u)
-#define END (PICTURE + 10u * 0x278C00u)
+#define END (BLOCKS + 10u * 0x278C00u)
 #define JPEG 0xAA544AE0u
 #define RAW 0xA0AE1EE0u
 #define BUDGET 6096384u
@@ -28,20 +29,71 @@ struct pass {
 static struct pass pass[24];
 static uint32_t passes, held, waits, finds, frees, give, sem_result, fail_mode, fail_status, too_big;
 static uint32_t freed, other[40];
+static uint32_t bands, band_fail, no_unit, block[65];
 static uint32_t reads, read_status, bad_byte, mixes, mix_fail, starts[21], order, flash[64], nflash;
 
 unsigned int harness_exec(void *c);
+void harness_block(void *b, void *c);
 
+static void check(int ok, int n);
 static void check(int ok, int n)
 {
 	if (!ok)
 		__asm__ volatile("mov %0,d1\n\tmov 1,d0\n\tsyscall" : : "d"(n) : "d0", "d1");
 }
 
+/* FUN_6f1fec7f after the hook's span: what test 83 rests on */
+void stock_block(uint32_t *b, const uint32_t *c)
+{
+	(void)c;
+	check(b[0x18 / 4] == 0x10102, 80);
+	b[0xE0 / 4] = 0x6F310BA2u;
+}
+
+/* the convert pass (ucMode 23) of one band: the ctrl's fields, the block by way of the hook, then the rows
+   the plugin samples through the curve the block has, brightness only */
+static unsigned int convert(uint32_t *c)
+{
+	const uint8_t *c8 = (const uint8_t *)c;
+	const uint16_t *h = (const uint16_t *)c, *curve;
+	uint32_t at = bands * 144 * 8064;
+
+	check(order == 3 && !held, 81);
+	check(c[0] == PICTURE + at && c[4] == BLOCKS + at, 82);
+	check(c[4] >= BLOCKS && c[4] + 144 * 8064 <= c[0], 83);	/* only over rows already read */
+	check(h[0x46 / 2] == 4032 && h[0x48 / 2] == 4032 && h[0x4A / 2] == 144 && !h[0x4C / 2], 84);
+	check(h[0x4E / 2] == 4032 && h[0x50 / 2] == 144 && h[0x52 / 2] == 2016 && h[0x54 / 2] == 72, 85);
+	check(c[0x68 / 4] == (144u << 16 | 4032) && c[0x74 / 4] == c[0x68 / 4] && !c[0x70 / 4], 86);
+	check(c[0x34 / 4] == 0x20000000 && c[0x38 / 4] == 0xC0DE000E && c[0x3C / 4] == 0xC0DE000F, 87);
+	check(h[0x8A / 2] == 100 && !c8[0x99] && !c8[0x9A], 88);
+	TIMER -= 300;
+	if (band_fail && bands + 1 == band_fail)
+		return 0x2D10;
+	block[0x4C / 4] = 0x001E0007;	/* the develop's sharpening is still there */
+	if (!no_unit) {
+		harness_block(block, c);
+		check(block[0x4C / 4] == 0 && block[0xE0 / 4] == (uint32_t)gm_level, 89);
+	}
+	curve = (const uint16_t *)block[0xE0 / 4];
+	bands++;
+	for (uint32_t r = 0; r < 144; r += 143)
+		for (uint32_t x = 0; x < 8064; x++) {
+			uint8_t v = *(volatile uint8_t *)(c[0] + r * 8064 + x);
+
+			*(volatile uint8_t *)(c[4] + r * 8064 + x) = x & 1 ? v : curve[v] >> 2;
+		}
+	return 0;
+}
+
 unsigned int stock_exec(uint32_t *c)
 {
 	const uint8_t mode = ((const uint8_t *)c)[0x9B];
 	struct pass *p = &pass[passes++];
+
+	if (mode == 23 && c == gm_st.sub) {
+		passes--;
+		return convert(c);
+	}
 
 	check(passes <= 24, 1);
 	check(!held, 2);	/* never in the heap's semaphore */
@@ -145,7 +197,7 @@ unsigned int mock_img_mix(const struct gm_mix *m)
 	check(m->in2 >= STRIP && m->in2 + 144 * 8064 <= SOURCE && !((m->in2 - STRIP) % 256), 67);
 	check(m->w == 4032 && m->w2 == 4032 && m->h == 144 && m->h2 == 144, 68);
 	check(m->weight1 == 0x100 && m->code == 0x10 && m->kind == 0 && m->cancel == 0xC0DE000E, 69);
-	check(m->weight2 == 0x20 || m->weight2 == 0x40 || m->weight2 == 0x80, 70);
+	check(m->weight2 == 0x80, 70);
 	starts[i] = m->in2 - STRIP;
 	if (i == 20)
 		order = 3;
@@ -174,7 +226,7 @@ static void shot(uint32_t wh, uint32_t flags, uint8_t mode)
 	CTRL8[0x8E] = mode ? 3 : 1;
 	CTRL8[0x9B] = mode;
 	passes = waits = finds = frees = freed = 0;
-	reads = mixes = order = 0;
+	reads = mixes = order = bands = 0;
 }
 
 static unsigned int ede17(void)
@@ -215,16 +267,21 @@ static uint8_t byte(const struct pass *p, unsigned int at)
 	return ((const uint8_t *)p->w)[at];
 }
 
-/* the next shot is the camera's own; then 0x20, 0x40, 0x80 */
-static void to_grain(void)
+/* the next shot is 0x80 (1) or 0x80 with the curve (2) */
+static void to_turn(uint32_t turn)
 {
-	while (gm_st.seen % 4 != 1) {
+	while (gm_st.seen % 3 != turn) {
 		shot(WH, 0, 1);
 		give = 0;
 		ede17();
-		give = PICTURE;
+		give = BLOCKS;
 	}
 	shot(WH, 0, 1);
+}
+
+static void to_grain(void)
+{
+	to_turn(1);
 }
 
 static void check_strip(void)
@@ -261,14 +318,18 @@ void harness_main(void)
 	volatile uint8_t *entry = (volatile uint8_t *)oly_hook_img_exec.entry;
 	uint32_t rel = oly_hook_img_exec.stub - oly_hook_img_exec.entry;
 	const struct gm_shot *s = gm_st.shot;
-	static const uint16_t weight[8] = { 0, 0x20, 0x40, 0x80, 0, 0x20, 0x40, 0x80 };
 
+	entry[0] = 0xDC;
+	for (int i = 0; i < 4; i++)
+		entry[1 + i] = rel >> (8 * i);
+	entry = (volatile uint8_t *)oly_hook_img_block_convert.entry;
+	rel = oly_hook_img_block_convert.stub - oly_hook_img_block_convert.entry;
 	entry[0] = 0xDC;
 	for (int i = 0; i < 4; i++)
 		entry[1 + i] = rel >> (8 * i);
 	TIMER = 0x100;		/* wraps during the run */
 	SEM_ID = 16;
-	give = PICTURE;
+	give = BLOCKS;
 	fail_mode = 0xFF;
 	for (uint32_t i = 0; i < 64; i += 4)
 		*(volatile uint32_t *)(END + i) = GUARD;
@@ -283,38 +344,58 @@ void harness_main(void)
 		check(passes == 1 && pass[0].at == (uint32_t)other && !gm_st.shots, 10);
 	}
 
-	/* two rounds: the camera's own, then three strengths */
-	for (uint32_t n = 0; n < 8; n++) {
+	/* another convert pass keeps the camera's curve and sharpening */
+	((uint8_t *)other)[0x9B] = 23;
+	block[0x4C / 4] = 0x001E0007;
+	harness_block(block, other);
+	check(block[0xE0 / 4] == 0x6F310BA2u && block[0x4C / 4] == 0x001E0007 && !gm_st.bands, 57);
+
+	/* the curve: rises, black to 12, white stays white, and about 13 less between */
+	for (int i = 1; i < 256; i++)
+		check(gm_level[i] >= gm_level[i - 1], 58);
+	check(gm_level[12] == 0 && gm_level[255] == 1023 && gm_level[128] == (1151 * 1023 + 1275) / 2550, 59);
+
+	/* three rounds: the camera's own, grain, grain with the curve */
+	for (uint32_t n = 0; n < 9; n++) {
+		const uint32_t weight = n % 3 ? 0x80 : 0, curve = n % 3 == 2, last = curve ? BLOCKS : PICTURE;
+
 		shot(WH, 0x00800000, 1);
 		check(ede17() == 0, 11);
-		check(s[n].weight == weight[n] && s[n].route == (weight[n] ? GM_GRAIN : GM_STOCK), 12);
-		if (!weight[n]) {
+		check(s[n].weight == weight && s[n].route == (weight ? GM_GRAIN : GM_STOCK) &&
+		      s[n].curve == curve, 12);
+		check(bands == (curve ? 21 : 0), 90);
+		if (!weight) {
 			check(passes == 2 && all_stock() && !waits && !reads && !mixes, 13);
 			continue;
 		}
 		check(passes == 3 && waits == 1 && finds == 1 && reads == 1 && mixes == 21, 14);
-		check(frees == 1 && freed == PICTURE && !gm_st.picture && !gm_st.active, 15);
+		check(frees == 1 && freed == BLOCKS && !gm_st.picture && !gm_st.active, 15);
 		check(byte(&pass[0], 0x9B) == 4 && pass[0].w[4] == PICTURE && pass[0].w[0] == RAW, 16);
 		for (int i = 1; i < 3; i++) {
 			const struct pass *p = &pass[i];
 
-			check(p->w[0] == PICTURE && p->w[7] == JPEG && p->w[0x2C / 4] == BUDGET, 17);
+			check(p->w[0] == last && p->w[7] == JPEG && p->w[0x2C / 4] == BUDGET, 17);
 			check(byte(p, 0x8E) == (i == 1 ? 3 : 1) && byte(p, 0x9B) == 21, 18);
 			check(half(p, 0x8C) == 776 + i && p->w[0x34 / 4] == 0, 19);
 		}
 		check(CTRL[0x2C / 4] == SIZE && CTRL[0] == RAW && CTRL[4] == 0xC0DE0004, 20);
 		check(s[n].develop_us == 1000 && s[n].load_us == 5000 && s[n].mix_us == 21 * 700, 21);
+		check(s[n].curve_us == (curve ? 21 * 300 : 0) && s[n].sharp == (curve ? 0x001E0007 : 0), 91);
 		if (n == 1)
 			check_strip();
 		/* the samples: the arithmetic of the mix, at rows the stand-in mixed */
 		for (int k = 1; k < 3; k++)
 			for (int b = 0; b < 32; b += 8) {
 				uint32_t p = s[n].sample[k][0] >> b & 255, t = s[n].sample[k][1] >> b & 255;
-				uint32_t v = p + t * weight[n] / 256;
+				uint32_t v = p + t * weight / 256;
 
 				check(s[n].sample[k][0] == 0x70C09010u, 22);
 				check((s[n].sample[k][2] >> b & 255) == (v > 255 ? 255 : v), 23);
 				check(t < 64 && (!(b & 8) || !t), 24);
+				v = v > 255 ? 255 : v;
+				if (curve)	/* colour bytes are the odd ones */
+					check((s[n].sample[k][3] >> b & 255) ==
+					      (b & 8 ? v : (uint32_t)gm_level[v] >> 2), 92);
 			}
 	}
 	uint32_t same = 0;
@@ -327,24 +408,26 @@ void harness_main(void)
 	to_grain();
 	give = 0;
 	check(ede17() == 0 && passes == 2 && all_stock() && finds == 1 && !frees && !reads, 28);
-	check(s[gm_st.shots - 1].route == GM_NO_ROOM && s[gm_st.shots - 1].weight == 0x20, 29);
-	give = PICTURE;
+	check(s[gm_st.shots - 1].route == GM_NO_ROOM && s[gm_st.shots - 1].weight == 0x80, 29);
+	give = BLOCKS;
 
 	/* each step that can fail: the blocks go back, and the camera makes the shot */
-	for (int k = 0; k < 5; k++) {
-		to_grain();
+	for (int k = 0; k < 8; k++) {
+		to_turn(k < 5 ? 1 : 2);
+		band_fail = k == 5 ? 1 : k == 6 ? 21 : 0;
+		no_unit = k == 7;
 		fail_mode = k == 0 ? 4 : 0xFF;
 		fail_status = 0x2D10;
 		read_status = k == 1 ? 3 : 0;
 		bad_byte = k == 2;
 		mix_fail = k == 3 ? 1 : k == 4 ? 21 : 0;
 		check(ede17() == 0 && passes == 3 && pass[1].at == (uint32_t)CTRL &&
-		      pass[2].at == (uint32_t)CTRL && frees == 1, 30 + k);
+		      pass[2].at == (uint32_t)CTRL && frees == 1, 93 + k);
 		check(s[gm_st.shots - 1].route == GM_FAILED && !gm_st.picture && !gm_st.active, 35);
 		check(s[gm_st.shots - 1].fail_step == (k == 0 ? GM_DEVELOP : k == 1 ? GM_LOAD :
-						      k == 2 ? GM_CHECK : GM_MIX), 36);
+						      k == 2 ? GM_CHECK : k < 5 ? GM_MIX : GM_CURVE), 36);
 		fail_mode = 0xFF;
-		read_status = bad_byte = mix_fail = 0;
+		read_status = bad_byte = mix_fail = band_fail = no_unit = 0;
 		if (gm_st.shots > 24)
 			gm_report();
 	}
@@ -385,9 +468,9 @@ void harness_main(void)
 	check(ede17() == 0 && passes == 2 && all_stock() && !finds, 48);
 	sem_result = 0;
 	to_grain();
-	give = PICTURE + 4 * 0x278C00u;		/* a picture there would leave the heap */
+	give = BLOCKS + 4 * 0x278C00u;		/* a picture there would leave the heap */
 	check(ede17() == 0 && passes == 2 && all_stock() && frees == 1 && !reads, 49);
-	give = PICTURE;
+	give = BLOCKS;
 
 	/* full: still works, and is counted */
 	give = 0;
@@ -395,14 +478,14 @@ void harness_main(void)
 		shot(WH, 0, 1);
 		ede17();
 	}
-	give = PICTURE;
-	while (gm_st.seen % 4 != 1) {
+	give = BLOCKS;
+	while (gm_st.seen % 3 != 2) {
 		shot(WH, 0, 1);
 		ede17();
 	}
 	uint32_t dropped = gm_st.dropped;
 	shot(WH, 0, 1);
-	check(ede17() == 0 && passes == 3 && mixes == 21 && frees == 1, 50);
+	check(ede17() == 0 && passes == 3 && mixes == 21 && bands == 21 && frees == 1, 50);
 	check(gm_st.dropped == dropped + 1 && !gm_st.picture && !gm_st.active, 51);
 
 	for (uint32_t i = 0; i < 64; i += 4)

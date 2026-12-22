@@ -12,6 +12,18 @@
 	add	4,sp
 	ret	[d2,a2],12
 
+	.section .fw.img_block_convert,"ax"
+	mov	a0,a2			/* the instructions the hook moves */
+	mov	a1,d2
+	mov	0x10102,d0
+	mov	d0,(0x18,a2)
+	mov	a2,d0
+	mov	d2,d1
+	add	-8,sp
+	call	_stock_block,[],0
+	add	8,sp
+	ret	[d2,a2,a3],16
+
 	/* arguments stay in D0 and D1; the saved registers are overwritten, as the camera may */
 	.section .fw.sem_wait,"ax"
 	mov	0x5eedbad2,d2
@@ -80,6 +92,17 @@ _sim_start:
 	mov	91,d1		/* it exits itself */
 	mov	1,d0
 	syscall
+
+	.global	_harness_block		/* as FUN_6f1fce8a calls it */
+_harness_block:
+	movm	[d2,d3,a2,a3],(sp)
+	add	-4,sp
+	mov	d0,a0
+	mov	d1,a1
+	call	fw_addr_img_block_convert,[d2,a2,a3],16
+	add	4,sp
+	movm	(sp),[d2,d3,a2,a3]
+	ret	[],0
 
 	.global	_harness_exec
 _harness_exec:

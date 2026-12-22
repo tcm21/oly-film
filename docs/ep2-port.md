@@ -349,7 +349,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     the filter task (0x3E, `FUN_6f5a28df`), which does the same read and mix, has 0x900.
   - **Seen in test 82:** out = min(255, picture + (texture x weight2 >> 8)) with weight1 0x100, byte for byte, so the weights need not
     sum to 0x100. Loading 241,152 bytes takes 12 to 18 ms, widening them by the CPU 0.37 s, 21 mix passes 0.79 s.
-  - **A curve after the mix, to take the texture's mean off (Dec 22, static and PC simulation; not built).** Grainy Film's second pass
+  - **A curve after the mix, to take the texture's mean off (Dec 22; `plugin/grainmix`, camera test 83, not run).** Grainy Film's second pass
     can be used, with a table of our own:
     - Not inside the encode: mode 21's route (`FUN_6f203b51`) has no node 4, so no curve. It takes a mode 23 pass, whose route
       (`FUN_6f203c48`) gets node 4 when ctrl+0x34 has 0x20000000.
@@ -366,6 +366,8 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
       (its end is the end of the blocks). After the last mix, run the curve in bands from the top, each written 0x176000 lower.
       A band of up to 189 rows never writes over rows still to be read (21 x 144, or 18 x 168). The result starts at the blocks' start.
     - Time: at least 0.1 s (one full pass in test 80 took 0.097 s); in bands not known (the mix took 0.79 s in 21 bands, 0.49 s in one).
+    - The camera's own route, handler and block code, run in the simulator on the plugin's ctrl: the same units as Grainy Film's and Soft
+      Focus's passes, our curve in the block, a unit matrix, and no colour unit in the encode.
     - Inferred, for the card test to check: brightness only, colour bytes unchanged. The same table is brightness only in a develop
       (`looklab/camera.py`), and Soft Focus sends colour through this pass, but with the straight line.
 - **The JPEG encoder and the grain hook point (Dec 13, static).**

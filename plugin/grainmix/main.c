@@ -1,19 +1,23 @@
 /*
- * grainmix: colour stills with the camera's own grain texture (the one Grainy Film adds), at three
- * strengths. A card diagnostic (FILMDEV.BIN), not in the firmware image. Built on plugin/memshot,
+ * grainmix: colour stills with the camera's own grain texture (the one Grainy Film adds), with and
+ * without a curve that takes its brightness off again. A card diagnostic (FILMDEV.BIN), not in the firmware image. Built on plugin/memshot,
  * whose route passed camera test 81.
  *
- * Counted from switching on, shots go: the camera's own, weight 0x20, 0x40, 0x80, the camera's own...
+ * Counted from switching on, shots go: the camera's own, weight 0x80, 0x80 with the curve, the camera's
+ * own... (Camera test 82, at f75d1d1, had 0x20, 0x40 and 0x80, no curve.)
  * For a shot with grain, the hook on img_exec
  *   1. takes 10 blocks of the JPEG heap without waiting (memshot says why); no room: camera's own;
  *   2. develops the raw frame there (ucMode 4);
- *   3. reads 241,152 bytes of the texture from flash into the space left behind the picture, and
+ *   3. reads 241,152 bytes of the texture from flash into the space left before the picture, and
  *      makes a strip of 160 picture rows from it, each row from a random place;
  *   4. mixes the strip into the picture in place, 144 rows a pass (img_mix, the camera's ucMode 24),
  *      starting each pass at a random place in the strip, so that no repeat shows;
- *   5. encodes the picture for each call of the camera's retry loop (ucMode 21), then frees.
+ *   5. for the curve: runs the picture through the camera's convert pass (ucMode 23, as Grainy Film does
+ *      after its mix) in 21 bands from the top, each written GM_SHIFT bytes lower, over the strip. The
+ *      hook on img_block_convert puts our curve in, in these passes only;
+ *   6. encodes the picture for each call of the camera's retry loop (ucMode 21), then frees.
  * If any step before the encode fails, the shot is the camera's own: the raw frame is untouched.
- * The texture is 0..63 with a mean of 25.7, so the picture gets brighter by 3, 6 or 13 of 255.
+ * The texture is 0..63 with a mean of 25.7, so the picture gets brighter by 13 of 255 at 0x80.
  *
  * FILMFX.LOG is written after 15 s without a still, once the JPEG heap is empty (at the latest after
  * 40 s): the camera's own card writes are not safe against ours (camera test 25).
@@ -35,6 +39,27 @@
 #define GM_QUIET_MAX_US 40000000u
 
 struct gm_state gm_st;
+
+/* Brightness 0..255 to 0..1023: x - 12.9, eased back to white from 190 up. Constant: the camera loads a
+ * curve again only when its address changes (FUN_6f1f5b0f). */
+const uint16_t gm_level[256] = {
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 8,
+	12, 16, 20, 24, 28, 32, 37, 41, 45, 49, 53, 57, 61, 65, 69, 73,
+	77, 81, 85, 89, 93, 97, 101, 105, 109, 113, 117, 121, 125, 129, 133, 137,
+	141, 145, 149, 153, 157, 161, 165, 169, 173, 177, 181, 185, 189, 193, 197, 201,
+	205, 209, 213, 217, 221, 225, 229, 233, 237, 241, 245, 249, 253, 257, 261, 265,
+	269, 273, 277, 281, 285, 289, 293, 297, 301, 305, 309, 313, 317, 321, 325, 329,
+	333, 337, 341, 345, 349, 353, 357, 361, 365, 369, 373, 378, 382, 386, 390, 394,
+	398, 402, 406, 410, 414, 418, 422, 426, 430, 434, 438, 442, 446, 450, 454, 458,
+	462, 466, 470, 474, 478, 482, 486, 490, 494, 498, 502, 506, 510, 514, 518, 522,
+	526, 530, 534, 538, 542, 546, 550, 554, 558, 562, 566, 570, 574, 578, 582, 586,
+	590, 594, 598, 602, 606, 610, 614, 618, 622, 626, 630, 634, 638, 642, 646, 650,
+	654, 658, 662, 666, 670, 674, 678, 682, 686, 690, 694, 698, 702, 706, 710, 715,
+	719, 723, 727, 731, 736, 740, 745, 749, 754, 759, 763, 768, 773, 778, 783, 787,
+	792, 797, 802, 807, 813, 818, 823, 828, 833, 838, 843, 849, 854, 859, 864, 869,
+	875, 880, 885, 890, 895, 900, 906, 911, 916, 921, 926, 931, 936, 941, 946, 951,
+	956, 961, 965, 970, 975, 980, 984, 989, 993, 998, 1002, 1006, 1011, 1015, 1019, 1023,
+};
 
 static uint32_t gm_heap_map(void)
 {
@@ -93,7 +118,7 @@ static unsigned int gm_develop(const uint32_t *ctrl)
 
 	for (unsigned int i = 0; i < GM_CTRL_WORDS; i++)
 		w[i] = ctrl[i];
-	w[0x10 / 4] = gm_st.picture;
+	w[0x10 / 4] = gm_st.image;
 	gm_set8((uint8_t *)w, 0x9B, 4);
 	return OLY_ORIG(img_exec)(w);
 }
@@ -106,7 +131,7 @@ static unsigned int gm_encode(uint32_t *ctrl)
 
 	for (unsigned int i = 0; i < GM_CTRL_WORDS; i++)
 		w[i] = 0;
-	w[0] = gm_st.picture;
+	w[0] = gm_st.image;
 	w[0x1C / 4] = ctrl[0x1C / 4];
 	w[0x2C / 4] = had_size = ctrl[0x2C / 4];	/* the budget; the JPEG's size after the pass */
 	w[0x38 / 4] = ctrl[0x38 / 4];			/* points at the cancel word */
@@ -135,6 +160,48 @@ static unsigned int gm_encode(uint32_t *ctrl)
 		*(uint16_t *)((uint8_t *)ctrl + 0x44) = (uint16_t)w[0x44 / 4];
 	return r;
 }
+
+/* One band through the camera's convert pass, in the size it has: FUN_6f5a026d's ctrl for a colour picture. */
+static unsigned int gm_convert(const uint32_t *ctrl, uint32_t in, uint32_t out, unsigned int rows)
+{
+	uint32_t *w = gm_st.sub;
+	uint8_t *c = (uint8_t *)w;
+
+	for (unsigned int i = 0; i < GM_CTRL_WORDS; i++)
+		w[i] = 0;
+	w[0] = in;
+	w[0x10 / 4] = out;
+	w[0x34 / 4] = 0x20000000u;	/* puts the colour unit, and so the curve, in the route */
+	w[0x38 / 4] = ctrl[0x38 / 4];
+	w[0x3C / 4] = ctrl[0x3C / 4];
+	gm_set16(c, 0x46, 4032);
+	gm_set16(c, 0x48, 4032);
+	gm_set16(c, 0x4A, rows);
+	gm_set16(c, 0x4E, 4032);
+	gm_set16(c, 0x50, rows);
+	gm_set16(c, 0x52, 2016);
+	gm_set16(c, 0x54, rows / 2);
+	w[0x68 / 4] = w[0x74 / 4] = (uint32_t)rows << 16 | 4032u;
+	gm_set16(c, 0x8A, 100);
+	gm_set8(c, 0x9B, 23);
+	return OLY_ORIG(img_exec)(w);
+}
+
+/* Our curve, in our convert passes only (img_exec hands the caller's ctrl on), and no sharpening of the
+   grain: the block still has the develop's. */
+static void gm_block(void *blk, void *ctrl)
+{
+	uint32_t *b = blk;
+
+	OLY_ORIG(img_block_convert)(blk, ctrl);
+	if (ctrl != gm_st.sub || ((uint8_t *)ctrl)[0x9B] != 23)
+		return;
+	if (!gm_st.bands++)
+		gm_st.sharp = b[0x4C / 4];
+	b[0x4C / 4] = 0;
+	b[0xE0 / 4] = (uint32_t)gm_level;
+}
+OLY_HOOK(img_block_convert, gm_block);
 
 static unsigned int gm_random(unsigned int below)
 {
@@ -179,22 +246,24 @@ static void gm_sample(struct gm_shot *s, unsigned int which)
 	for (unsigned int i = 0; s && i < GM_SAMPLES; i++) {
 		uint32_t row = gm_at[i].row, x = gm_at[i].x * 2u;
 
-		s->sample[i][which] = oly_rd32(gm_st.picture + row * GM_ROW + x);
+		s->sample[i][which] = oly_rd32(gm_st.image + row * GM_ROW + x);
 		if (which == 2)
-			s->sample[i][1] = oly_rd32(gm_st.picture + GM_PICTURE +
+			s->sample[i][1] = oly_rd32(gm_st.picture +
 				gm_st.start[row / GM_MIX_ROWS] + row % GM_MIX_ROWS * GM_ROW + x);
 	}
 }
 
-/* Develop, texture, mix. 0, or the step that failed, with its status. */
-static unsigned int gm_make(uint32_t *ctrl, struct gm_shot *s, unsigned int weight, unsigned int *status)
+/* Develop, texture, mix, curve. 0, or the step that failed, with its status. */
+static unsigned int gm_make(uint32_t *ctrl, struct gm_shot *s, unsigned int weight, bool curve,
+			    unsigned int *status)
 {
-	uint32_t strip = gm_st.picture + GM_PICTURE, source = strip + GM_STRIP;
+	uint32_t strip = gm_st.picture, source = strip + GM_STRIP;
 	uint32_t flash = GM_TEXTURE + gm_random((GM_TEXTURE_SIZE - GM_SOURCE) / 512u + 1) * 512u;
 	uint32_t t = OLY_TIMER_NOW(), t1;
 	struct gm_mix *m = &gm_st.mix;
 	bool ok;
 
+	gm_st.image = gm_st.picture + GM_SHIFT;
 	*status = gm_develop(ctrl);
 	t1 = OLY_TIMER_NOW();
 	if (s)
@@ -223,7 +292,7 @@ static unsigned int gm_make(uint32_t *ctrl, struct gm_shot *s, unsigned int weig
 	for (unsigned int i = 0; i < GM_PASSES; i++) {
 		/* in steps of 0x100 bytes: the camera's own second inputs are aligned well */
 		gm_st.start[i] = gm_random((GM_STRIP_ROWS - GM_MIX_ROWS) * GM_ROW / 0x100u + 1) * 0x100u;
-		m->in1 = m->out = gm_st.picture + i * GM_MIX_ROWS * GM_ROW;
+		m->in1 = m->out = gm_st.image + i * GM_MIX_ROWS * GM_ROW;
 		m->in2 = strip + gm_st.start[i];
 		m->cancel = ctrl[0x38 / 4];
 		m->w = m->w2 = 4032;
@@ -240,14 +309,35 @@ static unsigned int gm_make(uint32_t *ctrl, struct gm_shot *s, unsigned int weig
 	if (s)
 		s->mix_us = OLY_TIMER_ELAPSED(t, t1);
 	gm_sample(s, 2);
+	if (!curve)
+		return 0;
+
+	t = OLY_TIMER_NOW();
+	gm_st.bands = 0;
+	for (unsigned int i = 0; i < GM_PASSES; i++) {
+		uint32_t band = i * GM_MIX_ROWS * GM_ROW;
+
+		*status = gm_convert(ctrl, gm_st.image + band, gm_st.picture + band, GM_MIX_ROWS);
+		if (!*status && gm_st.bands != i + 1)
+			*status = 0xFFFF;	/* the route had no curve */
+		if (*status)
+			return GM_CURVE;
+	}
+	gm_st.image = gm_st.picture;
+	t1 = OLY_TIMER_NOW();
+	if (s) {
+		s->curve_us = OLY_TIMER_ELAPSED(t, t1);
+		s->sharp = gm_st.sharp;
+	}
+	gm_sample(s, 3);
 	return 0;
 }
 
 static void gm_begin(uint32_t *ctrl, struct gm_shot *s)
 {
-	static const uint16_t weights[4] = { 0, 0x20, 0x40, 0x80 };
+	static const uint16_t weights[3] = { 0, 0x80, 0x80 };
 	uint32_t heap = gm_heap_map();
-	unsigned int status = 0, step = 0, weight = 0;
+	unsigned int status = 0, step = 0, weight = 0, turn = 0;
 
 	gm_drop();		/* never held here; a leaked buffer would starve the camera */
 	gm_st.began = OLY_TIMER_NOW();
@@ -263,13 +353,14 @@ static void gm_begin(uint32_t *ctrl, struct gm_shot *s)
 	if (ctrl[0x68 / 4] != GM_WH || ctrl[0x74 / 4] != GM_WH || (ctrl[0x34 / 4] & ~GM_FLAGS_OK)) {
 		gm_st.route = GM_OTHER;
 	} else {
-		weight = weights[gm_st.seen++ % 4];
+		turn = gm_st.seen++ % 3;
+		weight = weights[turn];
 		if (weight) {
 			gm_st.route = GM_NO_ROOM;
 			gm_st.picture = gm_take();
 		}
 		if (gm_st.picture) {
-			step = gm_make(ctrl, s, weight, &status);
+			step = gm_make(ctrl, s, weight, turn == 2, &status);
 			gm_st.route = step ? GM_FAILED : GM_GRAIN;
 		}
 	}
@@ -281,6 +372,7 @@ static void gm_begin(uint32_t *ctrl, struct gm_shot *s)
 		s->wh = ctrl[0x68 / 4];
 		s->heap = heap;
 		s->weight = (uint16_t)weight;
+		s->curve = turn == 2;
 		s->fail_step = (uint8_t)step;
 		s->fail_status = (uint16_t)status;
 		s->route = gm_st.route;
@@ -344,9 +436,11 @@ void gm_report(void)
 	for (uint32_t i = 0; i < gm_st.shots; i++) {
 		const struct gm_shot *s = &gm_st.shot[i];
 
-		oly_log("shot %u %s weight %02x", i, route[s->route], s->weight);
+		oly_log("shot %u %s weight %02x curve %u", i, route[s->route], s->weight, s->curve);
 		oly_log("  develop %u us load %u us widen %u us", s->develop_us, s->load_us, s->widen_us);
 		oly_log("  mix %u us encode %u us in all %u us", s->mix_us, s->encode_us, s->wall_us);
+		if (s->curve_us)
+			oly_log("  curve %u us, sharpening was %08x", s->curve_us, s->sharp);
 		oly_log("  raw %08x picture %08x heap %04x mode %u", s->in, s->picture, s->heap,
 			s->first_mode);
 		oly_log("  jpeg %08x %u bytes quality %u calls %u", s->jpeg, s->bytes, s->quality,
@@ -361,6 +455,8 @@ void gm_report(void)
 		for (unsigned int k = 0; k < GM_SAMPLES && s->route == GM_GRAIN; k++)
 			oly_log("  at %u picture %08x texture %08x mixed %08x", k, s->sample[k][0],
 				s->sample[k][1], s->sample[k][2]);
+		for (unsigned int k = 0; k < GM_SAMPLES && s->curve_us; k++)
+			oly_log("  at %u after the curve %08x", k, s->sample[k][3]);
 	}
 	oly_log("report done: %u shots, %u dropped, heap now %04x", gm_st.shots, gm_st.dropped,
 		gm_heap_map());
@@ -374,6 +470,12 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 
 	oly_log_start();
 	oly_log("grainmix: loaded at %08x, %u bytes", load_base, image_size);
+	r = oly_hook_install(&oly_hook_img_block_convert);
+	oly_log("hook img_block_convert install %d", r);
+	if (r) {
+		oly_log_flush();
+		return;
+	}
 	r = oly_hook_install(&oly_hook_img_exec);
 	oly_log("hook img_exec install %d", r);
 	oly_log_flush();

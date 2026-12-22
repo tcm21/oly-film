@@ -93,11 +93,11 @@ Velvia at 3200: all passed. Open:
     the problem on the plant scene (4 at 0x80, 8.75 MB; the room not tried), so it is the way round it until then.
   - The lifted blacks (3, 6, 13 of 255). The look's curve comes before the mix, so it cannot correct the deepest
     blacks. **Grainy Film's curve pass can be used, with our own table and one more hook** (static, Dec 22; [ep2-port](../../ep2-port.md), "A
-    curve after the mix"; not built). On the PC, on test 82's strong room photo, "subtract the mean, ease back to white at the top"
+    curve after the mix"). On the PC, on test 82's strong room photo, "subtract the mean, ease back to white at the top"
     puts everything from brightness 6 up within 1 of the stock shot, and the deepest blacks at 6.9 (17.7 without the curve, stock
-    4.9). They cannot get all the way: grain only adds brightness there. A deeper toe crushes shadows (22 -> 16). Next, if the author
-    agrees: a card test (stock, strong, strong with the curve; Super Fine; a truly black subject), which must also show unchanged
-    colours, no step at the band edges and the time.
+    4.9). They cannot get all the way: grain only adds brightness there. A deeper toe crushes shadows (22 -> 16). Next: camera test 83
+    (`flashtest/ep2/83-graincurve`, `plugin/grainmix`, from the card, nothing flashed; written, not run): stock, strong, strong with the
+    curve, in Super Fine. It must also show unchanged colours, no step at the band edges and the time.
   - Time: widening 0.37 s and mixing 0.79 s (Grainy Film mixes in 0.48 s; ours is 21 passes) are the parts to shorten.
   - The random sequence restarts at every power-on; a finished version needs a start that varies.
   - Not tried: together with a film look, higher ISO, other sizes, a burst (run B, optional).

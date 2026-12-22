@@ -1,5 +1,5 @@
 """plugin/grainmix (card diagnostic): its hook on the image pass, in the GDB simulator (tests/sim/grainmix/),
-with stand-ins for the camera's JPEG heap, flash read and mix, linked as olyfw links a plugin."""
+with stand-ins for the camera's JPEG heap, flash read, mix and convert pass, linked as olyfw links a plugin."""
 
 import shutil
 import subprocess
@@ -10,13 +10,13 @@ from olyfw import fwapi, plugin
 
 GRAINMIX = ROOT / "plugin" / "grainmix"
 
-MOCKED = ("img_exec", "sem_wait", "sem_signal", "jpeg_heap_find", "jpeg_heap_free", "flash_read", "img_mix",
+MOCKED = ("img_exec", "img_block_convert", "sem_wait", "sem_signal", "jpeg_heap_find", "jpeg_heap_free", "flash_read", "img_mix",
           "psw_get", "irq_disable_all", "irq_mask", "irq_mask_restore")
 
 pytestmark = needs_toolchain
 
 
-def test_the_grain_is_mixed_into_three_shots_of_four(tmp_path):
+def test_the_grain_and_the_curve_go_into_two_shots_of_three(tmp_path):
     source = tmp_path / "source"
     shutil.copytree(GRAINMIX, source)
     for name in ("harness.c", "entry.S"):
