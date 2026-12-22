@@ -5,6 +5,7 @@ the loader's two edits and the plugin's room only, and reads back.
 The image functions in the table are static only (docs/notes/xz1/README.md)."""
 
 import os
+import re
 import struct
 import tomllib
 from pathlib import Path
@@ -41,6 +42,13 @@ def test_the_loaders_own_symbols_agree_with_the_table():
     table = {f.name: f.address for f in fwapi.load(ARCH / "firmware.toml").functions}
     for name in ("OlyTaskSleep", "OlyTaskCreate", "fat_load_file", "irq_mask", "dcache_purge_all"):
         assert f"{name.lower()} = 0x{table[name]:x};" in ld, name
+
+
+def test_the_hook_code_is_the_ep2s():
+    """Only comments and names differ, so the simulator tests of the E-P2's hooks.c (test_ep2_sim.py) speak for it."""
+    code = [re.sub(r"/\*.*?\*/|\s+", " ", (plugin.arch_dir(cam) / "hooks.c").read_text(), flags=re.S)
+            .replace("OLY_EP2_", "OLY_XZ1_").split() for cam in ("ep2", "xz1")]
+    assert code[0] == code[1]
 
 
 def calls_and_jumps(code: bytes, base: int) -> dict[int, list[tuple[int, int, int | None]]]:

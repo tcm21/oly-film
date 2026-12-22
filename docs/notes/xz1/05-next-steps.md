@@ -1,13 +1,13 @@
 # XZ-1: next steps (open items only)
 
-Dec 22, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md).
+Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (not run)](03-memory-and-colour-test.md).
 
 **Where it stands:** the loader and the `hello` plugin are on the camera (test 2). They load from flash, wait for the card and write a log.
-There are no hooks yet, so nothing changes a picture.
+No hook has run on it yet, and nothing changes a picture.
 
 **Goal of the first stage:** one film look in the JPEG and in live view, chosen in a card file. Menu, on-screen name and grain come later.
 
-Order: 1 and the probe of 4 (written together, run in one session), then 5. 3 is done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
+**Next: run tests 3 and 4 on the camera** (items 1 and 4, both written; `flashtest/xz1/4-memory-and-colour/README.txt`, about 20 minutes). Then 5. 3 is done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
 as `FILMDEV.BIN` flashes nothing.
 
 ## 1. Memory check (camera test 3, from the card)
@@ -15,10 +15,8 @@ as `FILMDEV.BIN` flashes nothing.
 Is the plugin's memory, 0x6F4C0000 to 0x6F4FE000, and the loader's stack above it (to 0x6F502000) left alone while the camera is used?
 Everything below depends on it.
 
-- [ ] Write the plugin: fill the free part of the area with a pattern, check it about once a second, log the count and any changed address. On the
-      E-P2 this was `testpayload` (tests 2 and 3, [ep2-port](../../ep2-port.md), "Second camera test"); it is not in `plugin/` any more.
-- [ ] Simulator test: a changed word is found and logged.
-- [ ] Run it as `FILMDEV.BIN` with sleep off: stills, a burst, a movie, playback, zoom, menus, an Art Filter, RAW Data Edit. HDMI if there is a cable.
+- [x] The plugin is `plugin/memcheck`, with simulator tests (Dec 23).
+- [ ] Run it: part A of [03](03-memory-and-colour-test.md).
 - Passed when no word changed over at least 240 checks. This also shows that the loader takes `FILMDEV.BIN` (not tried on the XZ-1).
 - If a word changed: its address says what to avoid. The blank run goes on to 0x6F663000, so there is room to move.
 
@@ -35,7 +33,7 @@ Everything below depends on it.
 Found and compared with the E-P2's: [README](README.md), "The image functions". The hook points for the matrix, tone curve and sharpening are in
 `cameras/xz1/arch/firmware.toml`, in RAM, with bytes that can be moved. Left open:
 
-- [ ] Whether RAW Data Edit uses the same builders, and in which mode.
+- [ ] Whether RAW Data Edit uses the same builders, and in which mode (test 4 makes one).
 - [ ] What the extra tone curve step is for (IMG_PARAM flag 0x2, `FUN_6ed4a78b`). A look's curve replaces its result.
 - [ ] Which settings the ids of `camera_info_get` name, and which queue carries the buttons (for choosing a look on the camera).
 
@@ -43,15 +41,15 @@ Found and compared with the E-P2's: [README](README.md), "The image functions". 
 
 The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are not the E-P2's.
 
-- [ ] Read-only probe plugin, from the card (camera test 4): log the matrix, curve address, sharpening and mode of each pass. Shoot each Picture Mode,
-      a few ISO values and white balances, and one Art Filter. It needs `cameras/xz1/arch/hooks.c` first (5).
+- [x] The read-only probe is `plugin/colourprobe`, with simulator tests and `decode.py` for its log (Dec 23).
+- [ ] Run it: part B of [03](03-memory-and-colour-test.md), only if part A passed.
 - [ ] Compare the logged stock matrix with the E-P2's. The 26 looks multiply the camera's own matrix, so they may carry over; the photos decide.
 - [ ] A camera model for the preview (`looklab/camera.py` knows only the E-P2), from RAW plus JPEG pairs.
 
 ## 5. First film look on the camera
 
-- [ ] `cameras/xz1/arch/hooks.c`, with simulator tests (the hook entries in `firmware.toml` are there). The cache
-      control register is the E-P2's (0x8070, the same driver code), so the E-P2's file should do. `filmlook` reads the work block at the E-P2's offsets; the XZ-1's differ (README).
+- [x] `cameras/xz1/arch/hooks.c`: the E-P2's code (Dec 23). First tried on the camera by `colourprobe`.
+- [ ] `filmlook` reads the work block at the E-P2's offsets; the XZ-1's are in `oly_target.h` (`OLY_WORK_*`, `OLY_PARAM_*`).
 - [ ] Camera test 5, from the card: one obvious look, to see that live view and the JPEG change together. Then Portra 400 against a stock pair.
 - [ ] `filmlook` split so that the colour part builds without the parts the XZ-1 lacks (menu rows, Fn, panel, on-screen name, grain, EXIF).
 - [ ] The look chosen in `FILMFX.CFG`; the looks from `FILMFX.LKS`.

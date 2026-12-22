@@ -87,6 +87,15 @@ int oly_fremove(const char *path);
    25: a settings save during a photo write broke the JPEG's directory entry). Off at boot. */
 void oly_file_read_only(bool on);
 
+/* Fields of the image pass that moved from the E-P2's places (docs/notes/xz1/README.md, "What moved"): the handler's
+   work block, then IMG_PARAM. */
+#define OLY_WORK_ISO 0x2Cu	/* s16; sharpness +0xBD, contrast, gradation, ucExpose, saturation, ucType, NF +0xC3 */
+#define OLY_WORK_SHARP 0xBDu
+#define OLY_WORK_PICMODE 0xC5u	/* ucFunc is the next byte */
+#define OLY_WORK_TCP 0xCDu
+#define OLY_PARAM_FLAGS 0x10u
+#define OLY_PARAM_MATRIX 0x14u
+
 /* Descriptor of a slot (lib/slots.c). */
 struct oly_slot {
 	uint32_t address;  /* the pointer word the firmware calls through */

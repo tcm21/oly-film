@@ -1,0 +1,3 @@
+# Card diagnostic: is the plugin's memory left alone while the camera is used (main.c)? Load it from the card
+# as FILMDEV.BIN: it then replaces the flashed plugin until the file is deleted. No hooks: it changes nothing.
+hooks = []
