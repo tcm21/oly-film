@@ -130,45 +130,10 @@ Most useful first. Explained in the test files under `tests/`.
   the panel closed. Not looked into. Not known whether test 65's plugin did the same. One thing to check first: while
   the panel is up, the display hook repaints it on nearly every frame before the stock job writes the layer addresses
   (test 68's log), which may make that write late.
-- **Plan (Dec 21, the author): the Fn panel can open while a directional menu is open** (the ISO, AF, WB or Drive
-  pick, opened with a direction key on the shooting screen). Reproduced Dec 22 ([04](04-camera-tests.md), card test 73),
-  the same for all four: the panel opens over the menu, the direction keys then move the panel but the dials still change
-  the menu's setting, and closing the panel leaves the menu up. Not a problem: Fn on the normal screen, the Super Control
-  Panel (the panel does not open over it), the panel opened first (the menu then does not open). Steps:
-  1. ~~Reproduce on the camera~~ done. The wanted behaviour is not stated yet: ignore Fn while a menu is open (assumed), or
-     close the menu and then open the panel.
-  1a. Wanted: ignore Fn while a menu is open (the author, Dec 22). The plugin's `fl_menu_up` (screen pixels, or no live view
-     build for 0.7 s) does not see these menus, and no state flag is known; the UI words read 0 ([15](15-in-camera-editor.md)).
-     Probe card written Dec 22, not run: `flashtest/ep2/74-fn-menu-probe` (log on, no photos): the existing per-Fn log lines
-     (opaque, edges, last build) for each menu against the plain screen. If they differ, the fix is a check in `fl_menu_up`;
-     if not, search Ghidra for the menu's state, or track the direction keys in the key hook.
-  1b. Probe run Dec 22 ([04](04-camera-tests.md), test 74): with a directional menu up the last OSD flip is to the first
-     buffer (0xAF010000), on the plain screen (also with the histogram or the level gauge) to the second (0xAF064600): 6 of 6
-     and 3 of 3. Built Dec 22 (`osdname_dirmenu`, used by the Fn hook only; simulator checks added; 513 tests pass): plugin
-     4bddf0d1, image d1b0c1dd. Card test 75 written, not run (`flashtest/ep2/75-fn-menu-fix`: part A from the card as FILMDEV.BIN, part B flash with a fallback image). The check is a flip parity, not a
-     menu flag, so the risk is Fn doing nothing on a plain screen; the test hunts for that. Not in `[known.*]` until it passes.
-  1c. Test 75 part A from the card (Dec 22): **failed**, the panel still opened in the menus (stopped, no log). So the flip
-     check of 1b does not hold (a parity of flips, from one run), or the plugin differs when run from FILMDEV.BIN. Next: part
-     A2 with the log on (`cardlog/`) to see `shown` per Fn. Not flashed; the image `d1b0c1dd` is not to be flashed.
-  1d. Test 75 part A2 log (Dec 22): the flip check is dead. `shown` follows our own panel drawing (a parity), got stuck on
-     0xAF010000 on the plain screen so Fn never opened the panel again, and blocked Fn when the panel was open (it could
-     not close). Replaced by the middle box's opaque share, which separated the cases in both logs (menus 9 to 28, plain 0,
-     plain with histogram 100): ignore Fn when the panel is closed and the share is 1 to 50 (panel mode only; simulator
-     checks pass). Card test 76 written, not run (`flashtest/ep2/76-fn-menu-pixels`, from the card only; no flash image
-     until it passes). Untried: grid, level gauge, AF frame on a plain screen.
-  1e. Test 76 (from the card, Dec 22): menus ignored Fn and the plain screens worked, except the crosshair grid, which reads 1
-     per cent of the box (the band was 1 to 50). Menus read 8 to 28, the level gauge 55, the histogram 100. Band now 4 to 40
-     (plugin 2fad6f66, simulator checks for the crosshair and the gauge). Card test 77 written, not run
-     (`flashtest/ep2/77-fn-menu-band`, from the card). Then a flash image with a fallback (test 69's image).
-  1f. Card test 77 passed (Dec 22, the author): menus ignore Fn, the crosshair grid and the other plain screens open the panel;
-     no log needed. Flash test 78 written, not run (`flashtest/ep2/78-fn-menu-flash`: image ca0dfcf8, plugin 2fad6f66, fallback
-     test 69's image). `[known.*]` in `cameras/ep2/camera.toml` to be updated after it passes. Open: the AF frame and focus
-     peaking on a plain screen were not tried.
-  2. Find how the plugin's Fn press handler decides to open the panel, and what it can read to tell that a directional
-     menu is up (a stock state flag or the menu's task, from the Ghidra project). The Super Control Panel already blocks
-     the panel, so find what that check reads and whether the four menus can use the same one.
-  3. Make the handler ignore Fn while any of the four menus is open; test in the simulator, then on the camera with a card
-     test for all four menus, and check that Fn still opens the panel on the normal shooting screen.
+- **Fn panel over a directional menu: done** (Dec 22, tests 75 to 78, [04](04-camera-tests.md)). Fn is ignored while the ISO,
+  AF, WB or Drive menu is open: with the panel closed, 4 to 40 per cent of the middle box opaque means a menu (menus read 8 to 28,
+  plain 0, crosshair grid 1, level gauge 55, histogram 100). Flashed, passed (image ca0dfcf8). Panel mode only. Open: the AF
+  frame and focus peaking on a plain screen were not tried; if Fn does nothing on one, read `opaque` with the log on.
 - Fn panel flicker on a change (test 62): fixed and flashed (test 69), only very rarely now
   ([04](04-camera-tests.md)). Never draw with interrupts off (test 67 froze).
 - The look tag flickered in test 67 (the build that froze). Not reported on in test 68.

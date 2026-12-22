@@ -754,3 +754,10 @@ does not compare with tests 35 and 36 (other patch); quantizers do (Standard, fu
 tell the cases apart, and `opaque` did not (the histogram alone reads 100). The OSD buffer on screen at the release did: ISO,
 AF, Drive and WB menus, and the ISO menu with the histogram and with the level gauge, all 0xAF010000; the plain screen, twice,
 and the plain screen with the histogram, 0xAF064600. Used for the fix (flash test 75, not run).
+
+## Fn ignored in a directional menu (tests 75 to 78, Dec 22): passed
+
+- **Test 75** (from the card, flip-buffer check): failed. The panel still opened in menus, then Fn stopped opening it on plain screens and could not close it. The flipped buffer follows our own drawing, a parity, not a menu flag.
+- **Test 76** (card, middle-box share, band 1 to 50): menus ignored Fn; the crosshair grid read 1 per cent and was blocked. Readings: menus 8 to 28, plain 0, crosshair 1, level gauge 55, histogram 100.
+- **Test 77** (card, band 4 to 40): passed.
+- **Test 78** (flashed, image ca0dfcf8, plugin 2fad6f66; fallback was test 69's image): passed. Menus ignore Fn, the panel opens and closes on every plain screen tried. Full suite 513 passed. Untried: AF frame and focus peaking on a plain screen.
