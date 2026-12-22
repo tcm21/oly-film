@@ -23,5 +23,5 @@ sha256 = "2fad6f6651427c9dfba37893e2ece617ce363f2ee298ad04e735258f2c491c0a"
 test = "test 78"
 
 [known.image]
-sha256 = "ca0dfcf8ebc0fc1ee320c2b6fb3549d06ccabfea6995b0ec3f62bd756ab7a485"
+sha256 = "ca0dfcf8ebc0fc1ec320c2b6fb3549d06ccabfea6995b0ec3f62bd756ab7a485"
 test = "test 78"
