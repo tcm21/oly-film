@@ -368,11 +368,13 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     - Time: 0.38 to 0.42 s in 21 bands (one full pass in test 80 took 0.097 s).
   - **Short passes cost 15 ms more each than their share of a long one,** in the mix (0.79 s in 21 passes, 0.488 s in one) and the curve alike.
     The hardware itself loses only 1 to 4 ms a pass (test 80's tiling passes). Most likely a live view pass is let in between, for
-    `img_exec` takes its semaphore (id at 0x6F1AC6EE) for each pass; not proven. `grainmix` for camera test 84 (not run) holds the semaphore for up to
+    `img_exec` takes its semaphore (id at 0x6F1AC6EE) for each pass. Camera test 84 (passed): holding it, 42 mix passes took 0.57 to 0.59 s, about 2 ms a pass more than
+    one full pass, and 21 curve passes 0.13 to 0.14 s; each time it was let go, getting it back took 8 to 13 ms. Who holds it then is inferred. `grainmix` holds the semaphore for up to
     0.15 s and runs its passes with `FUN_6f1ee184` (`img_pass`), which is `img_exec` without it.
   - **ctrl +0x95 is the bits a sample** (`FUN_6f202800`: 8, 9, 10, 12, 14, else 16). `FUN_6f592b9c` with +0x1F = 1 passes its +0x1E there and keeps
-    the width, so 0x10 mixes 4032 words of 16 bits a row, not 8064 bytes: half the samples, perhaps half the time. But brightness past 255 may
-    carry into the colour byte. Tried in test 84.
+    the width, so 0x10 mixes 4032 words of 16 bits a row, not 8064 bytes: half the samples. **Test 84: not usable as it is.**
+    The hardware works in 14 bits: `out = ((in1 >> 2) + (((in2 >> 2) * weight + 0x80) >> 8)) << 2`, colour byte high, brightness low (32 of 32 logged words). So brightness
+    keeps 64 levels, and past 255 it wraps to black and adds 1 to the colour byte. Passes 0.36 to 0.37 s instead of 0.57 to 0.59 s.
     - The camera's own route, handler and block code, run in the simulator on the plugin's ctrl: the same units as Grainy Film's and Soft
       Focus's passes, our curve in the block, a unit matrix, and no colour unit in the encode.
     - **Brightness only, colour bytes unchanged** (test 83: all 32 logged colour bytes the same, brightness within 0.5 of our table / 4). The same table is brightness only in a develop

@@ -97,11 +97,10 @@ Velvia at 3200: all passed. Open:
     puts everything from brightness 6 up within 1 of the stock shot, and the deepest blacks at 6.9 (17.7 without the curve, stock
     4.9). They cannot get all the way: grain only adds brightness there. A deeper toe crushes shadows (22 -> 16). **Done: camera test 83 passed** (Dec 22,
     [04](04-camera-tests.md)): the deepest blacks at 6.6 (17.4 without the curve, stock 4.7), the rest within 1, same colours, no steps.
-  - Time: 1.85 to 2 s longer than a stock shot with the curve. **Next: camera test 84** (`flashtest/ep2/84-grainfast`, `plugin/grainmix`,
-    from the card, nothing flashed; written, not run). The image semaphore held over several passes (15 ms lost at each of 42), a strip of 84
-    rows instead of 160 and its source read through the cache; estimated about 1.4 s a shot in all, from 2.2 to 2.4. Every third shot tries a
-    16-bit mix (perhaps 0.24 s less; may leave specks in white, which the develop's curve could prevent by stopping at 224).
-  - **Then: into `filmlook`** (the author wants it faster first, Dec 22), as a card test: the grain with a film look, chosen in the menu, before any flash.
+  - Time: **1.52 to 1.54 s a shot in all, 1.2 s longer than stock (camera test 84 passed, Dec 22,
+    [04](04-camera-tests.md)),** from 2.18 to 2.37 s. The 16-bit mix tried in it (0.23 s less) turns white black and keeps 64 brightness levels: dropped.
+    Left to gain, if wanted: widening during the develop pass (up to 0.16 s, not tried).
+  - **Next: into `filmlook`,** as a card test: the grain with a film look, chosen in the menu, before any flash.
   - The random sequence restarts at every power-on; a finished version needs a start that varies.
   - Not tried: together with a film look, higher ISO, other sizes, a burst (run B, optional).
 

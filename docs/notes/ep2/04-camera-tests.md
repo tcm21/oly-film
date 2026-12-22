@@ -908,3 +908,25 @@ All three grain shots took the grain route, no failed step.
 
 - Loading and widening were slower in the first scene; why is not known.
 - Not covered: a film look with the grain, higher ISO, other sizes, bursts (run B).
+
+## Strong grain, faster (test 84, Dec 22, no flash): run A passed, the 16-bit trial failed
+
+`flashtest/ep2/84-grainfast` (`plugin/grainmix` at `505241d`, plugin `4656a7a0`). Six single Super Fine shots at ISO 200, 1/4 s: the room
+(f/8) and the plant at the window (f/10), each stock, 0x80 with the curve, and the same mixed as 16-bit pixels (the trial). No failed step,
+no freeze, heap empty after each scene.
+
+| | Develop | Load | Widen | Mix | Curve | Encode | In all |
+|---|---|---|---|---|---|---|---|
+| Stock (2) | | | | | | 0.34 s | 0.34 s |
+| Test 83 (2) | 0.16 to 0.17 s | 0.02 to 0.03 s | 0.36 to 0.60 s | 0.78 to 0.82 s | 0.38 to 0.42 s | 0.40 s | 2.18 to 2.37 s |
+| Faster (2) | 0.16 s | 0.03 s | 0.16 s | 0.62 to 0.63 s | 0.15 to 0.16 s | 0.40 to 0.41 s | **1.52 to 1.54 s** |
+| 16-bit trial (2) | 0.16 to 0.17 s | 0.03 s | 0.15 to 0.16 s | 0.40 s | 0.15 s | 0.39 to 0.41 s | 1.30 to 1.31 s |
+
+- **The faster shots are as good as test 83's:** the logged mixes are exact (16 of 16 words each), brightness where the stock shot is 6 to 200 is
+  within 1.7 of it (6-15: 11.3 -> 11.4), median Cb and Cr within 0.25 where there is colour, except the plant's palest group (Cr -0.66).
+- **No lines:** steps at the pass edges (every 72 rows for the mix, 144 for the curve) are about as large as between other rows.
+- **The gain is from holding the image semaphore** (mix and curve), and from half the strip and a cached read (widening).
+- **The trial turns white black:** where brightness plus grain passes 255 it wraps round (99% of those pixels came out dark; the whole window). It also
+  keeps only 64 brightness levels. The room, with nothing that bright, looks right. Not worth 0.23 s: dropped.
+- Compression: quality number 14 in the room, 9 at the plant, as in test 83.
+- Not covered: a film look with the grain, higher ISO, other sizes, bursts (run B not taken).
