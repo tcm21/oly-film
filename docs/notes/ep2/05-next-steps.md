@@ -108,10 +108,6 @@ Explained in [14-lut-editor](../common/14-lut-editor.md), [16-card-looks](16-car
 
 Most useful first. Explained in the test files under `tests/`.
 
-- Found with the start failure test (Dec 22), not fixed: if the name's task (`osdname_start`) does not start, the look
-  panel still opens on Fn, but nothing draws it, and it keeps OK and the arrows from the camera until it closes (Fn,
-  another button or 10 s). `osdname_start` only logs the result. Never seen on the camera. A fix changes the plugin, so
-  it needs a camera test.
 - Small panel cases: a second press after a lost release, more than 16 queued keys.
 - The logger: that its lines stay for the next flush after a failing card write is not covered (the file layer's own
   failed write is), and nor is a `FILMFX.CFG` of 4096 bytes or more (low priority, since the plugin
@@ -133,6 +129,14 @@ Most useful first. Explained in the test files under `tests/`.
   AF, WB or Drive menu is open: with the panel closed, 4 to 40 per cent of the middle box opaque means a menu (menus read 8 to 28,
   plain 0, crosshair grid 1, level gauge 55, histogram 100). Flashed, passed (image ca0dfcf8). Panel mode only. Open: the AF
   frame and focus peaking on a plain screen were not tried; if Fn does nothing on one, read `opaque` with the log on.
+- **To do with the next plugin change (the author, Dec 22): an invisible Fn panel.** If the name's task does not start
+  (`osdname_start` only logs that), Fn still opens the look panel, but nothing draws it, and it keeps OK and the arrows
+  from the camera until it closes (Fn, another button or 10 s). Seen in the simulator only, never on the camera.
+  - Fix: `osdname_start` returns the task's result, and `plugin_main` leaves `panel_start` out when it failed. Fn then
+    steps the FILM LOOK row, as it does without the panel, and the camera keeps its keys, also on the RAW dialog.
+  - Test: in `sim_start_failures` (`test_ep2.c`), a boot with `osdname_task` refused: every hook but `queue_send` in, no
+    task running.
+  - Then a card run and a flash, together with the other change: too rare to flash for alone.
 - Fn panel flicker on a change (test 62): fixed and flashed (test 69), only very rarely now
   ([04](04-camera-tests.md)). Never draw with interrupts off (test 67 froze).
 - The look tag flickered in test 67 (the build that froze). Not reported on in test 68.
