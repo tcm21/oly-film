@@ -777,7 +777,8 @@ void sim_screen(int menu)
 	/* 0: the plain shooting screen, which the camera has on the second buffer (camera test 74);
 	   1: a menu over all the screen; 2: a directional menu (ISO, AF, WB, Drive): about a quarter of the
 	   middle box opaque (9 to 28 per cent on the camera), the buffer as on the plain screen;
-	   3: the plain screen with the histogram, the whole box opaque but not the edges */
+	   3: the plain screen with the histogram, the whole box opaque but not the edges;
+	   4: the crosshair grid, 1 per cent; 5: the level gauge, 55 per cent */
 	unsigned int b = menu == 1 ? 0 : 1;
 
 	*(volatile uint32_t *)OSD_FLIP_SLOT = (uint32_t)osdflip_entry;
@@ -786,10 +787,12 @@ void sim_screen(int menu)
 		osd_layer(0)[i] = osd_layer(1)[i] = 0;	/* what the last screen left */
 	for (unsigned int i = OSD_Y * OSD_PITCH; menu == 1 && i < (OSD_Y + OSDTEXT_H) * OSD_PITCH; i++)
 		osd_layer(b)[i] = 0x11;
+	/* the middle box starts at byte 50; bytes filled -> share of it opaque (a byte is two of its 120 pixels) */
+	static const uint8_t bytes[] = { 0, 0, 15, 60, 1, 33 };	/* 25, 100, 1 and 55 per cent */
+
 	for (unsigned int y = 0; y < OSDTEXT_H; y++)
-		for (unsigned int x = 50; x < (menu == 3 ? 110u : 65u); x++)
-			if (menu >= 2)
-				osd_layer(b)[(OSD_Y + y) * OSD_PITCH + x] = 0x11;
+		for (unsigned int x = 0; x < bytes[menu]; x++)
+			osd_layer(b)[(OSD_Y + y) * OSD_PITCH + 50 + x] = 0x11;
 }
 
 /* The panel's text as last asked for: the two lines (either may be NULL after a hide). */

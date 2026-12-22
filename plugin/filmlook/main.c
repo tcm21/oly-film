@@ -909,15 +909,15 @@ static const char *fl_tag_text(void)
 
 /*
  * The ISO, AF, WB and Drive menus (the directional ones) leave live view running and are not full
- * screen, so fl_menu_up misses them. What shows them is the middle box osdname_menu reads: 9 to 28
- * per cent of it opaque with one of them up, 0 on the plain screen, 100 with the histogram on a
- * plain screen (camera tests 74 and 75). Not the flipped buffer: that is a parity of our own
- * drawing and stuck on the first buffer on a plain screen (test 75). Only with the panel closed, when
- * Fn is about to open it; with it open the box holds the panel's own line. Untried on a plain screen with the
- * grid or the level gauge.
+ * screen, so fl_menu_up misses them. What shows them is the middle box osdname_menu reads, as the
+ * share of it opaque (camera tests 74 to 76): 8 to 28 with one of the menus up; 0 on the plain screen;
+ * 1 with the crosshair grid; 55 with the level gauge; 100 with the histogram. So 4 to 40 is a menu.
+ * Not the flipped buffer: that is a parity of our own drawing, stuck on the first buffer on a plain
+ * screen (test 75). Only with the panel closed, when Fn is about to open it; with it open the box holds
+ * the panel's own line. Untried: other drawings on a plain screen (AF frame, peaking).
  */
-#define FL_DIRMENU_MIN 1u
-#define FL_DIRMENU_MAX 50u
+#define FL_DIRMENU_MIN 4u
+#define FL_DIRMENU_MAX 40u
 
 static bool fl_dirmenu_pixels(unsigned int opaque)
 {

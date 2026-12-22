@@ -153,6 +153,10 @@ Most useful first. Explained in the test files under `tests/`.
      plain with histogram 100): ignore Fn when the panel is closed and the share is 1 to 50 (panel mode only; simulator
      checks pass). Card test 76 written, not run (`flashtest/ep2/76-fn-menu-pixels`, from the card only; no flash image
      until it passes). Untried: grid, level gauge, AF frame on a plain screen.
+  1e. Test 76 (from the card, Dec 22): menus ignored Fn and the plain screens worked, except the crosshair grid, which reads 1
+     per cent of the box (the band was 1 to 50). Menus read 8 to 28, the level gauge 55, the histogram 100. Band now 4 to 40
+     (plugin 2fad6f66, simulator checks for the crosshair and the gauge). Card test 77 written, not run
+     (`flashtest/ep2/77-fn-menu-band`, from the card). Then a flash image with a fallback (test 69's image).
   2. Find how the plugin's Fn press handler decides to open the panel, and what it can read to tell that a directional
      menu is up (a stock state flag or the menu's task, from the Ghidra project). The Super Control Panel already blocks
      the panel, so find what that check reads and whether the four menus can use the same one.

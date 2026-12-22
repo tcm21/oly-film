@@ -1424,6 +1424,16 @@ static void sim_panel(void)
 	SIM_CHECK(SIM_C_PANEL, sim_fn_release() == 77);
 	panel_tick();
 	SIM_CHECK(SIM_C_PANEL, sim_line(0, NULL));
+	/* the crosshair grid (1 per cent of the box) and the level gauge (55) are plain screens: Fn opens, Fn closes */
+	for (int scr = 4; scr <= 5; scr++) {
+		sim_screen(scr);
+		SIM_CHECK(SIM_C_PANEL, sim_fn_release() == 77);
+		panel_tick();
+		SIM_CHECK(SIM_C_PANEL, sim_line(0, "<Portra 400>"));
+		SIM_CHECK(SIM_C_PANEL, sim_fn_release() == 77);
+		panel_tick();
+		SIM_CHECK(SIM_C_PANEL, sim_line(0, NULL));
+	}
 	sim_screen(0);
 	/* nor on a screen that looks like live view but where nothing is being built */
 	SIM_TIMER -= 800000u;	/* counts down */
