@@ -90,7 +90,7 @@ Tasks 5 and 6 need a camera.
    test shots. Nothing needed for a first camera test is left to do without a camera. Open but not needed: how My Film 1 and 2 pick a mode.
 5. **Try the USB reader on a real GF1.** Needs a camera, but writes nothing. `gf1usb info` first, then `read --stock`. On 1.22 the
    dump should match the stock file outside the camera's own areas. It confirms service mode, the handshake and the memory map.
-   Then look at 0x7F64C0 to 0x7F69FF in the dump: the camera's own colour tables, zero in Panasonic's file (README).
+   Then look at 0x7F64C0 to 0x7F69F7 in the dump: the camera's own colour tables, zero in Panasonic's file (README).
 6. **Camera, last.** Only with the author's explicit go-ahead to build and flash (and against the licence note above), on a
    spare body, full battery. Order: the recovery keys with a card that
    has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER), a backup over USB, then a `GF1.AHX` of that unchanged backup, then a

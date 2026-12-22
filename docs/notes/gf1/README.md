@@ -76,7 +76,7 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 
 **What else changes the colour of a shot (Dec 22, from the recheck with the new Ghidra module)**
 
-- **The camera's own colour tables.** All 15 tables that +0x2C and +0x30 point to lie at file 0x7F64C0 to 0x7F69FF. That is inside 0x7F4000 to
+- **The camera's own colour tables.** All 30 tables that +0x2C and +0x30 point to (15 pairs) lie at file 0x7F64C0 to 0x7F69F7. That is inside 0x7F4000 to
   0x7F6DFF, which an update keeps from the camera. Panasonic's file has zeros there, which says nothing about a real camera: it may hold a
   correction made in the factory. A flash dump (`gf1usb read`) would show it.
 - **Intelligent exposure** adds a third 12 + 12 table (file 0x7F8C60, 0x7F8C78, 0x7F8C90, 0x7F8D20; values -24 to 0) and uses another table in place
@@ -86,7 +86,10 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
   modes are left alone.
 - **White balance past 272** (0x74275E1A) lowers the first gain only, down to 116/128 from 286 on.
 - **Live view gains are not the stills' gains:** they are also multiplied by 125/128 and by 0x74275DBC / 100 (100 at start), and by 224/255 when
-  0x74275ADC is 1. So a live view on the screen is not an exact measure of a photo's saturation.
+  0x74275ADC is 1 and a second byte is 0. So a live view on the screen is not an exact measure of a photo's saturation.
+- **A switch that turns the film mode's colours off for stills:** with bit 0x200 of 0x74276CB2 set (not identified), the four gains are all 0x40, the cross terms 0x28,
+  0x28, 0x54, 0x54, and the 12 + 12 values are off. A patched colour table would then do nothing.
+- The 12 + 12 values also have an on bit, bit 0 of file 0x7F975A. It is 1 in Panasonic's file, so they are in use.
 - A flag (0x74275DBB, 1 or 2; not identified) raises all four gains by 134/128 in some calls.
 - My Color changes the saturation bytes too: effect 9 by its own setting (-5 to 5), effects 0, 1 and 7 by fixed values.
 

@@ -34,8 +34,10 @@ Yes for most bad patches, no for a broken flash. The stock firmware has a startu
     (bracket) and 3 uses the self-timer setting. That is the order on the lever (manual p. 17), one sensor changing per step.
     SINGLE = 2 then gives exactly the action the manual describes.
 - `FUN_400c89f0` blinks two outputs (likely lamps), tries the card up to 11 times, and goes on with a normal start if there is no file. So the keys can be checked **without flashing**, with a card that has no `.AHX` on it.
-  The blinking comes before the card is read. `GF1E.AHX` is tried only when `GF1.AHX` cannot be opened. A `GF1.AHX` that is too short or has a bad line
-  is not flashed: it is read again, up to the 11 tries, and then the camera starts normally (Dec 22).
+  The blinking comes before the card is read. `GF1E.AHX` is tried only when `GF1.AHX` cannot be opened. A `GF1.AHX` under 0x600010 bytes, or
+  with a bad line before the last one, is not flashed: it is read again, up to the 11 tries, and then the camera starts normally. A bad or cut-off **last**
+  line passes and is flashed ("File format" below) (Dec 22).
+  AUTO BRACKET runs the same function and blinks the same way, so blinking proves the two buttons, not that the lever is on SELF-TIMER.
 - No version or model check was seen on this path. The start-up battery test (`FUN_4000224c`) looks to be skipped when these keys are held,
   so a full battery matters.
 
