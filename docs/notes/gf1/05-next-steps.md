@@ -19,8 +19,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   - a global big-endian column sum over every payload (8 columns; the file and `gf1fw` keep 16 at zero), forced to zero by the last 32 bytes,
     accumulated by `FUN_400c8695` and required zero by `FUN_400c86be`.
   Accepted payload is copied to the flash windows `0xB4A00000` / `0xB51Fxxxx` and written by NOR unlock
-  sequences (`FUN_400c7e80`, `AA`/`55` to `0x...AAA`/`0x...554`). MD5 (`FUN_40003504`) is gated behind the
-  coprocessor magic `0x12345678` at `0x985ca6d4` and an `A:\md5.bin` string — off the card path.
+  sequences (`FUN_400c7e80`, `AA`/`55` to `0x...AAA`/`0x...554`). MD5 (`FUN_40003504`) only checks the
+  face recognition data at 0x760000, off the card path.
 - **Header check (corrected Dec 19: it does apply to the framed image).** `FUN_400bbd2b` → `FUN_400c834c` →
   `FUN_400c8411` / `FUN_400c8402`, on image offset 0x6A0. The screen accepts 0x31 and 0x33 (test at
   0x4004AA92). A 1.22 camera refuses a file whose build word (0x6A2) is
@@ -60,7 +60,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   decompile with nothing unexplained, against 326 in `gf1_v122`; of 71 the notes cite, 69 against 29.
 - Rechecked Dec 22: the ten cited functions that use `extb` or `exth`, which the old module's C gets wrong, against the new C. The updater, header check, USB and
   recovery claims hold. The colour path had gaps: Intelligent exposure, Adobe RGB, live view gains, and +0x2C/+0x30, which are the camera's own data and not
-  known to be zero. See README, "What else changes the colour of a shot". The cited functions without `extb` or `exth` were not reread one by one.
+  known to be zero. See README, "What else changes the colour of a shot". The other cited functions were read the same day (not places the notes give only as an address, such as 0x4004A9B0). Wrong or missing: the MD5 and 0x760000 claims, and
+  **Standard's second set of colour tables in P, A, S and M** (README). `gf1fw` does not cover that set yet (0x7F72E0 to 0x7F72FF).
 - Compact view of a dump: `python research/gf1/ghidra/show.py <FILE> [maxchars] [func-substr ...]`.
 - Raw little-endian pointer search: `python tools/gf1/gf1_xref.py LO_HEX [HI_HEX]`.
 - `tools/` scripts stay out of git (they live outside the repos).
@@ -101,12 +102,10 @@ Tasks 5 and 6 need a camera.
 - Colour: which gain, cross term or sector is which colour, and the units, are unknown. Whether a mode swap alone gives a usable
   look is unproven.
 - A changed build word (0x6A2) having no side effect is untested; five other functions copy it.
-- What a camera keeps at 0x760000 to 0x7DFFFF is unknown (start at `FUN_4018cd68` and `FUN_4018ce27`). The normal update
-  keeps it, `GF1.AHX` does not.
+- 0x760000 to 0x7DFFFF is the face recognition data (traced Dec 22, 10-recovery). What 0x7E0000 to 0x7EFFFF holds is unknown; every update zeroes it.
 - The USB backup is read from the code, not tried. Less sure than the rest: that state 1 is recording, and the exact timing of the handshake.
 - The recovery keys come from the service manual and the firmware, not from a camera. Whether the chip has its own boot ROM is unknown.
-- `FUN_4002fe47` is assumed to be the battery check. The main write also needs the flash type byte 0x7414CED5 to be 2,
-  not traced.
+- `FUN_4002fe47` is assumed to be the battery check. The flash type byte 0x7414CED5 the writer needs to be 2 is always 2 (`FUN_400c6f45`, its only writer).
 - Not independently reviewed: the install/table trace, the recovery trace and the USB trace (the reviewer tool was not available or not
   used). Re-read the key claims in the disassembly before anything is flashed.
 - Nothing has run on hardware.

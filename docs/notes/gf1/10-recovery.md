@@ -22,7 +22,7 @@ Yes for most bad patches, no for a broken flash. The stock firmware has a startu
 | Lever | Code | Test | Action with both buttons held |
 |---|---|---|---|
 | SINGLE | 2 | `FUN_400ba305` | 0x74001FAC from 1 to 2: the manual's "temporary cancellation of INITIAL SETTINGS" (service mode until switched off) |
-| BURST | 0 | `FUN_400ba345` | Sets 0x74121502, another test mode, and 0x74001FAA, which is in the settings block. May stay on after power-off; **avoid** |
+| BURST | 0 | `FUN_400ba345` | Sets 0x74121502, another test mode, and then (`FUN_40001b54`, if 0x74001FAC is not 1) 0x74001FAA, which is in the settings block. May stay on after power-off; **avoid** |
 | AUTO BRACKET | 1 | `FUN_400ba37f` | Opens `A:\ESFFFFFF.BIN`, only sets a flag |
 | **SELF-TIMER** | **3** | `FUN_400ba2cb` | **`FUN_400c89f0(0)`: program `A:\GF1.AHX`, else `A:\GF1E.AHX`** |
 
@@ -65,14 +65,14 @@ uv run gf1ahx check E:/GF1.AHX --stock ../firmware/gf1-1.22/GF1__122.bin --dump 
 
 ### What it writes
 
-Same writer as the normal update: 0 to 0x7FC000.
+Same writer as the normal update: 0 to 0x7FC000. It does not check its own writes and never restarts the camera by itself (README, "From the menu to the flash").
 
 | File | Kept from the camera | Taken from the file |
 |---|---|---|
 | `GF1.AHX` | 0x7F4000 to 0x7F6DFF (likely factory adjustment), 0x1F8 bytes at 0x7F1E00 and 0x7F3E00 | All the rest, **including settings (0x7F0000 to 0x7F3FFF) and 0x760000 to 0x7DFFFF** |
 | `GF1E.AHX` | Nothing | Everything. **Never use with Panasonic's file: it would overwrite the adjustment data** |
 
-The normal update keeps the settings and 0x760000 to 0x7DFFFF; `GF1.AHX` does not. In Panasonic's file 0x760000 to 0x7DFFFF is all zeros. What a camera keeps there is not known (read through `FUN_400c7669`, reprogrammed by `FUN_400c767c`), so a stock `GF1.AHX` may lose some data of that camera. A backup of the camera's own flash would avoid that, and the firmware has a command for one ("Backup over USB" below). `A:\ROMDATA.BIN` and `A:\FIRMWARE.BIN` are named in the image, but no code was found that uses them.
+The normal update keeps the settings and 0x760000 to 0x7DFFFF; `GF1.AHX` does not. In Panasonic's file 0x760000 to 0x7DFFFF is all zeros. A camera keeps its **face recognition data** there (traced Dec 22, table at file 0x4CFA0C): two 64 KB copies of a list, then 18 places of 0x5400 bytes for 320 x 240 pictures cut out around a face, up to 3 for each entry. Read through `FUN_400c7669`, written by `FUN_400c767c`. So a stock `GF1.AHX` loses the registered faces, not factory data. Both ways also replace 0x7E0000 to 0x7EFFFF, which the camera saves with its settings (`FUN_400c7439`), by zeros; what is in it is not known. A backup of the camera's own flash would avoid that, and the firmware has a command for one ("Backup over USB" below). `A:\ROMDATA.BIN` and `A:\FIRMWARE.BIN` are named in the image, but no code was found that uses them.
 
 ## What it does not cover
 

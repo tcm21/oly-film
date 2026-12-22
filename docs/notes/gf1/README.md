@@ -9,7 +9,7 @@ Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930
 - **Container:** not encrypted, but framed: 32 data bytes + a big-endian u16, which is minus the sum of the 16 big-endian data words. All 262,145 frames match. `tools/gf1/gf1_deframe.py` strips it to `research/gf1/unpacked/gf1.bin` (8 MB + 32 bytes). Strip it before any analysis: on the raw file, code and strings look corrupted.
 - **Last 32 bytes:** not a hash. They are the last frame's payload, set so the global column checksum closes (see the updater section). The camera does check them.
 - **CPU:** MN10300 family. 99.2% of `call d32` targets reach a matching return (E-P2: 99.2%, random control 24.5%).
-- **Memory map:** file 0 to 0x510000 runs at 0x40000000. File 0x510000 to 0x6AB900 is copied to 0x7BC00000 by `FUN_400010e4`. Settings data at RAM 0x7400xxxx comes from the file's 0x7F0000 area (file = RAM - 0x74009CB4 + 0x7FA000). At boot `FUN_400c6f5c` copies file 0x7F4000 to 0x7FC000 to RAM 0x74003CB4, which is that offset. `FUN_40001000` copies file 0x4D1D90 to 0x4DE014 to RAM 0x741210F0 (menu lists and other initialised data).
+- **Memory map:** file 0 to 0x510000 runs at 0x40000000. File 0x510000 to 0x6AB900 is copied to 0x7BC00000 by `FUN_400010e4`. Settings data at RAM 0x7400xxxx comes from the file's 0x7F0000 area (file = RAM - 0x74009CB4 + 0x7FA000). At boot `FUN_400c6f5c` copies file 0x7F4000 to 0x7FC000 to RAM 0x74003CB4, which is that offset. `FUN_40001000` copies file 0x4D1D90 to 0x4DE014 to RAM 0x741210F0 (menu lists and other initialised data) and 0x4DE014 to 0x4E62D4 to 0x74425020.
 - **Shared code with the E-P2 is small:** 136 functions have the same masked first 40 bytes, out of about 9,200 on each side (E-P2 against XZ-1: 2,671). They sit in two clusters (GF1 0x4061xxxx and 0x4055xxxx); what they are has not been read.
 - **The image hardware registers differ:** the E-P2 colour unit is at 0x9B600A00 and its curve at 0x9B610000. The GF1 has no cluster of references to 0x9B60xxxx; its busy I/O pages are 0x9C00 to 0x9C02, 0x9A00 and 0xAB01.
 - **Film modes** are in the menu text (Dynamic, Nature, Smooth, Nostalgic, Vibrant, My Film 1 and 2). Their tables are found, see below.
@@ -21,7 +21,7 @@ Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930
 | Block | Table | Goes to |
 |---|---|---|
 | +0x08 | Curve, 70 bytes: 28 segments, each a 4-bit shift and a 16-bit slope | `FUN_7bc98a46`, then `FUN_7bcbaac2`: registers 0x9C002C10 (live view) and 0x9C002D10 (stills) |
-| +0x07 | Colour kind: 3 for modes 6, 7 and 8 (black and white), 4 for one scene setting | `FUN_7bc78bc3`, then registers 0xA6 (on), 0xA8 and 0xAA: a fixed colour, read as replacing the picture's own |
+| +0x07 | Colour kind: 3 for modes 6, 7 and 8 (black and white) and for My Color Monochrome, 4 for My Color Sepia | `FUN_7bc78bc3`, then registers 0xA6 (on), 0xA8 and 0xAA: a fixed colour, read as replacing the picture's own |
 | +0x14, +0x18 | Four cross terms, then four gains, 16 bits each; tungsten and daylight | `FUN_7bc7901e`, then registers 0x62 to 0x68 (cross terms) and 0x6A to 0x70 (gains) |
 | +0x24, +0x28 | 12 + 12 signed bytes; tungsten and daylight | `FUN_7bc78c75`, then registers 0x32 to 0x48 and 0x4A to 0x60 |
 | +0x2C, +0x30 | 12 + 12 signed bytes added to the two above. Zero in Panasonic's file, but part of the camera's own data (corrected Dec 22, below) | `FUN_7bc78c75` |
@@ -76,6 +76,11 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 
 **What else changes the colour of a shot (Dec 22, from the recheck with the new Ghidra module)**
 
+- **Standard has a second set of colour tables, for P, A, S and M.** `FUN_7bc7d896` picks it in those four modes (0x0B, 0x10, 0x11, 0x12; maker note shooting
+  modes 6, 7, 8 and 11) when the setting word 0x74001FAE is 0x102 (likely the sales region; an update keeps the camera's own), the initial settings are done, and
+  two words that are 1 in Panasonic's file (0x7F43DA, 0x7F731E) are 1. The cross terms and gains then come from file 0x7F72E0 and 0x7F72F0, and the 12 + 12
+  values from 0x7FA340 and 0x7FA360, at every contrast level. The curves stay the same. `gf1fw` does not know 0x7F72E0 to 0x7F72FF, so on such a camera an edit
+  of Standard's gains at 0x7FA200 to 0x7FA29F shows in the other modes only. The other film modes have no second set.
 - **The camera's own colour tables.** All 30 tables that +0x2C and +0x30 point to (15 pairs) lie at file 0x7F64C0 to 0x7F69F7. That is inside 0x7F4000 to
   0x7F6DFF, which an update keeps from the camera. Panasonic's file has zeros there, which says nothing about a real camera: it may hold a
   correction made in the factory. A flash dump (`gf1usb read`) would show it.
@@ -115,9 +120,9 @@ The card image (`GF1__122.bin`) is read and verified by `FUN_400c8583`, called f
 - **Per frame.** For each 34-byte frame, `FUN_400c82c8` sums the 16 big-endian data words and requires the trailing u16 to equal `(-sum) & 0xFFFF`. This is the container framing itself; all 262,145 frames pass.
 - **Global.** `FUN_400c8695` keeps a running big-endian sum of the payload words in 8 columns (it repeats every 16 bytes) across the whole file, and after the last frame `FUN_400c86be` requires them to be zero mod 0x10000. Panasonic's file meets a stricter rule, all 16 columns of a 32-byte payload at zero, and so does the patcher. The **last 32 bytes are the free term** that makes this hold; they are not a digest. The camera then sums the copy in RAM the same way a second time; the same trailer satisfies both.
 
-The accepted payload is copied straight into the flash staging windows (`0xB4A00000` / `0xB51Fxxxx`), then written by NOR-flash unlock sequences (`FUN_400c7e80`: `AA`/`55` to `0x...AAA`/`0x...554`), so there is no further gate between the checksum and the flash. What gets written is in "From the menu to the flash" below.
+The accepted payload is copied straight into the flash staging windows (`0xB4A00000` / `0xB51Fxxxx`), then written with the usual NOR unlock sequences (`AA`/`55` to `0x...AAA`/`0x...554`; `FUN_400c7e80` is the sector erase), so there is no further gate between the checksum and the flash. What gets written is in "From the menu to the flash" below.
 
-- **MD5 is present but off this path.** The firmware has a full MD5 (`FUN_40003504`), but it is gated behind a coprocessor magic (`0x12345678` at `0x985ca6d4`) and tied to an `A:\md5.bin` debug string, not the SD-card updater.
+- **MD5 is present but off this path** (corrected Dec 22). The only code that uses it (`FUN_40003504`) checks the face data at 0x760000: `FUN_4018f081` loads a 64 KB block to RAM 0x985CA6D4, wants 0x12345678 at its start, and compares the MD5 of its contents. There is no coprocessor in it.
 - **The header check does apply to this file** (corrected Dec 19; an earlier version of this page said it did not). `FUN_400bbd2b` calls `FUN_400c834c`, which reads the start of the card file. For a file that starts `fc dd 18 00`, as this one does, it takes the header at raw 0x70A, which is frame 53, image offset 0x6A0, and compares it with the running firmware's own at 0x400006A0:
 
 | Offset | Stock value | Check | Code if it fails |
@@ -137,11 +142,13 @@ The accepted payload is copied straight into the flash staging windows (`0xB4A00
 
 1. `FUN_4015e32b` looks for update files on the card. `GF1__???.BIN` is type 0x20000; `GF1__122.bin` matches it.
 2. `FUN_4001dea3` sends message 0x4001, and `FUN_400bbc0c` runs the header check and sends the code back. `FUN_4001deed` stores it at 0x74132F50.
-3. The screen's handler (0x4004A9B0, reached from a table at file 0x4D204C) tests the code. If `FUN_4002fe47` fails (likely the battery) it shows message 0x6E instead. Otherwise it opens screen 0x6003.
+3. The screen's handler (0x4004A9B0, reached from a table at file 0x4D204C) tests the code. If `FUN_4002fe47` fails (level 0x7413314F not 0 or 1, likely the battery: 5 and 6 end the session) it shows message 0x6E instead. Otherwise it opens screen 0x6003.
 4. That screen's list (0x74124338, file 0x4D4FD8) has two entries: 0 goes on, 3 cancels. The cursor starts on 3.
 5. `FUN_4001df17` sends message 0x4002 with the entry as the mode, and `FUN_400bbe4a` checks the sums and calls `FUN_400c770b`.
-6. For type 0x20000, `FUN_400c770b` first puts the camera's own data in the staged image: 0x760000 to 0x7E0000 (all zeros in the file), parts of 0x7F0000 to 0x7F3FFF (settings), and 0x7F4000 to 0x7F6DFF.
-7. The writer (`FUN_400c7ad0`, `FUN_400c7c9f`) in mode 0 writes 0 to 0x7FC000. Mode 1 would leave out 0x7F0000 and up, where most film tables are, but this screen does not offer it.
+6. For type 0x20000, `FUN_400c770b` first puts the camera's own data in the staged image: 0x760000 to 0x7E0000 (the camera's face data, zeros in the file), parts of 0x7F0000 to 0x7F3FFF (settings), and 0x7F4000 to 0x7F6DFF.
+7. The writer (`FUN_400c7ad0`; 0x400C7C9F is a place inside it) in mode 0 writes 0 to 0x7FC000. Mode 1 would leave out 0x7F0000 and up, where most film tables are, but this screen does not offer it.
+   It ignores the result of each erase and write and does not read the flash back. At the end it loops for good, pulsing port 0x8204: no restart was seen in it (Dec 22).
+   0x7E0000 to 0x7EFFFF, which the camera writes together with its settings, is not kept by any update: the file's zeros go there.
 
 So an edited film table is written to flash, and at the next boot it is copied to the RAM address that the film mode code reads. Mode 1's tables at 0x4A3640 are read from flash directly.
 
