@@ -17,6 +17,11 @@ testpaths = ["tests"]
 # 8 processes: two sessions testing at once still fit 16 cores
 addopts = "-n 8 --dist loadgroup"
 markers = [
+    # the four parts: tests/conftest.py puts every test file in exactly one
+    "looks: part 1, the looks, the camera model and the editor (looklab/, looks/)",
+    "plugin: part 2, the plugins' and runtime's code, in the simulator or built for the host (plugin/, sdk/)",
+    "firmware: part 3, the image builder, the loaders and the checks on built code (olyfw/, cameras/)",
+    "gf1: part 4, the Panasonic GF1 (lumixfw/, looklab/gf1.py)",
     "slow: fits a look, or compares the model with the camera's photos (needed after a change in looklab/ or looks/)",
     "sim: the runtime and film-look plugin in the simulator (needed after a change in plugin/, sdk/, cameras/, olyfw/ or looks/)",
 ]

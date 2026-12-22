@@ -337,17 +337,31 @@ Adobe's own profiles expect a RAW on their base profile, so fitting one to the c
 uv run pytest -rs
 ```
 
-It runs in 8 processes (`-n 0` for one, for a debugger or a single test). While working, run what the change can break;
-run everything before a commit, and before an image or plugin goes to the camera:
+The suite has four parts. Each test file is in exactly one (`PARTS` in `tests/conftest.py`; a new file must be added there):
 
-| Change in | Run |
+| Part | Covers | Run |
+|---|---|---|
+| `looks` | the looks, the camera model, the editor | `uv run pytest -rs -m looks` |
+| `plugin` | the plugins and the runtime, in the simulator or built for the host | `uv run pytest -rs -m plugin` (in WSL) |
+| `firmware` | the image builder, the loaders, the checks on built code | `uv run pytest -rs -m firmware` (in WSL) |
+| `gf1` | the Panasonic GF1 | `uv run pytest -rs -m gf1` |
+
+While working, run only the parts the change can break:
+
+| Change in | Parts |
 |---|---|
-| `lumixfw/` | `uv run pytest -rs -m "not slow and not sim"` |
-| `plugin/`, `sdk/`, `cameras/`, `olyfw/` | `uv run pytest -rs -m "not slow"` (in WSL) |
-| `looklab/` | `uv run pytest -rs -m "not sim"` |
-| `looks/` (the plugin's table is made from it), or several of these | `uv run pytest -rs` (in WSL) |
+| `looklab/` | `-m "looks or gf1 or (plugin and not sim)"` (`plugin` checks its C code against the model) |
+| `plugin/`, `sdk/` | `-m "plugin or firmware"` |
+| `olyfw/`, `cameras/` | `-m "firmware or plugin"` |
+| `lumixfw/` | `-m gf1` |
+| `looks/` (the plugin's table is made from it), or several of these | all four |
 
-`slow` tests fit looks or compare with the camera's photos; `sim` is `test_ep2_sim.py`.
+Before a commit, and before an image or plugin goes to the camera, all four must pass. Run them one part at a time, one after
+another: each already uses 8 processes (`-n 0` for one, for a debugger or a single test), so parts started together only
+compete. Fix a part that fails and run that part again, not the ones that passed, unless the fix touches their code.
+
+Two more markers narrow a part: `slow` (fits looks or compares with the camera's photos; `-m "looks and not slow"` is the
+quick half) and `sim` (`test_ep2_sim.py` and `test_preview.py`).
 
 The simulator tests need the toolchain with its GDB simulator (`mn10300-elf-run`) natively, so on
 Windows they skip. To run everything there, use WSL, with its own virtual environment so that the

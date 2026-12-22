@@ -26,6 +26,25 @@ needs_toolchain = pytest.mark.skipif(TOOLCHAIN is None, reason="no mn10300-elf t
 STOCK = Path(os.environ.get("EP2_STOCK") or ROOT.parent / "firmware" / "ep2-1.3" / "OLY_E_070_1302_0000_0000.BIN")
 
 
+# The four parts of the suite (`pytest -m looks`); tests/gf1/ is the fourth. Every test file is in exactly one.
+PARTS = {
+    "looks": "camera chart cube editor fit looks xmp",
+    "plugin": "card_files colourprobe ep2_sim filmgrain grain grainmix grainyprobe lookfile memcheck memshot nrskip "
+              "osdtext preview tonecurve toneprobe toning",
+    "firmware": "align container flashboot fwapi image irqoff isa payload plugin_build xz1_image xz1_loader",
+}
+PART_OF = {f"test_{name}.py": part for part, names in PARTS.items() for name in names.split()}
+
+
+@pytest.hookimpl(tryfirst=True)  # before -m picks
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    for item in items:
+        part = "gf1" if item.path.parent.name == "gf1" else PART_OF.get(item.path.name)
+        if part is None:
+            raise pytest.UsageError(f"{item.path.name} is in no part: add it to PARTS in tests/conftest.py")
+        item.add_marker(part)
+
+
 @cache
 def stock_image() -> bytes:
     """The stock E-P2 1.3 image; skips the test when it is absent."""
