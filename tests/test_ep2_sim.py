@@ -102,6 +102,7 @@ CHECKS = [
     "plugin/screenprobe",
     "plugin/rawprobe",
     "plugin/filmlook's name in EXIF",
+    "plugin/filmlook with a hook or a task that does not start",
     "interrupts restored",
 ]
 

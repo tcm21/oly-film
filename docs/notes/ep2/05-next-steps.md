@@ -108,11 +108,10 @@ Explained in [14-lut-editor](../common/14-lut-editor.md), [16-card-looks](16-car
 
 Most useful first. Explained in the test files under `tests/`.
 
-- Start failures: a hook or task start failing in `plugin_main` and `panel_start`, and the others being undone.
-  The mocked `OlyTaskCreate` always succeeds, and no test makes an install fail.
-- Card settings: nothing reads the shipped `card/FILMFX.CFG` and `card/everyday/FILMFX.CFG` against the option names
-  and look ids (both files are right, checked by hand Dec 22; the look editor replaces a wrong name without a word, so
-  its test would not notice). No test of a bad look name. An unknown key is covered.
+- Found with the start failure test (Dec 22), not fixed: if the name's task (`osdname_start`) does not start, the look
+  panel still opens on Fn, but nothing draws it, and it keeps OK and the arrows from the camera until it closes (Fn,
+  another button or 10 s). `osdname_start` only logs the result. Never seen on the camera. A fix changes the plugin, so
+  it needs a camera test.
 - Small panel cases: a second press after a lost release, more than 16 queued keys.
 - The logger: that its lines stay for the next flush after a failing card write is not covered (the file layer's own
   failed write is), and nor is a `FILMFX.CFG` of 4096 bytes or more (low priority, since the plugin

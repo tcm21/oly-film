@@ -57,13 +57,14 @@ enum sim_check {
 	SIM_C_SCREEN,	/* plugin/screenprobe: a snapshot of the layers per Fn release */
 	SIM_C_RAWPROBE,	/* plugin/rawprobe: keys, builds and EXIF calls in the log */
 	SIM_C_EXIF,	/* plugin/filmlook: the look's name in EXIF */
-	SIM_C_DONE,
+	SIM_C_START,	/* plugin/filmlook: a hook or a task that does not start */
+	SIM_C_DONE,	/* interrupts restored */
 };
 
 #define SIM_CHECK(n, cond)			\
 	do {					\
 		if (!(cond))			\
-			sim.fail |= 1u << (n);	\
+			sim.fail[(n) / 32u] |= 1u << ((n) % 32u);	\
 	} while (0)
 
 struct sim_slot {
@@ -80,7 +81,8 @@ struct sim_state {
 	uint32_t task_args[6];	/* mode, exinf, entry, stack, priority, stack size */
 	uint32_t tasks;
 	uint32_t key_code;
-	uint32_t fail;
+	uint32_t task_fail;	/* OlyTaskCreate refuses the task with this entry */
+	uint32_t fail[2];	/* a bit per sim_check */
 };
 
 volatile uint32_t mreg[5] SIM_PERSIST;
@@ -259,6 +261,8 @@ uint32_t c_OlyTaskCreate(void)
 	sim.task_args[3] = mreg[1];
 	sim.task_args[4] = sp[8] & 0xFFFFu;
 	sim.task_args[5] = sp[9];
+	if (sim.task_fail && sim.task_args[2] == sim.task_fail)
+		return (uint32_t)-1;
 	return ++sim.tasks;
 }
 
@@ -1330,6 +1334,7 @@ static bool sim_build_at(const int16_t *mat, int sharp, int contrast)
 /* The look panel (plugin/filmlook/panel.c) on the same stand-ins: keys as the key driver posts them,
    the panel's task by hand. */
 int panel_start(void);
+bool panel_ready(void);
 void panel_toggle(void);
 void panel_tick(void);
 const char *sim_panel_line(unsigned int l);
@@ -1669,6 +1674,124 @@ static void sim_osdtask_checks(void)
 	sim_any_sleep = false;
 }
 
+/* What plugin_main starts, in its order. */
+enum { SIM_H_BUILD, SIM_H_BUILD89, SIM_H_UPLOAD, SIM_H_EXIF, SIM_H_NR, SIM_H_FN, SIM_H_QUEUE, SIM_H_N };
+static struct oly_hook *const sim_start_hooks[SIM_H_N] = {
+	&oly_hook_img_curve_build, &oly_hook_img_curve_build89, &oly_hook_img_curve_upload,
+	&oly_hook_exif_serialize, &oly_hook_nr_build, &oly_hook_fn_release, &oly_hook_queue_send,
+};
+#define SIM_H_ALL ((1u << SIM_H_N) - 1u)
+
+/* Hook h is in place (`in`), or its entry holds the camera's own bytes. */
+static bool sim_hook_is(const struct oly_hook *h, bool in)
+{
+	const volatile uint8_t *e = OLY_UNCACHED(h->entry);
+
+	if (in)
+		return h->installed && e[0] == 0xdc;
+	for (unsigned int i = 0; i < h->length; i++)
+		if (e[i] != h->original[i])
+			return false;
+	return !h->installed;
+}
+
+static void sim_row_gone(void)
+{
+	SIM_MENU_STATES = 44;	/* ends the plugin's polling */
+}
+
+/* A boot of the plugin where hook `bad` (SIM_H_N: none) finds other bytes at its entry and the task
+   `task` (0: none) is refused: the hooks of `in` stay, the others leave the camera's code as it was, and
+   `tasks` tasks run. */
+static void sim_start_with(unsigned int bad, void (*task)(void), unsigned int in, unsigned int tasks)
+{
+	/* the last line is wrong: slot 1 stays as the line before it says */
+	static const char cfg[] = "filmlook.debuglog=off\r\nfilmlook.panel=on\r\nfilmlook.slot2=Velvia\r\n"
+				  "filmlook.slot1=Portra400\r\nfilmlook.slot1=Portra 400\r\n";
+	volatile uint8_t *e = bad < SIM_H_N ? OLY_UNCACHED(sim_start_hooks[bad]->entry) : 0;
+	bool panel = in >> SIM_H_QUEUE & 1u;
+	struct oly_cfg_stats st;
+	uint32_t before;
+
+	sim_boot();
+	lt.bad = 0;
+	lt.local[0x1D] = lt.local[0x1E] = lt.local[0x21] = 0;
+	SIM_MENU_STATES = 50;
+	SIM_MENU_COUNT = 9;
+	sim_menu_value = 1;
+	sim_strength = sim_grain = sim_art = sim_mode = 0;
+	sim_fn_setting = 2000;
+	sim_texts();
+	SIM_CHECK(SIM_C_START, sim_put("FILMFX  CFG", cfg, sizeof(cfg) - 1) != NULL);
+	sim_curve_wrap = filmlook_hookwrap_img_curve_build;
+	sim_curve89_wrap = filmlook_hookwrap_img_curve_build89;
+	sim_queue_wrap = filmlook_hookwrap_queue_send;
+	sim_on_sleep = sim_row_gone;
+	before = sim.tasks;
+	sim.task_fail = (uint32_t)task;
+	if (e)
+		e[0] ^= 0xFFu;
+	filmlook_main(OLY_LOAD_BASE, 0x1234);
+	if (e)
+		e[0] ^= 0xFFu;
+	sim.task_fail = 0;
+	sim_on_sleep = 0;
+	oly_file_read_only(false);
+
+	oly_cfg_get_stats(&st);
+	SIM_CHECK(SIM_C_START, st.applied == 4 && st.invalid == 1 && st.unknown == 0);
+	for (unsigned int i = 0; i < SIM_H_N; i++)
+		SIM_CHECK(SIM_C_START, sim_hook_is(sim_start_hooks[i], in >> i & 1u));
+	SIM_CHECK(SIM_C_START, sim.tasks - before == tasks);
+	SIM_CHECK(SIM_C_START, panel_ready() == panel);
+	/* the look on the stills and on live view, or on neither */
+	const int16_t *want = in & 1u << SIM_H_BUILD ? sim_film_portra : sim_mat_unit;
+
+	sim_look_build(0, sim_mat_unit);
+	SIM_CHECK(SIM_C_START, sim_look_mat(want));
+	sim_look_build(8, sim_mat_unit);
+	SIM_CHECK(SIM_C_START, sim_look_mat(want) && lt.bad == 0);
+	/* Fn opens the panel; without a panel it steps the row; without its hook it does nothing of ours */
+	sim_screen(0);
+	SIM_CHECK(SIM_C_START, sim_fn_release() == 77);
+	bool fn = in >> SIM_H_FN & 1u;
+
+	SIM_CHECK(SIM_C_START, sim_menu_value == (fn && !panel ? 2u : 1u));
+	/* the arrows are the camera's unless the panel is open */
+	*(volatile uint32_t *)0x603E60F0u = SIM_KEY_QUEUE;
+	SIM_CHECK(SIM_C_START, sim_key(0x02000005u, !(fn && panel)));
+	for (unsigned int i = 0; i < SIM_H_N; i++)
+		SIM_CHECK(SIM_C_START, oly_hook_remove(sim_start_hooks[i]) == 0 &&
+					       sim_hook_is(sim_start_hooks[i], false));
+}
+
+static void sim_start_failures(void)
+{
+	void flpanel_task(void), osdname_task(void); /* filmlook.c */
+
+	SIM_TIMER = 0x32345678u;
+	sim_delete("FILMFX  LKS");
+	sim_start_with(SIM_H_N, 0, SIM_H_ALL, 2);	/* nothing fails: the name's task and the panel's */
+	/* one of the two builders: the other is taken out again and nothing else starts */
+	sim_start_with(SIM_H_BUILD, 0, 0, 0);
+	sim_start_with(SIM_H_BUILD89, 0, 0, 0);
+	/* the others are left out, each on its own */
+	for (unsigned int h = SIM_H_UPLOAD; h <= SIM_H_FN; h++)
+		sim_start_with(h, 0, SIM_H_ALL & ~(1u << h), 2);
+	/* the panel: neither its hook nor its task without the other */
+	sim_start_with(SIM_H_QUEUE, 0, SIM_H_ALL & ~(1u << SIM_H_QUEUE), 1);
+	sim_start_with(SIM_H_N, flpanel_task, SIM_H_ALL & ~(1u << SIM_H_QUEUE), 1);
+	/* the log without its task: reported, and a flush by hand still writes */
+	sim_boot();
+	sim_delete("FILMFX  LOG");
+	sim.task_fail = (uint32_t)flog_flusher_task;
+	SIM_CHECK(SIM_C_START, oly_log_start() == -1);
+	sim.task_fail = 0;
+	oly_log("without a task");
+	oly_log_flush();
+	SIM_CHECK(SIM_C_START, sim_has("FILMFX  LOG", "without a task"));
+}
+
 static void sim_keys(void)
 {
 	if (++sim_key_sleeps != 1) {
@@ -1990,6 +2113,8 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	sim_rawprobe();
 	sim_panel();
 	sim_osdtask_checks();
+	sim_start_failures();
 	SIM_CHECK(SIM_C_DONE, mock_psw == SIM_PSW_IE);
-	sim_exit_code = sim.fail ? 1 + __builtin_ctz(sim.fail) : 0;
+	sim_exit_code = sim.fail[0] ? 1 + __builtin_ctz(sim.fail[0]) :
+			sim.fail[1] ? 33 + __builtin_ctz(sim.fail[1]) : 0;
 }

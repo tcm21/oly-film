@@ -343,7 +343,8 @@ the repository.
 
 | Path in `tests/` | What it covers |
 |---|---|
-| `test_ep2_sim.py`, `sim/runtime/` | The runtime (file layer, USB gate, log and cfg basics) and the film-look plugin's hooks, menu row and Fn button, in the simulator |
+| `test_ep2_sim.py`, `sim/runtime/` | The runtime (file layer, USB gate, log and cfg basics) and the film-look plugin's hooks, menu row and Fn button, and a hook or task that does not start, in the simulator |
+| `test_card_files.py` | The settings files in `card/`: every line is an option the plugin has, with a value it takes |
 | `test_flashboot.py`, `sim/loader/` | The FLASH loader: pinned bytes and boot scenarios |
 | `test_fwapi.py`, `test_container.py`, `test_payload.py` | Firmware API generator, `.BIN` container, FILMFX.BIN packing |
 | `test_plugin_build.py`, `test_image.py` | The plugin builds; the image built from stock passes `olyfw check` |
