@@ -51,6 +51,7 @@ their day: see Renames below.
 - A byte-identical rebuild of a camera-tested image needs no new test. `[known.*]` in `camera.toml` always holds the last
   passed build.
 - Check the log counters, not only the pictures: a look can look right in live view and still miss the still.
+- **A pointer in a firmware structure is only good in the calls that use it.** Camera test 79 froze because a hook on `img_exec` followed ctrl+0x3C in a pass that never sets it. Before a hook reads a field, check every caller of the hooked function, not only the ones of interest, and give the simulator test a caller that leaves rubbish there.
 
 ## Commits named in the notes
 

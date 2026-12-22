@@ -289,7 +289,7 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
        (bit 0x2 of its request); other mode 23 passes get the straight line at 0x6F310BA2.
 
     The JPEG is then encoded from 0xA1E2D260 by a mode 21 pass (`FUN_6f59bf4b`), so every art filter shot already takes
-    the develop, change, encode route a look with this texture would need. Camera test 79 (`plugin/grainyprobe`) times it.
+    the develop, change, encode route a look with this texture would need. Camera test 80 (`plugin/grainyprobe`) times it.
 
     The old note took step 4 for a copy of the picture and missed steps 1 and 2.
   - **The adaptive curve** belongs to the mode 4 develop (step 3), not to the second pass: mode 23 loads no +0xE4
@@ -374,7 +374,10 @@ core and engine), image-processor registers at 0x9B600000, and no 1948-byte bloc
     about 67 s for the image, and a RAW+JPEG still runs mode 1 twice.
   - The other way, a post-develop grain, needs the camera's two-pass route (as Grainy Film does):
     hook after the mode 4 develop, change the YCbCr frame, then let it encode. Harder to force.
-- **ctrl and the local block:** ctrl+0x3C is the IMG_PARAM pointer. `FUN_6f1fd007` copies:
+- **ctrl and the local block:** ctrl+0x3C is the IMG_PARAM pointer, but only in passes whose handler
+  reads it. Seven callers of `img_exec` leave their stack's old contents there: `FUN_6f1fb361`, `FUN_6f562be0` (the border fill
+  when live view changes frame) and `FUN_6f569a03` (mode 23), `FUN_6f568091` (16), `FUN_6f5a04d9`, `FUN_6f5a0d50` and
+  `FUN_6f5a3846` (26). A hook must not follow it there (camera test 79 froze). `FUN_6f1fd007` copies:
   - local+4: &ashMat (IMG_PARAM+0x10); local+0x18: shSv
   - local+0x1D–0x21, +0x23: sharpness, contrast, gradation, `ucExpose`, saturation, noise filter
   - local+0x25: picture mode through the map 0x6F3105B0 (ucColor 0..5 -> 0, 0, 1, 2, 3, 4; 6 and up -> 1)

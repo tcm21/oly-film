@@ -14,7 +14,8 @@
 #define FULL_MIX (3024u << 16 | 8064u)
 
 static uint8_t ctrl[0xA0] __attribute__((aligned(4))), param[0x70] __attribute__((aligned(4)));
-static uint32_t runs, takes;
+static uint32_t runs, takes, image_param;
+static const uint32_t rubbish[] = { 0, 0x5EED0A01, 0x9B600000, 0x6FFFFFFC, 0x12345678 };
 static uint16_t status;
 
 unsigned int harness_exec(void *c);
@@ -57,7 +58,7 @@ static void run(uint8_t mode, uint32_t in, uint32_t in_wh, uint32_t out, uint32_
 	w[0] = in;
 	w[2] = mode == 24 ? TEXTURE - PICTURE : 0;
 	w[4] = out;
-	w[0x3C / 4] = (uint32_t)param;
+	w[0x3C / 4] = image_param;
 	w[0x48 / 4] = in_wh;
 	w[0x68 / 4] = out_wh;
 	ctrl[0x9B] = mode;
@@ -73,6 +74,7 @@ void harness_main(void)
 	entry[0] = 0xDC;
 	for (int i = 0; i < 4; i++)
 		entry[1 + i] = rel >> (8 * i);
+	image_param = (uint32_t)param;
 	param[0x5B] = 0x4A;
 	*(uint32_t *)(param + 0x54) = 0x01000100;
 	for (unsigned int i = 0; i < 16; i++) {
@@ -88,6 +90,18 @@ void harness_main(void)
 		run(23, 0xAC000000, 640, 0xAC100000, 640, 2);
 	}
 	check(gp_st.passes == 0 && gp_st.count[8] == 20 && gp_st.count[23] == 20, 3);
+
+	/* the live view border fill on entering ART (FUN_6f562be0): 1920 wide, and like six other
+	   callers it leaves its own stack's rubbish where IMG_PARAM goes (camera test 79: froze) */
+	for (unsigned int i = 0; i < sizeof(rubbish) / sizeof(rubbish[0]); i++) {
+		image_param = rubbish[i];
+		run(23, 0xAC000000, 16u << 16 | 16, 0xAC100000, 1080u << 16 | 1920, 26);
+		run(26, 0xAC000000, 16u << 16 | 16, 0xAC100000, 1080u << 16 | 1920, 27);
+		run(4, 0xAC000000, 16u << 16 | 16, 0xAC100000, 1080u << 16 | 1920, 28);
+	}
+	image_param = (uint32_t)param;
+	check(gp_st.passes == 3 * sizeof(rubbish) / sizeof(rubbish[0]) && p[0].code == 0, 29);
+	gp_report();
 
 	/* the shot */
 	run(4, 0xAF000000, 3084u << 16 | 4092, PICTURE, FULL, 4);

@@ -761,3 +761,15 @@ and the plain screen with the histogram, 0xAF064600. Used for the fix (flash tes
 - **Test 76** (card, middle-box share, band 1 to 50): menus ignored Fn; the crosshair grid read 1 per cent and was blocked. Readings: menus 8 to 28, plain 0, crosshair 1, level gauge 55, histogram 100.
 - **Test 77** (card, band 4 to 40): passed.
 - **Test 78** (flashed, image ca0dfcf8, plugin 2fad6f66; fallback was test 69's image): passed. Menus ignore Fn, the panel opens and closes on every plain screen tried. Full suite 513 passed. Untried: AF frame and focus peaking on a plain screen.
+
+## Passes of a Grainy Film shot (test 79, Dec 22, no flash): froze
+
+`flashtest/ep2/79-grainyprobe` (`plugin/grainyprobe` at `f35b0b0`, plugin `bd720311`). The P shot worked (`PC225280.JPG`); the camera
+froze on turning to ART, with Cross Process selected from before. The log has two boots and no report, so no times.
+
+- **Cause (static, reproduced in the simulator):** the hook read `ucExpose` through ctrl+0x3C for every pass it kept. On
+  a change of the live view frame, `FUN_6f55cf76` runs a border fill (`FUN_6f562be0`, mode 23, output 1920 wide), which leaves that
+  pointer unset. The plugin took it for a big pass and read from whatever address the stack held.
+- **filmlook is not affected:** it follows ctrl+0x3C only inside the two curve builder hooks, for white balance, where the stock
+  builder follows it too.
+- Fixed: the pointer is read only in modes whose handler reads it, and only if it points into RAM. Test 80 repeats the test.

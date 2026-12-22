@@ -22,6 +22,7 @@
 #include "grainyprobe.h"
 
 #define GP_QUIET_US 15000000u
+#define GP_ART 0x20000000u	/* ctrl +0x34: an art filter pass */
 #define GP_DRAM 0xA0000000u	/* the uncached DRAM window */
 #define GP_DRAM_SIZE 0x10000000u
 #define GP_MIX_BYTES (GP_MIX_W * GP_MIX_H)
@@ -43,6 +44,22 @@ static bool gp_read(uint32_t *to, uint32_t a)
 	for (unsigned int i = 0; i < GP_POINTS; i++)
 		to[i] = oly_rd32(a + gp_at(i));
 	return true;
+}
+
+/* IMG_PARAM of a pass, or 0. Only for the passes whose handler reads it: seven callers of the others
+   leave what their stack held in ctrl +0x3C (the border fill of live view, FUN_6f562be0, and the
+   plane copies), and reading through that froze the camera on entering ART (camera test 79). */
+static uint32_t gp_param(uint32_t ctrl, uint8_t mode, uint32_t flags)
+{
+	uint32_t a;
+
+	if (mode > 5 && mode != 24 && !(mode == 23 && (flags & GP_ART)))
+		return 0;
+	a = oly_rd32(ctrl + 0x3C);
+	/* RAM, cached or not, with room for the structure */
+	if ((a & 3) || ((a >> 28) != 6 && (a >> 28) != 0xA) || (a & 0x0FFFFFFF) > 0x0FFFFF00)
+		return 0;
+	return a;
 }
 
 static struct gp_pass *gp_keep(bool big)
@@ -91,7 +108,6 @@ static unsigned int gp_exec(void *ctrl)
 		return OLY_ORIG(img_exec)(ctrl);
 	p = gp_keep(big);
 	if (p) {
-		param = oly_rd32(c + 0x3C);
 		p->mode = mode;
 		p->in = oly_rd32(c);
 		p->second = oly_rd32(c + 8);
@@ -100,8 +116,9 @@ static unsigned int gp_exec(void *ctrl)
 		p->flags = oly_rd32(c + 0x34);
 		p->in_wh = in_wh;
 		p->out_wh = out_wh;
-		p->code = (uint8_t)oly_rd8(param + 0x5B);
-		p->weights = oly_rd32(param + 0x54);
+		param = gp_param(c, mode, p->flags);
+		p->code = param ? (uint8_t)oly_rd8(param + 0x5B) : 0;
+		p->weights = param ? oly_rd32(param + 0x54) : 0;
 		if (mode == 24 && in_wh == (GP_MIX_H << 16 | GP_MIX_W) && gp_st.mixes < GP_MIXES) {
 			mix = &gp_st.mix[gp_st.mixes];
 			if (!gp_read(mix->picture, p->in) || !gp_read(mix->texture, p->in + p->second))
@@ -145,7 +162,7 @@ void gp_report(void)
 			  p->weights);
 		if (p->status)
 			oly_log("  status %04x", p->status);
-		if (!i || p->code != p[-1].code)
+		if (p->code)
 			oly_log("  code %02x", p->code);
 	}
 	for (uint32_t k = 0; k < gp_st.mixes; k++) {
