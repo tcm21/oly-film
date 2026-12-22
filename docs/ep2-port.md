@@ -913,7 +913,9 @@ What this shows:
 
 In the author's project folder (`tools/`, not in this repository): `archcheck.py`, `basefind.py`, `seeds.py`,
 `roundtrip.py`, `funcmatch.py` (masked byte-pattern search of E-PL3 functions in the E-P2). Ghidra
-project: `ghidra/project/ep2_v13.gpr` (txt231 MN10300 module, import with `NoReturnOff.java`).
+project for reading decompiled code: `research/ep2/ghidra-mn103/project/ep2_mn103.gpr` (nsud-dev/ghidra-mn103 module, `tools/ghm.sh`).
+The first project, `research/ep2/ghidra/project/ep2_v13.gpr` (txt231 module, `tools/ghl.sh`), is kept for its disassembly and old
+dumps; its C is wrong for `exth` and `extb` ([why](notes/ep2/01-firmware-and-cpu.md)).
 
 ## On-screen display (Dec 13)
 

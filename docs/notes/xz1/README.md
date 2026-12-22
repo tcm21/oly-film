@@ -14,6 +14,8 @@ Camera: the stock reflash (test 1, [01-stock-reflash-test.md](01-stock-reflash-t
 
 Block 0 imported at 0x6EC81420: 43,720 functions, 43.4% of the block disassembled, 183 error bookmarks (the E-P2's were 93 on a smaller block). Listing of the updater: `research/xz1/ghidra/out/updater_dump.txt` (37 functions, 0x6ED3350F to 0x6EF04622). Run with `tools/ghi.sh` and `tools/ghl.sh`.
 
+**This is still the old Ghidra module (txt231).** Its C is wrong for `exth` and `extb` ([why](../ep2/01-firmware-and-cpu.md)), and the updater and boot-order listings below contain `exth`. The E-P2 and GF1 notes were rechecked with nsud-dev/ghidra-mn103 on Dec 22; the XZ-1 has no project with it yet and was not rechecked.
+
 It is the E-P2's updater with the model number changed. Each point below was read in the decompiled code:
 
 | | E-P2 ([02-card-updater.md](../ep2/02-card-updater.md)) | XZ-1 |
@@ -97,6 +99,7 @@ Phase 1 onward follows the E-P2 only if step 5 passes.
 
 ## Open
 
+- Import block 0 with the new Ghidra module (as `tools/ghm.sh` does for the E-P2) and recheck the functions cited here that use `exth` or `extb`, before the next XZ-1 flash.
 - The `sign:` string at 0x6EE89674. (The update key is OK, camera-tested Dec 17.)
 
 - Whether the XZ-1 can be recovered if a flash fails.

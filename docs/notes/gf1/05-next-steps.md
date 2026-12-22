@@ -50,7 +50,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 
 ## Tools
 
-- Ghidra project `gf1_v122`, imported at `0x40000000` with a RAM overlay. Run a script:
+- First Ghidra project `gf1_v122` (old txt231 module; for disassembly, not for its C), imported at `0x40000000` with a RAM overlay. Run a script:
   `sh tools/gf1/gf1_ghidra.sh run <Script>.java '<WIN-OUTFILE>' <args...>` (scripts: Decomp, DumpRange `<lo> <hi> <out>`,
   GrepInsns, ListInsns, CallSites, Callers `<out> <depth> <addr...>`, Stats, DumpFuncs, AddRam, SeedFunctions,
   NoReturnOff). Output paths must be Windows form, e.g. `'<project>\research\gf1\ghidra\out\x.txt'`.
