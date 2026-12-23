@@ -3,7 +3,7 @@
 Status and the full first look: [README.md](README.md). This file is the handoff — open work plus the
 addresses, tools and verified facts a fresh session needs to resume without re-deriving them.
 
-**Scope and limits.** Static only. The author has a GF1 (Dec 23), not connected or tested yet; nothing has been flashed, and no patched image is kept.
+**Scope and limits.** Static only. The author has a GF1 (Dec 23), service mode seen over USB, nothing read yet; nothing has been flashed, and no patched image is kept.
 The author asked for the image patcher on Dec 19; it exists and is tested in software. Building an image meant for a
 camera, and flashing, still wait for the author's explicit go-ahead.
 Never commit the Olympus/Panasonic images or any built `.BIN`.
@@ -75,10 +75,10 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   notes about edits that P, A, S and M may not show; `gf1ahx` names everything Panasonic's file replaces.
 - Code: `oly-film` at `e087d56` (`lumixfw/patch.py`, `usbread.py`, `ahx.py`, `looklab/gf1.py` and `tests/gf1/`). Full suite in WSL: 628 passed, none skipped.
 - Not reread: places the notes give only as an address, such as the update screen's handler 0x4004A9B0.
-- **Next: task 5, on the author's GF1** (it only reads). Dec 23: `gf1usb info` runs on the Windows PC and libusb loads; no camera was connected. The author reads version 1.2 on the camera. That is very likely our 1.22: Panasonic's download page calls its newest GF1 firmware Ver 1.2 (May 10, 2010), and the file in it is `GF1__122.bin`. `gf1usb info` shows the exact number.
+- **Next: task 5, on the author's GF1** (it only reads). Dec 23: `gf1usb info` runs on the Windows PC and libusb loads; no camera was connected. The author reads version 1.2 on the camera. That is very likely our 1.22: Panasonic's download page calls its newest GF1 firmware Ver 1.2 (May 10, 2010), and the file in it is `GF1__122.bin`. `gf1usb info` shows the exact number. **Service mode works on the camera** (Dec 23): with the lever on SINGLE and DISPLAY + AF/AE LOCK held at power-on, Windows sees `04DA:2370`, "DMC-GF1", with no driver. Without a driver `gf1usb info` says "no Panasonic device found". Next: WinUSB with Zadig, then `gf1usb info`.
 - Not started: tasks 5 and 6 below.
 - The recovery file writer has run only against a model of the camera's reader; no recovery file is kept.
-- The USB reader has run only against a model of the camera.
+- The USB reader has read nothing from the camera yet, only from a model of it.
 - No image meant for a camera exists. Nothing pushed.
 
 ## Open work (most useful first)
