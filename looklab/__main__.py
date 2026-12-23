@@ -36,8 +36,8 @@ compare. It does not add the look to looks/.
 look of looks/ and a look file to take its place, whose file name is the new look's id.
 
 `gf1` writes a look's tone and colour as the curves and colour tables of a Panasonic GF1 film mode, in a text
-file for `gf1fw patch --edits` (`--tone-only`: just the curves). It makes no firmware image. One look's tone was
-tried on a camera, no colour yet.
+file for `gf1fw patch --edits` (`--tone-only`: just the curves). It makes no firmware image. One look was tried
+on a camera.
 """
 
 import argparse

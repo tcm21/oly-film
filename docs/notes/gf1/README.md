@@ -239,7 +239,7 @@ one film mode, in a text file for `gf1fw patch --edits`. It makes no update file
 - The hardware applies the curve to R, G and B each (GF1 test 2). Not known: how wide the slope registers are.
 - Best modes to replace: Dynamic or Nature; Dynamic B&W or Smooth B&W for black and white looks. Standard also changes Standard B&W.
 
-### A look's colour (Dec 23, not on the camera yet)
+### A look's colour (Dec 23; on the camera since Dec 24)
 
 `looklab gf1` now also writes the mode's ten colour tables (`looklab/gf1colour.py`; `--tone-only` leaves them alone). It takes the base mode's stock picture (Standard's), puts the look on it with the
 E-P2 model, and fits the 4 gains, 4 cross terms and 24 hue values for each contrast level and light, with the look's own curve in place.
@@ -249,5 +249,18 @@ E-P2 model, and fits the 4 gains, 4 cross terms and 24 hue values for each contr
 - Portra 400 in Dynamic, daylight, contrast 0: 2.7 of 255 from the look on average (12.8 with Dynamic's stock colour). Strong blues miss most (16). On the RAW of test 1's scene: median 0.3, 95 % within 2.0.
 - Left out: the look's warmth and toning, since no table tints a grey. The camera's white balance adjustment can stand in for the warmth.
 - The tungsten tables are made with the same model, which was measured in daylight only.
+
+**GF1 test 3: Portra 400's tone and colour in Nostalgic (Dec 24, passed).** Daylight, against the look put on a Standard shot of the same minute (Cb, Cr distance, of 255):
+
+| | Camera | Model said | Stock Nostalgic (before, dimmer light) |
+|---|---|---|---|
+| Wall, pot, leaves, tatami, blue bag | 0.8 to 2.6 | 0.9 to 1.9 | 2.3 to 5.7 |
+| Wood leg, dark wood | 5.1 | 6.2, 2.0 | 8.9, 4.5 |
+| Orange mat | 5.3, 10.4 | 5.5, 11.4 | 10.3, 12.2 |
+| Red ball | 8.6 | 14.2 | 19.6 |
+
+- Over all flat patches: colour 2.6 on average (median 1.5), brightness 3.0. So the decoded tables hold for real objects, not only for a monitor.
+- Strong orange and yellow stay a little weaker than the look, pale warm walls a little stronger.
+- The look turns a red ball orange, on the camera and in the target alike: that is the look's own matrix on the GF1's red, not a fault of the tables.
 
 Way back from a bad flash: [10-recovery.md](10-recovery.md).

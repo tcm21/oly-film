@@ -95,12 +95,11 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **GF1 test 2 done (Dec 23): the colour tables are decoded** (README, "Measured on the camera"): what every gain, cross term and hue number does, with units. The author has no colour chart; a chart on the
   monitor was used (`flashtest/gf1/02-colour/`). No flash was needed.
 - **A look's colour: done in `looklab gf1`** (Dec 23, README "A look's colour"). Portra 400 for Dynamic is in `out/gf1/portra400-colour-dynamic/edits.txt` (not in git), not built into an image.
-- **Image for GF1 test 3 built (Dec 23, the author said to), not flashed:** Portra 400's tone and colour in **Nostalgic** (the author's choice), `out/gf1/portra400-nostalgic/GF1__122.bin` (not in git), sha256
-  `d7c58501...df88cb6`, build 0x32, floor 0x2F. 447 bytes differ from Panasonic's file: the header and Nostalgic's curves and colour tables. Dynamic is stock again in it. The checks pass, also against
-  the image now on the camera and for going back to Panasonic's file. Some scene modes borrow Nostalgic's tables (README) and may change too.
-- **Next: GF1 test 3.** Before the flash: a colourful still scene in daylight, with greens, a blue and skin or wood, in Nostalgic and Standard, contrast 0 (it was at -1 in test 2). Then the update, and the same shots.
+- **GF1 test 3 passed (Dec 24): Portra 400's tone and colour in Nostalgic**, `out/gf1/portra400-nostalgic/GF1__122.bin`, sha256 `d7c58501...df88cb6`, build 0x32, from the update menu. Colour 2.6 of 255 from the look on average
+  over the scene, as the model said (README, "A look's colour"). Dynamic is stock again. Photos: `flashtest/gf1/03-portra400-nostalgic/`.
+- **Next:** `gf1usb read` with this image on the camera. Then, as the author likes: whether reds going orange is wanted, more looks in other modes in one image, tungsten light, live view and movies.
 - Not started: task 6 below.
-- The camera now runs the patched image (above). The next image has build 0x32. Nothing pushed.
+- The camera now runs test 3's image (above). The next image needs `--build 0x33`. Nothing pushed.
 
 ## Open work (most useful first)
 
