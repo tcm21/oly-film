@@ -21,7 +21,7 @@ Prepared Dec 23, 2026. **Not run.** Steps: `flashtest/xz1/8-toning/README.txt`. 
   are written with the gamma curve (+0xE4) plus the look's tint, and the camera's mark at 0x60621DA8 is cleared, so the next pass loads the stock curve again.
 - **Which look a pass has:** the E-P2's plugin has one look for everything; here the picture mode picks it and only the build knows. So each build notes its control block, mode
   and look, and the upload takes the note, once. This is safe because build (`FUN_6ed37257`) and upload (`FUN_6ed372cd`) are steps of one pass, with the same control block,
-  and `img_exec` holds one semaphore around all of it (read in the C). A pass from another builder (modes 10 to 14, 16, 21 to 23) finds no note, or one of another mode or control block, and stays stock.
+  and `img_exec` holds one semaphore around all of it (read in the C). A pass from another builder (modes 10 to 14, 16, 21 to 23, 28) finds no note, or one of another mode or control block, and stays stock.
 - **The upload is the E-P2's** (read in the C): it sends +0xE4 only when it differs from the mark, Cross Process's three curves clear the mark, and the other way round. New on the
   XZ-1: a gamma curve made in RAM (0x60873DD0, Grainy Film) is always sent.
 
