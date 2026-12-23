@@ -75,7 +75,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   notes about edits that P, A, S and M may not show; `gf1ahx` names everything Panasonic's file replaces.
 - Code: `oly-film` at `e087d56` (`lumixfw/patch.py`, `usbread.py`, `ahx.py`, `looklab/gf1.py` and `tests/gf1/`). Full suite in WSL: 628 passed, none skipped.
 - Not reread: places the notes give only as an address, such as the update screen's handler 0x4004A9B0.
-- **Next: task 5, on the author's GF1** (it only reads). Dec 23: `gf1usb info` runs on the Windows PC and libusb loads; no camera was connected.
+- **Next: task 5, on the author's GF1** (it only reads). Dec 23: `gf1usb info` runs on the Windows PC and libusb loads; no camera was connected. The author reads version 1.2 on the camera. That is very likely our 1.22: Panasonic's download page calls its newest GF1 firmware Ver 1.2 (May 10, 2010), and the file in it is `GF1__122.bin`. `gf1usb info` shows the exact number.
 - Not started: tasks 5 and 6 below.
 - The recovery file writer has run only against a model of the camera's reader; no recovery file is kept.
 - The USB reader has run only against a model of the camera.
