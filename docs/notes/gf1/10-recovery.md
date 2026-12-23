@@ -65,7 +65,18 @@ uv run gf1ahx check E:/GF1.AHX --stock ../firmware/gf1-1.22/GF1__122.bin --dump 
 
 ### What it writes
 
-Same writer as the normal update: 0 to 0x7FC000. It ignores failed writes and ends in an endless loop; what the camera does then is not known (README, "From the menu to the flash").
+Same writer as the normal update: 0 to 0x7FC000. It ignores failed writes and ends in an endless loop that very likely resets the camera (below).
+
+**Reread in the new disassembly on Dec 23** (keys, file reader, merge, erase, write, end). The earlier claims hold. New or sharper:
+
+- **RAM:** the image waits at 0xB4A00000 to 0xB51FFFFF. Of the 411 functions `FUN_400c89f0` reaches by direct calls (8 indirect calls not followed), none but the
+  recovery code itself names an address in it. Buffers reached only through pointers would not show.
+- **Interrupts are off** from the first instructions of the RAM copy of the writer (0x400C7ACC) to the end. The write routine and the erase routine run from RAM too.
+- **Blocks:** 64 KB steps from 0 to 0x7EFFFF, then 8 KB steps to 0x7FBFFF: 133 erases, startup code first. 0x7FC000 and up is never touched.
+- **The end is very likely a chip reset:** 0, then 1 to port 0x8204, over and over. The startup code clears the same port (0x40001222), and the exception entry at 0x4000006A ends the same
+  way (0x4010E489). So the camera should restart by itself. Not seen on a camera. **Let go of the keys once the lamps blink**: held through a restart they would start the whole write again.
+- **No sign of failure:** a failed erase or word is ignored, and the lamps do not show progress while writing. How long the write takes is not known. Never switch off or take the battery out early.
+- The author's backup, encoded by `gf1ahx` and put through the model of the reader, the merge and the write ranges, gives the same flash back byte for byte (in memory, no file made).
 
 | File | Kept from the camera | Taken from the file |
 |---|---|---|

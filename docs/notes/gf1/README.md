@@ -157,7 +157,7 @@ The accepted payload is copied straight into the flash staging windows (`0xB4A00
 5. `FUN_4001df17` sends message 0x4002 with the entry as the mode, and `FUN_400bbe4a` checks the sums and calls `FUN_400c770b`.
 6. For type 0x20000, `FUN_400c770b` first puts the camera's own data in the staged image: 0x760000 to 0x7E0000 (the camera's face data, zeros in the file), parts of 0x7F0000 to 0x7F3FFF (settings), and 0x7F4000 to 0x7F6DFF.
 7. The writer (`FUN_400c7ad0`; 0x400C7C9F is a place inside it) in mode 0 writes 0 to 0x7FC000. Mode 1 would leave out 0x7F0000 and up, where most film tables are, but this screen does not offer it.
-   It waits for each erase and word to finish, but ignores a reported failure and compares nothing afterwards. At the end it clears four registers and loops for good, pulsing port 0x8204. What the camera then does (switch off, restart, stay on) is not known (Dec 22).
+   It waits for each erase and word to finish, but ignores a reported failure and compares nothing afterwards. At the end it clears four registers and loops for good, pulsing port 0x8204. Very likely that is a chip reset, so the camera restarts (Dec 23, 10-recovery).
    0x7E0000 to 0x7EFFFF, which the camera writes together with its settings, is not kept: Panasonic's file has zeros there, and they are written.
 
 So an edited film table is written to flash, and at the next boot it is copied to the RAM address that the film mode code reads. Mode 1's tables at 0x4A3640 are read from flash directly.

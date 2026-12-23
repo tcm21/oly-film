@@ -80,8 +80,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   Panasonic's file. Results: README, "What the author's camera holds".
 - **Recovery keys tried (Dec 23): the lamps blinked** on the author's GF1, DISPLAY + AF/AE LOCK with the lever on SELF-TIMER and no `.AHX` on the card. That proves the
   two buttons, not the lever (AUTO BRACKET blinks the same way) and not the writer.
-- **Next: reread the writer's path in the disassembly** (`FUN_400c89f0`, `FUN_400c86d4`, `FUN_400c8904`, the flash writes), as "Not independently reviewed" below asks.
-  Then task 6 from the unchanged backup on: that flashes, so it needs the author's go-ahead.
+- **The recovery path was reread (Dec 23) and holds** (10-recovery, "What it writes"). It is a second reading by the same kind of reader, not an outside review.
+- **Next: task 6 from the unchanged backup on.** That flashes, so it needs the author's go-ahead. After it, compare a new `gf1usb read` with the backup.
 - Not started: task 6 below.
 - The recovery file writer has run only against a model of the camera's reader; no recovery file is kept.
 - No image meant for a camera exists. Nothing pushed.
@@ -113,7 +113,7 @@ Task 6 needs a camera.
 - 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). What 0x7E0000 to 0x7EFFFF holds is unknown; Panasonic's file zeroes it, and `gf1ahx` says so.
 - The recovery keys blink the lamps on the camera (Dec 23), but no file has been programmed with them. Whether the chip has its own boot ROM is unknown.
 - `FUN_4002fe47` is assumed to be the battery check. The flash type byte 0x7414CED5 the writer needs to be 2 is always 2 (`FUN_400c6f45`, its only writer).
-- Not independently reviewed: the install/table trace, the recovery trace and the USB trace (the reviewer tool was not available or not
+- The recovery trace was reread on Dec 23 and the USB trace worked on the camera. Not independently reviewed: the install/table trace, the recovery trace and the USB trace (the reviewer tool was not available or not
   used). Re-read the key claims in the disassembly before anything is flashed.
 - On hardware only service mode, the USB backup and the recovery keys without a file were tried (Dec 23).
 - Raw dumps: `research/gf1/ghidra/out/` (updater: `tbl`, `ih`, `ui3`, `ty2`, `cp`, `mn`, `di`; recovery: `ahxd`, `ahxk`,
