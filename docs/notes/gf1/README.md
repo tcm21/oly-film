@@ -252,15 +252,17 @@ E-P2 model, and fits the 4 gains, 4 cross terms and 24 hue values for each contr
 
 **GF1 test 3: Portra 400's tone and colour in Nostalgic (Dec 24, passed).** Daylight, against the look put on a Standard shot of the same minute (Cb, Cr distance, of 255):
 
-| | Camera | Model said | Stock Nostalgic (before, dimmer light) |
+| | Camera | Model said | Stock Nostalgic in the same light (model) |
 |---|---|---|---|
-| Wall, pot, leaves, tatami, blue bag | 0.8 to 2.6 | 0.9 to 1.9 | 2.3 to 5.7 |
-| Wood leg, dark wood | 5.1 | 6.2, 2.0 | 8.9, 4.5 |
-| Orange mat | 5.3, 10.4 | 5.5, 11.4 | 10.3, 12.2 |
-| Red ball | 8.6 | 14.2 | 19.6 |
+| Wall, pot, leaves, tatami, blue bag | 0.8 to 2.6 | 0.9 to 1.9 | 3.1 to 10.5 |
+| Wood leg, dark wood | 5.1 | 6.2, 2.0 | 11.6, 4.2 |
+| Orange mat | 5.3, 10.4 | 5.5, 11.4 | 10.7, 15.5 |
+| Red ball | 8.6 | 14.2 | about 40 |
 
+- The daylight was about 2.3 times brighter and 8 % warmer after the flash than before it. The camera and the look are compared in shots 4 seconds apart, so that does not touch the result. The photos of stock
+  Nostalgic are from the dimmer light; the last column is the model's stock Nostalgic for the new light (it matches the old photos within 0.5 to 4.0). `light.py` in the test's folder.
 - Over all flat patches: colour 2.6 on average (median 1.5), brightness 3.0. So the decoded tables hold for real objects, not only for a monitor.
 - Strong orange and yellow stay a little weaker than the look, pale warm walls a little stronger.
-- The look turns a red ball orange, on the camera and in the target alike: that is the look's own matrix on the GF1's red, not a fault of the tables.
+- The look turns a red ball orange, on the camera and in the target alike: that is the look's own matrix on the GF1's red, not a fault of the tables (hue 20 degrees from the look, 3 from the change of light).
 
 Way back from a bad flash: [10-recovery.md](10-recovery.md).
