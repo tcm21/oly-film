@@ -86,9 +86,12 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   just before as a marker, was back at its backed-up value, so the settings came from the file.
 - **Read back after the recovery (Dec 23, `out/gf1/flash-after-recovery.bin`): clean.** Firmware, film tables, adjustment data (0x7F4000 to 0x7F6DFF) and 0x760000 to 0x7DFFFF equal the backup. 2,991 bytes
   differ, all in 0x7E0000 to 0x7EFFFF and the settings (0x7F0000 to 0x7F3FFF), which the camera writes in use.
-- **Next: the first patched image**, one film mode's tone curves, through the normal update menu (`gf1fw patch`). It needs the author's go-ahead to build and to flash.
+- **First patched image built (Dec 23, the author said to), not flashed:** Portra 400's tone in Dynamic, `out/gf1/portra400-dynamic/GF1__122.bin` (not in git), sha256 `1077142b...2f2edd`, build 0x31,
+  floor 0x2F. 123 bytes differ from Panasonic's file: the header and Dynamic's five curves (280 bytes edited). Frame and column sums checked a second way. A camera with it takes the stock file back.
+- **Next:** before the flash, shots of one still scene in Dynamic and Standard with everything fixed; then the update through the menu; then the same shots. Standard is the control. The flash is the
+  author's to do.
 - Not started: task 6 below.
-- No patched image meant for a camera exists. Nothing pushed.
+- One patched image meant for the camera exists (above), not flashed. Nothing pushed.
 
 ## Open work (most useful first)
 
