@@ -1,12 +1,12 @@
 # XZ-1: next steps (open items only)
 
-Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, not run)](06-highlight-shadow-test.md).
+Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, part A passed)](06-highlight-shadow-test.md).
 
 **Where it stands:** the first film looks are flashed (test 6, image `624605d9...`, plugin `xzlook` `43721715...`). The picture mode picks the look: Vivid Teal Orange,
 Natural stock, Flat Portra 400, Portrait Reggie Portra (by `FILMFX.CFG`; Tri-X without it), Monotone stock. They are in the JPEG, live view, movies and RAW Data
 Edit. The loader still runs a `FILMDEV.BIN` from the card first. The first stage (one look, chosen in a card file) is done.
 
-**Next: camera test 7** ([06](06-highlight-shadow-test.md)): Highlight and Shadow, and Reggie Portra as Portrait's default. Built and checked on the PC, not run on the camera.
+**Next: part B of camera test 7, the flash** ([06](06-highlight-shadow-test.md)): Highlight and Shadow, and Reggie Portra as Portrait's default. Part A passed (Dec 23): from the card, the photos match the model.
 Files: `flashtest/xz1/7-highlight-shadow/`. After it: choosing a look on the camera (item 6), or toning. Item 2 can be done at any time.
 Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.
 
@@ -58,7 +58,8 @@ The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are no
 - [x] Skin by a window, movies, burst, flash, sleep (test 6, part A).
 - [ ] Photos in bright daylight with strong colours.
 - [x] Highlight and Shadow for the four looks that have them (Reggie Portra, Reggie Superia, CineStill, Vision3 250D), and Portrait is Reggie Portra by default: built Dec 23.
-- [ ] Run it: camera test 7, [06](06-highlight-shadow-test.md). After it passes, its hashes go into `cameras/xz1/camera.toml`.
+- [x] From the card: camera test 7 part A, passed (Dec 23), [06](06-highlight-shadow-test.md).
+- [ ] Flash it: part B. After it passes, its hashes go into `cameras/xz1/camera.toml`.
 - [ ] Toning, for Ektachrome, Kodachrome and Velvia. It needs a hook on the curve upload; the three channel tables are at the E-P2's address (static only).
 - [ ] Looks from `FILMFX.LKS`.
 - [x] The image is built, checked and laid out with its fallback (Dec 23).

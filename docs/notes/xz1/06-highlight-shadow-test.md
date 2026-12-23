@@ -1,6 +1,6 @@
 # XZ-1 camera test 7: Highlight and Shadow, Reggie Portra by default
 
-Prepared Dec 23, 2026. **Not run.** Steps: `flashtest/xz1/7-highlight-shadow/README.txt`. Part A runs the plugin from the card, part B flashes it.
+Prepared Dec 23, 2026. **Part A passed** (Dec 23), part B (the flash) not run. Steps: `flashtest/xz1/7-highlight-shadow/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |
 |---|---|
@@ -31,3 +31,26 @@ Prepared Dec 23, 2026. **Not run.** Steps: `flashtest/xz1/7-highlight-shadow/REA
   Natural and Monotone keep the camera's; the same curve keeps its address; eight other curves in a row never take the loaded buffer; a bad curve address is left alone.
 - All four test parts pass. `olyfw --camera xz1 check`: the two loader edits and the plugin are in the image, everything else is stock.
 - Not shown on the PC: that 0x60621DA4 is what the C says, and how the curves look. The log and RAW Data Edit of one photo, before and after, show both.
+
+## Result of part A (Dec 23)
+
+**Passed** (the author's report, the log and the photos). `flashtest/xz1/7-highlight-shadow/result/`: PC230171 to PC230185, one movie, the log.
+
+- **Log:** hooks 0/0, five settings lines read, nothing refused (rows, range, pointer, curve pointer all 0). Every build of Vivid, Flat and Portrait had the look, stills and
+  live view; Natural had none. The camera's curve was 0x6EE76986 each time. Its values at inputs 64, 128 and 192 are 269, 538, 805; ours:
+  Reggie Portra 258, 511, 778, Vision3 250D 207, 532, 851, CineStill 217, 431, 706.
+- **RAW Data Edit of photo 171** (`python ../tools/xz1/highlight_check.py`), mean difference to the model in Oklab x 100:
+
+  | Copy | Look | Model | Model without Highlight and Shadow | Stock photo |
+  |---|---|---|---|---|
+  | 172, plugin of test 6 | Reggie Portra | 1.65 | 0.19 | 0.64 |
+  | 173 | Reggie Portra | 0.19 | 1.66 | 1.52 |
+  | 174 | Vision3 250D | 0.31 | 3.57 | 3.63 |
+  | 175 | CineStill 800T | 0.28 | 6.54 | 6.83 |
+
+  Reggie Portra's Highlight -1 makes copy 173 darker than 172 by 0.5, 3.6, 6.2, 7.3 and 6.4 levels of 255 (from the darkest fifth of the brightness range to the
+  brightest), exactly as in the model.
+- **Movie** (`tools/xz1/movie_check.py`), Portrait: 628 frames at 30 a second, all there and decode, no jump (largest step 0.75 of 255 in brightness).
+- **Burst** (182 to 184) and one more photo (185): saved, with the look.
+- **Slowest own code 7.0 ms** (test 5: 1.1 ms; the E-P2 2.3 ms). It is wall time, so it includes other tasks that broke in; the usual time was not measured. The movie lost no frame.
+- **Not shown:** the camera's high-ISO curve in RAM. A photo at ISO 1600 (180) is fine, but the log keeps only the last pass, and that one had the usual curve.
