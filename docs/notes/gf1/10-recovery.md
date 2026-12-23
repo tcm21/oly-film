@@ -1,6 +1,6 @@
 # GF1: recovery from a bad flash
 
-Dec 19, 2026. Question from the author: is there a way back? Read from the 1.22 firmware (Ghidra) and the web. **Tried on a camera (Dec 23): the USB backup, and the recovery keys without a file. No flash has been written.**
+Dec 19, 2026. Question from the author: is there a way back? Read from the 1.22 firmware (Ghidra) and the web. **Tried on the author's GF1 (Dec 23): the USB backup, and a whole recovery with the unchanged backup. Both work.**
 
 ## Answer
 
@@ -51,7 +51,7 @@ stopped early nearly always ends inside a line, so from 0x600010 bytes on the ca
 
 ### The writer: `gf1ahx`
 
-`lumixfw/ahx.py`, built Dec 19 at the author's request. Tested against a model of the camera's reader, never on a camera.
+`lumixfw/ahx.py`, built Dec 19 at the author's request. Tested against a model of the camera's reader, and on the author's GF1 (Dec 23) with its unchanged backup.
 
 ```
 uv run gf1ahx make --stock ../firmware/gf1-1.22/GF1__122.bin --dump out/gf1/flash.bin
@@ -74,8 +74,8 @@ Same writer as the normal update: 0 to 0x7FC000. It ignores failed writes and en
 - **Interrupts are off** from the first instructions of the RAM copy of the writer (0x400C7ACC) to the end. The write routine and the erase routine run from RAM too.
 - **Blocks:** 64 KB steps from 0 to 0x7EFFFF, then 8 KB steps to 0x7FBFFF: 133 erases, startup code first. 0x7FC000 and up is never touched.
 - **The end is very likely a chip reset:** 0, then 1 to port 0x8204, over and over. The startup code clears the same port (0x40001222), and the exception entry at 0x4000006A ends the same
-  way (0x4010E489). So the camera should restart by itself. Not seen on a camera. **Let go of the keys once the lamps blink**: held through a restart they would start the whole write again.
-- **No sign of failure:** a failed erase or word is ignored, and the lamps do not show progress while writing. How long the write takes is not known. Never switch off or take the battery out early.
+  way (0x4010E489). So the camera should restart by itself. On the author's GF1 it started normally after the flash (Dec 23). **Let go of the keys once the lamps blink**: held through a restart they would start the whole write again.
+- **No sign of failure:** a failed erase or word is ignored, and the lamps do not show progress while writing. The whole recovery took about 5 minutes on the author's GF1. Never switch off or take the battery out early.
 - The author's backup, encoded by `gf1ahx` and put through the model of the reader, the merge and the write ranges, gives the same flash back byte for byte (in memory, no file made).
 
 | File | Kept from the camera | Taken from the file |
