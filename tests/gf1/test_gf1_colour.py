@@ -1,0 +1,109 @@
+"""A look's colour as GF1 colour tables (looklab/gf1colour.py). The model's numbers come from photos (docs/notes/gf1/README.md, test 2)."""
+
+from functools import cache
+
+import pytest
+from conftest import stock_image
+from test_gf1 import needs_stock, stock
+
+pytest.importorskip("numpy")
+import numpy as np
+
+from looklab import camera, gf1, gf1colour, looks
+from lumixfw import patch as patcher
+
+LOOKS = {x.id: x for x in looks.load()}
+OFF = (40, 40, 84, 84, 64, 64, 64, 64) + (0,) * 24  # what the firmware uses to switch a film mode's colour off
+
+
+@cache
+def image() -> bytes:
+    return gf1.body(stock())
+
+
+@cache
+def e_p2() -> camera.Camera:
+    return camera.Camera.from_stock(stock_image())
+
+
+@cache
+def made(look: str, mode: str, base: str = "standard"):
+    curves = gf1.make(image(), gf1.tone(e_p2(), LOOKS[look]), mode, base)
+    return gf1colour.make(image(), e_p2(), LOOKS[look], curves, mode, base)
+
+
+def test_colour_off_is_the_usual_ycbcr():
+    rgb = np.random.default_rng(1).uniform(0, 1, (500, 3))
+    assert np.max(np.abs(gf1colour.picture(rgb, OFF) - np.stack(camera.ycc(rgb), -1))) < 0.005  # the tables' rounding: 0.0046 at most
+
+
+def test_a_grey_stays_grey():
+    grey = np.linspace(0, 1, 50)[:, None].repeat(3, 1)
+    tables = (-64, 48, 52, 80, 68, 76, 64, 88) + (40,) * 12 + (-48,) * 12
+    assert np.allclose(gf1colour.picture(grey, tables)[:, 1:], 0)
+
+
+def test_hue_numbers():
+    """Red is near number 3; a positive hue value turns towards smaller angles, a saturation value makes stronger."""
+    red = np.array([[0.7, 0.3, 0.3]])
+    cb, cr = gf1colour.chroma(red, OFF)
+    for k in range(12):
+        v = list(OFF)
+        v[8 + k] = 40
+        assert (np.hypot(*gf1colour.chroma(red, v))[0] > np.hypot(cb, cr)[0] * 1.001) == (k in (2, 3))
+    turned = list(OFF)
+    turned[20 + 3] = 40
+    b2, r2 = gf1colour.chroma(red, turned)
+    assert np.arctan2(r2, b2)[0] < np.arctan2(cr, cb)[0] - 0.1
+
+
+@needs_stock
+def test_the_places_are_the_patchers_tables():
+    known = {(s, e) for s, e, what in patcher.FILM_TABLES if what == "colour"}
+    ours = [gf1colour.places(m, level, light) for m in gf1colour.TABLES for level in range(5) for light in range(2)]
+    assert {(a, a + 16) for a, _ in ours} | {(b, b + 24) for _, b in ours} == known
+    assert len(set(ours)) == 60 and set(gf1colour.TABLES) == {m for m in gf1.MODES if not m.endswith("-bw")}
+
+
+@needs_stock
+def test_the_limits_hold_every_stock_table():
+    for mode in gf1colour.TABLES:
+        for level in range(5):
+            for light in range(2):
+                at = gf1colour.places(mode, level, light)
+                v = gf1colour.read(image(), at)
+                assert np.all(v >= gf1colour.LOW) and np.all(v <= gf1colour.HIGH), (mode, level, light)
+                assert gf1colour.pack(v) == (image()[at[0]:at[0] + 16], image()[at[1]:at[1] + 24])
+
+
+@needs_stock
+@pytest.mark.parametrize("mode", gf1colour.TABLES)
+def test_no_change_gives_the_base_tables(mode):
+    assert all(m.new == m.old for m in made("Off", mode, mode))
+    assert gf1colour.edits(made("Off", mode, mode)) == ""
+    for m in made("Off", mode):
+        assert m.new == gf1colour.read(image(), gf1colour.places("standard", m.level, m.light == "daylight"))
+
+
+@needs_stock
+@pytest.mark.parametrize("look", ["Portra400", "Velvia", "ClassicNeg", "Vision250D"])
+def test_a_look_comes_nearer_and_stays_in_the_limits(look):
+    for m in made(look, "dynamic"):
+        assert m.after < 0.6 * m.before, (look, m.level, m.light)
+        assert np.all(m.new >= gf1colour.LOW) and np.all(m.new <= gf1colour.HIGH)
+
+
+@needs_stock
+def test_the_patcher_takes_the_edits(tmp_path):
+    text = tmp_path / "edits.txt"
+    text.write_text(gf1colour.edits(made("Portra400", "dynamic")), encoding="utf-8")
+    out = patcher.deframe(patcher.patch(stock(), patcher.read_edits(text), None))
+    for m in made("Portra400", "dynamic"):
+        assert gf1colour.read(out, m.at) == m.new
+
+
+def test_black_and_white_has_no_colour():
+    assert not gf1colour.fits(LOOKS["TriX"], "dynamic") and not gf1colour.fits(LOOKS["Portra400"], "dynamic-bw")
+    assert gf1colour.fits(LOOKS["Portra400"], "dynamic")
+    assert any("tungsten" in n for n in gf1.notes(LOOKS["Portra400"], "dynamic", True))
+    assert any("white balance adjustment" in n for n in gf1.notes(LOOKS["Portra400"], "dynamic", True))

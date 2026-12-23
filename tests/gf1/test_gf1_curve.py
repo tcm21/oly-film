@@ -1,4 +1,4 @@
-"""A look's tone as GF1 film mode curves (looklab/gf1.py). Static only: nothing here has run on a camera."""
+"""A look's tone as GF1 film mode curves (looklab/gf1.py). Portra 400 in Dynamic ran on a camera (GF1 test 1)."""
 
 from functools import cache
 

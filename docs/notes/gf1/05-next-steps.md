@@ -94,8 +94,9 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   are as before the update. The camera erased the font block (0x740000) again, as the code says.
 - **GF1 test 2 done (Dec 23): the colour tables are decoded** (README, "Measured on the camera"): what every gain, cross term and hue number does, with units. The author has no colour chart; a chart on the
   monitor was used (`flashtest/gf1/02-colour/`). No flash was needed.
-- **Next: a look's colour in `looklab gf1`.** Fit the 4 gains, 4 cross terms and 24 hue values of one mode to a look's colour with this model, then `gf1fw patch --edits` (build 0x32). The tungsten table is not
-  measured: assume the same meaning and say so.
+- **A look's colour: done in `looklab gf1`** (Dec 23, README "A look's colour"). Portra 400 for Dynamic is in `out/gf1/portra400-colour-dynamic/edits.txt` (not in git), not built into an image.
+- **Next: GF1 test 3**, that look with colour: `gf1fw patch --edits ... --build 0x32`, the author's go-ahead first. Test scene: a colourful one in daylight, with greens, a blue and skin, in Standard and
+  Dynamic (test 1's scene has mostly brown and grey, where little changes).
 - Not started: task 6 below.
 - The camera now runs the patched image (above). A further patch needs `--build 0x32` or more. Nothing pushed.
 
@@ -110,8 +111,7 @@ Task 6 needs a camera.
    Black and white tint (file 0x7F94AC), also done: `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE`.
 4. **Mode numbers to names: done** (README, "Which number is which film mode"). 0 Standard, 1 Dynamic, 2 Nature, 3 Smooth, 4 Nostalgic,
    5 Vibrant, 6 Standard B&W (same tables as 0), 7 Dynamic B&W, 8 Smooth B&W. Open: where My Film 1 and 2 (9, 10) become a real mode.
-   Then, also done: `looklab gf1` turns a look's tone into a film mode's curves (README, "A look's tone as a curve"). Colour has to wait for
-   test shots. Nothing needed for a first camera test is left to do without a camera. Test colours with Dynamic or Nature: they have no second set. Open but not needed: how My Film 1 and 2 pick a mode.
+   Then, also done: `looklab gf1` turns a look's tone into a film mode's curves (README, "A look's tone as a curve"). Colour: done on Dec 23. Nothing needed for a first camera test is left to do without a camera. Test colours with Dynamic or Nature: they have no second set. Open but not needed: how My Film 1 and 2 pick a mode.
 5. **Try the USB reader on a real GF1: done** (Dec 23; [10-recovery.md](10-recovery.md), "Backup over USB").
 6. **Camera, last.** Only with the author's explicit go-ahead to build and flash (and against the licence note above), on a
    spare body, full battery. Order: the recovery keys with a card that

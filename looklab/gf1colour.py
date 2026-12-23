@@ -1,0 +1,184 @@
+"""A look's colour as a GF1 film mode's colour tables (firmware 1.22), with the model measured on Dec 23, 2026.
+
+A film mode's colour is, for each contrast level and for tungsten and daylight, 4 cross terms, 4 gains and 12 + 12
+signed bytes. From R', G', B' (each through the mode's curve, 0..255):
+
+    Cb = gain[2 or 3] / 128 (B'-G') - cross[2 or 3] / 512 (R'-G')     first of each pair when the difference it
+    Cr = gain[0 or 1] / 128 (R'-G') - cross[0 or 1] / 512 (B'-G')     multiplies is positive, else the second
+    then saturation x (1 + s / 80) and hue turned by -h / 128 rad, s and h blended between twelve hues
+
+Fitted to photos of a chart in six film modes (docs/notes/gf1/README.md, "Measured on the camera"). Only daylight was
+measured; the tungsten tables are taken to work the same way.
+
+What these tables cannot do: tint a grey (toning, warmth), or change how bright a colour is.
+"""
+
+import struct
+from dataclasses import dataclass
+
+import numpy as np
+
+from . import gf1
+from .camera import Y601, Camera, ycc
+from .looks import Look
+
+LIGHTS = ("tungsten", "daylight")
+SAT, HUE, START = 1 / 80, -1 / 128, 20 / 30  # one step of s and h; hue number 0 is at 20 degrees
+# (first 16-byte table, first 24-byte table, step between the 24-byte ones): five levels, tungsten then daylight
+TABLES = {
+    "standard": (0x7FA200, 0x7FA2C0, 32),
+    "dynamic": (0x4A379E, 0x4A383E, 24),
+    "nature": (0x7FA600, 0x7FA6C0, 32),
+    "smooth": (0x7FAA00, 0x7FAAC0, 32),
+    "nostalgic": (0x4A3ABE, 0x4A3B5E, 24),
+    "vibrant": (0x4A392E, 0x4A39CE, 24),
+}
+# The stock tables of all modes stay inside these: cross terms, gains, saturation, hue. Nothing past them has been on a camera.
+RANGES = ((-80, 92), (56, 120), (0, 72), (-80, 24))
+LOW = np.repeat([r[0] for r in RANGES], (4, 4, 12, 12)).astype(float)
+HIGH = np.repeat([r[1] for r in RANGES], (4, 4, 12, 12)).astype(float)
+STEP = np.repeat([8.0, 2.0, 4.0, 4.0], (4, 4, 12, 12))  # how far a value moves for the same small change of the picture
+
+
+@dataclass(frozen=True)
+class Colour:
+    at: tuple[int, int]  # the places of the 16 and the 24 bytes in the image
+    level: int
+    light: str
+    old: tuple[int, ...]  # cross 4, gain 4, saturation 12, hue 12
+    new: tuple[int, ...]
+    before: float  # how far the colours are from the look with the mode's stock colour tables: mean of Cb, Cr distance, of 255
+    after: float
+    worst: float  # 95 % of the colours are nearer than this
+    luma: float  # mean brightness difference left, which no colour table can change
+
+
+def fits(look: Look, mode: str) -> bool:
+    """Whether this look has a colour to put in this mode: not for black and white ones."""
+    return mode in TABLES and not look.matrix[:3] == look.matrix[3:6] == look.matrix[6:]
+
+
+def places(mode: str, level: int, light: int) -> tuple[int, int]:
+    four, twelve, step = TABLES[mode]
+    n = 2 * level + light
+    return four + 16 * n, twelve + step * n
+
+
+def read(image: bytes, at: tuple[int, int]) -> tuple[int, ...]:
+    return struct.unpack_from("<8h", image, at[0]) + struct.unpack_from("<24b", image, at[1])
+
+
+def pack(values) -> tuple[bytes, bytes]:
+    return struct.pack("<8h", *values[:8]), struct.pack("<24b", *values[8:])
+
+
+def chroma(rgb, tables):
+    """Cb, Cr of R', G', B' (any scale) with one set of tables."""
+    v = np.asarray(tables, float)
+    red, blue = rgb[..., 0] - rgb[..., 1], rgb[..., 2] - rgb[..., 1]
+    def pick(i, positive):
+        return np.where(positive, v[i], v[i + 1])
+    cb = pick(6, blue >= 0) / 128 * blue - pick(2, red >= 0) / 512 * red
+    cr = pick(4, red >= 0) / 128 * red - pick(0, blue >= 0) / 512 * blue
+    _, x, y = ycc(rgb)
+    t = (np.arctan2(y, x) * 6 / np.pi - START) % 12
+    i = np.floor(t).astype(int) % 12
+    f = t - np.floor(t)
+    def blend(w):
+        return w[i] * (1 - f) + w[(i + 1) % 12] * f
+    s, h = 1 + SAT * blend(v[8:20]), HUE * blend(v[20:])
+    return s * (cb * np.cos(h) - cr * np.sin(h)), s * (cb * np.sin(h) + cr * np.cos(h))
+
+
+def picture(rgb, tables):
+    """Y, Cb, Cr of the JPEG."""
+    return np.stack([rgb @ Y601, *chroma(rgb, tables)], -1)
+
+
+def to_rgb(p):
+    y, cb, cr = np.moveaxis(p, -1, 0)
+    return np.stack([y + 1.402 * cr, y - 0.344136 * cb - 0.714136 * cr, y + 1.772 * cb], -1)
+
+
+def samples(n: int = 36) -> np.ndarray:
+    """R', G', B' in 0..1 of the colours to match: all hues, weak to fairly strong, dark to light."""
+    hue = np.arange(n) * 6 / n
+    ramp = np.clip(np.stack([np.abs(hue - 3) - 1, 2 - np.abs(hue - 2), 2 - np.abs(hue - 4)], -1), 0, 1)
+    return np.concatenate([v * (1 - s + s * ramp) for v in (0.12, 0.18, 0.25, 0.4, 0.55, 0.7, 0.85) for s in (0.12, 0.25, 0.4, 0.55)])
+
+
+def weights(cb, cr) -> np.ndarray:
+    """How much a miss counts: against the colour's own strength, as the eye sees it, and double for skin and wood."""
+    angle = np.degrees(np.arctan2(cr, cb)) % 360
+    return (1 + np.clip(1 - np.abs(angle - 135) / 45, 0, 1)) * 0.12 / (np.hypot(cb, cr) + 0.06)
+
+
+def _solve(residual, start, low, high, rounds: int = 25):
+    """Least squares inside a box (Levenberg-Marquardt, numerical slopes)."""
+    p, r = start.copy(), residual(start)
+    damp = 1e-2
+    for _ in range(rounds):
+        slope = np.stack([(residual(p + d) - r) for d in np.eye(len(p)) * 0.25], -1) / 0.25
+        free = ~(((p <= low) & (slope.T @ r > 0)) | ((p >= high) & (slope.T @ r < 0)))
+        a, b = slope[:, free].T @ slope[:, free], slope[:, free].T @ r
+        gained = 0.0
+        for _ in range(8):
+            q = p.copy()
+            q[free] -= np.linalg.solve(a + damp * np.diag(np.diag(a)), b)
+            q = np.clip(q, low, high)
+            s = residual(q)
+            if s @ s < r @ r:
+                gained, p, r, damp = r @ r - s @ s, q, s, damp / 4
+                break
+            damp *= 4
+        if gained <= 1e-6 * (r @ r):
+            break
+    return p
+
+
+def make(image: bytes, camera: Camera, look: Look, curves, mode: str, base: str = "standard") -> list[Colour]:
+    """The ten colour tables of `mode` that bring its picture nearest to the base mode's stock picture with the look's
+    matrix, saturation and tone on it. `curves`: the mode's five made curves (gf1.make)."""
+    still = Look(**{**look.__dict__, "warmth": (0, 0), "toning": (0,) * 6})  # greys stay grey
+    rgb, out = samples(), []
+    x = np.linspace(0, 16384, 4097)
+    for level, made in enumerate(curves):
+        at = gf1.MODES[base][level]
+        stock = gf1.decode(image[at:at + gf1.SIZE])
+        linear = np.interp(rgb * gf1.FULL, stock.at(x) + x * 1e-9, x)
+        ours = np.clip(made.new.at(linear) / gf1.FULL, 0, 1)
+        for light, name in enumerate(LIGHTS):
+            under = read(image, places(base, level, light))
+            shown = to_rgb(picture(rgb, under))
+            keep = np.all((shown >= 0) & (shown <= 1), -1)
+            want = camera.look(shown, still)
+            keep &= np.all((want > 0.004) & (want < 0.996), -1)  # what the JPEG clips says nothing
+            y, *target = ycc(want[keep])
+            here = ours[keep]
+            old = read(image, places(mode, level, light))
+            start = np.clip(np.array(under, float), LOW, HIGH)
+            count = weights(*target)
+
+            def off(v):
+                cb, cr = chroma(here, v)
+                return cb - target[0], cr - target[1]
+
+            def residual(p):  # and a slight pull to the base's tables, for what the colours do not settle
+                v = start + p * STEP
+                return np.concatenate([*(count * d for d in off(v)), p * 0.004])
+            p = _solve(residual, np.zeros(32), (LOW - start) / STEP, (HIGH - start) / STEP)
+            new = tuple(int(v) for v in np.clip(np.rint(start + p * STEP), LOW, HIGH))
+            far = [255 * np.hypot(*off(np.array(v, float))) for v in (old, new)]
+            out.append(Colour(places(mode, level, light), level, name, old, new, float(far[0].mean()), float(far[1].mean()),
+                              float(np.quantile(far[1], 0.95)), float(255 * np.abs(here @ Y601 - y).mean())))
+    return out
+
+
+def edits(made: list[Colour]) -> str:
+    """The lines `gf1fw patch --edits` reads."""
+    lines = []
+    for m in made:
+        if m.new != m.old:
+            lines.append(f"# colour, contrast {gf1.LEVELS[m.level]}, {m.light}")
+            lines += [f"{at:#08x}={raw.hex()}" for at, raw, was in zip(m.at, pack(m.new), pack(m.old)) if raw != was]
+    return "".join(line + "\n" for line in lines)

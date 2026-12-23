@@ -1,4 +1,4 @@
-"""A look's tone as film mode curves for the Panasonic GF1 (firmware 1.22). Never tried on a camera.
+"""A look's tone as film mode curves for the Panasonic GF1 (firmware 1.22). Portra 400's was tried on a camera (Dec 23).
 
 A GF1 tone curve is 70 bytes: 28 segments, each a 4-bit shift (the segment is 1 << shift wide on a
 scale of 16384) and a 16-bit word (how far the curve rises over it, full scale 512). It goes from
@@ -13,8 +13,8 @@ T is the look's change of a grey of the stock E-P2 JPEG, in the E-P2's own terms
 Highlight and Shadow, and the order, are fovea's (`sdk/projects/main/main_curve_px.c` and
 `main_curve.c`, MIT, Josef Gajdusek; see NOTICE.md). The E-P2 plugin applies Highlight and Shadow, not the maps.
 
-Colour is left out: the matrix, toning, warmth, saturation. Not known: whether the GF1 applies its
-curve to brightness or to R, G and B each. If to each, a harder curve also makes colours stronger.
+Colour is in gf1colour.py. The GF1 applies its curve to R, G and B each, so a harder curve also makes colours
+stronger; the colour tables are fitted with that in mind.
 """
 
 import hashlib
@@ -157,12 +157,13 @@ def make(image: bytes, t, mode: str, base: str = "standard") -> list[Made]:
     return out
 
 
-def notes(look: Look, mode: str) -> list[str]:
+def notes(look: Look, mode: str, colour: bool = False) -> list[str]:
     """What the user should know about this look in this mode."""
-    out = ["tone only: the look's colour is not here, and the film mode keeps its own colour"]
+    out = ["colour: only the daylight tables' meaning was measured on a camera; the tungsten ones are taken to work alike" if colour
+           else "tone only: the look's colour is not here, and the film mode keeps its own colour"]
     left = [name for name, there in (
         ("toning", any(look.toning)), ("white balance", any(look.warmth) or any(look.wb_shift)),
-        ("saturation", look.picture.get("saturation", 0)), ("sharpness", look.picture.get("sharpness", 0)),
+        ("saturation", look.picture.get("saturation", 0) and not colour), ("sharpness", look.picture.get("sharpness", 0)),
         ("grain", look.grain_level), ("halation", look.halation), ("Color Chrome", look.cce)) if there]
     if left:
         out.append(f"also left out: {', '.join(left)}")
@@ -170,6 +171,8 @@ def notes(look: Look, mode: str) -> list[str]:
         out.append("R, G and B maps are merged into one brightness curve")
     if look.matrix[:3] == look.matrix[3:6] == look.matrix[6:] and not mode.endswith("-bw"):
         out.append("this look is black and white: use --mode dynamic-bw or smooth-bw")
+    if colour and any(look.warmth):
+        out.append("greys stay neutral: for the look's warmth set the camera's white balance adjustment by eye")
     if mode == "standard":
         out.append("Standard B&W shares these curves and changes too")
     return out

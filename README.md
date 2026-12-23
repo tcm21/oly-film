@@ -36,13 +36,13 @@ camera that has no image builder yet.
 
 An experiment, not an Olympus camera: the E-P2 and XZ-1 camera tests and hashes do not cover it. Code in `lumixfw/`, tests in `tests/gf1/`, analysis scripts in `../tools/gf1/`, notes in `docs/notes/gf1/`.
 
-- `lumixfw/patch.py` (`uv run gf1fw`): byte patcher for the Panasonic GF1 1.22 update file, a separate format. Never run on a
-  camera; see `docs/notes/gf1/README.md`.
-- `looklab/gf1.py`, which stays in `looklab/` because it uses the looks and the E-P2 camera model (`uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>`): a look's tone, without its
-  colour, as a GF1 film mode's curves, in a text file for `gf1fw patch --edits`. Do not commit those files: they are computed from
+- `lumixfw/patch.py` (`uv run gf1fw`): byte patcher for the Panasonic GF1 1.22 update file, a separate format. One patched image ran
+  on a camera; see `docs/notes/gf1/README.md`.
+- `looklab/gf1.py` and `gf1colour.py`, which stay in `looklab/` because they use the looks and the E-P2 camera model (`uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>`): a look's tone and
+  colour as a GF1 film mode's curves and colour tables, in a text file for `gf1fw patch --edits`. Do not commit those files: they are computed from
   the cameras' own curves. Same limits.
 - `lumixfw/ahx.py` (`uv run gf1ahx`): GF1 recovery file from the stock file or a backup. Same limits.
-- `lumixfw/usbread.py` (`uv run --group usb gf1usb`): read-only backup of a GF1's flash over USB. Tested on a model of the camera only;
+- `lumixfw/usbread.py` (`uv run --group usb gf1usb`): read-only backup of a GF1's flash over USB. Used on a GF1;
   see `docs/notes/gf1/10-recovery.md`.
 
 ## The E-P2

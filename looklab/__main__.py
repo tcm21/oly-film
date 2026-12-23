@@ -35,8 +35,9 @@ compare. It does not add the look to looks/.
 `card` writes FILMFX.LKS, which replaces flashed looks from the card: each REPLACE=LOOKFILE names a
 look of looks/ and a look file to take its place, whose file name is the new look's id.
 
-`gf1` writes a look's tone (not its colour) as the five curves of a Panasonic GF1 film mode, in a text
-file for `gf1fw patch --edits`. It makes no firmware image. Never tried on a camera.
+`gf1` writes a look's tone and colour as the curves and colour tables of a Panasonic GF1 film mode, in a text
+file for `gf1fw patch --edits` (`--tone-only`: just the curves). It makes no firmware image. One look's tone was
+tried on a camera, no colour yet.
 """
 
 import argparse
@@ -240,7 +241,7 @@ def gf1_curves(a: argparse.Namespace) -> None:
 
     from lumixfw.patch import Gf1Error
 
-    from . import camera, gf1
+    from . import camera, gf1, gf1colour
 
     try:
         if a.look.lower().endswith(".json"):
@@ -249,13 +250,17 @@ def gf1_curves(a: argparse.Namespace) -> None:
             look = {x.id: x for x in looks.load(a.looks)}.get(a.look)
             if look is None:
                 raise looks.LookError(f"no look {a.look} in {a.looks}")
-        t = gf1.tone(camera.Camera.from_stock(a.stock.read_bytes()), look)
+        e_p2 = camera.Camera.from_stock(a.stock.read_bytes())
+        t = gf1.tone(e_p2, look)
         base = a.mode if a.base == "own" else "standard"
-        made = gf1.make(gf1.body(a.gf1.read_bytes()), t, a.mode, base)
-        notes = gf1.notes(look, a.mode)
+        image = gf1.body(a.gf1.read_bytes())
+        made = gf1.make(image, t, a.mode, base)
+        colours = [] if a.tone_only or not gf1colour.fits(look, a.mode) else gf1colour.make(image, e_p2, look, made, a.mode, base)
+        notes = gf1.notes(look, a.mode, bool(colours))
         out = a.out or looks.LOOKS_DIR.parent / "out" / "gf1" / f"{look.id}-{a.mode}.txt"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(gf1.edits(made, [f"{look.label} on the GF1's {a.mode} film mode, over its {base} curves", *notes]),
+        out.write_text(gf1.edits(made, [f"{look.label} on the GF1's {a.mode} film mode, over its {base} curves", *notes])
+                       + gf1colour.edits(colours),
                        encoding="utf-8", newline="\n")
     except (looks.LookError, gf1.CurveError, Gf1Error, ValueError, OSError) as e:
         raise SystemExit(f"looklab: {e}")
@@ -265,6 +270,9 @@ def gf1_curves(a: argparse.Namespace) -> None:
     for level, m in zip(gf1.LEVELS, made):
         state = "stock" if m.new == m.old else f"off by at most {m.miss:.1f} of 255"
         print(f"contrast {level:>2}: {m.at:#08x}  {state}" + (f", {m.capped} steps held at {gf1.WORD_MAX}" if m.capped else ""))
+    for c in colours:
+        print(f"colour, contrast {gf1.LEVELS[c.level]:>2}, {c.light:8}: off by {c.after:.1f} of 255 on average (95 % within {c.worst:.0f}); "
+              f"{c.before:.1f} with the mode's stock colour")
     for line in notes:
         print(f"note: {line}")
     if t(0.0) > 0.002:
@@ -316,7 +324,7 @@ def main() -> None:
     g.add_argument("--menu", help="at most 7 characters")
     g.add_argument("--out", type=Path, default=looks.LOOKS_DIR.parent / "out" / "fits")
     g.add_argument("--looks", type=Path, default=looks.LOOKS_DIR)
-    p = sub.add_parser("gf1", help="a look's tone as Panasonic GF1 film mode curves")
+    p = sub.add_parser("gf1", help="a look as a Panasonic GF1 film mode's curves and colour tables")
     p.add_argument("look", metavar="LOOK", help="a look id, or a look file (.json)")
     p.add_argument("--mode", required=True, choices=("standard", "dynamic", "nature", "smooth", "nostalgic", "vibrant",
                                                      "dynamic-bw", "smooth-bw"), help="the film mode to change")
@@ -324,6 +332,7 @@ def main() -> None:
     p.add_argument("--gf1", type=Path, required=True, help="the stock GF1 1.22 update file, GF1__122.bin")
     p.add_argument("--base", choices=("standard", "own"), default="standard",
                    help="the stock curves the look goes on: Standard's (default) or the mode's own")
+    p.add_argument("--tone-only", action="store_true", help="leave the mode's colour tables alone")
     p.add_argument("--out", type=Path, help="default out/gf1/LOOK-MODE.txt")
     p.add_argument("--looks", type=Path, default=looks.LOOKS_DIR)
     a = ap.parse_args()

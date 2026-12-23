@@ -239,4 +239,15 @@ one film mode, in a text file for `gf1fw patch --edits`. It makes no update file
 - The hardware applies the curve to R, G and B each (GF1 test 2). Not known: how wide the slope registers are.
 - Best modes to replace: Dynamic or Nature; Dynamic B&W or Smooth B&W for black and white looks. Standard also changes Standard B&W.
 
-In short: match the colours, with test shots. A camera comes last. Way back from a bad flash: [10-recovery.md](10-recovery.md).
+### A look's colour (Dec 23, not on the camera yet)
+
+`looklab gf1` now also writes the mode's ten colour tables (`looklab/gf1colour.py`; `--tone-only` leaves them alone). It takes the base mode's stock picture (Standard's), puts the look on it with the
+E-P2 model, and fits the 4 gains, 4 cross terms and 24 hue values for each contrast level and light, with the look's own curve in place.
+
+- Values stay inside the ranges the stock tables use. "Off" gives the base mode's tables back exactly.
+- Muted colours count more than strong ones, and skin and wood hues double. Without that, the fit made strong colours right and brown shadows slightly worse.
+- Portra 400 in Dynamic, daylight, contrast 0: 2.7 of 255 from the look on average (12.8 with Dynamic's stock colour). Strong blues miss most (16). On the RAW of test 1's scene: median 0.3, 95 % within 2.0.
+- Left out: the look's warmth and toning, since no table tints a grey. The camera's white balance adjustment can stand in for the warmth.
+- The tungsten tables are made with the same model, which was measured in daylight only.
+
+Way back from a bad flash: [10-recovery.md](10-recovery.md).
