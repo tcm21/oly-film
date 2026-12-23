@@ -1,12 +1,12 @@
 # XZ-1 camera test 7: Highlight and Shadow, Reggie Portra by default
 
-Prepared Dec 23, 2026. **Part A passed** (Dec 23), part B (the flash) not run. Steps: `flashtest/xz1/7-highlight-shadow/README.txt`. Part A runs the plugin from the card, part B flashes it.
+Prepared Dec 23, 2026. **Both parts passed** (Dec 23): it is flashed. Steps: `flashtest/xz1/7-highlight-shadow/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |
 |---|---|
 | Plugin `FILMDEV.BIN` (9,112 bytes) | `6559ef8f94ba53d3f31079261d92c96d508f6f8908ea94701f7165317a5fc10f` |
 | New image `DCOLYMP/E0719999.BIN` | `c7a447072e5a30ec41fbd6af1c992c30c5d4ef79b1f719a5856ddcccbc3583e2` |
-| Fallback (on the camera now, test 6) | `624605d9c7eff9b536a7f98e936f010195919377a9ecf1772a430433296df901` |
+| Fallback (on the camera before, test 6) | `624605d9c7eff9b536a7f98e936f010195919377a9ecf1772a430433296df901` |
 
 ## What is new in `plugin/xzlook`
 
@@ -54,3 +54,23 @@ Prepared Dec 23, 2026. **Part A passed** (Dec 23), part B (the flash) not run. S
 - **Burst** (182 to 184) and one more photo (185): saved, with the look.
 - **Slowest own code 7.0 ms** (test 5: 1.1 ms; the E-P2 2.3 ms). It is wall time, so it includes other tasks that broke in; the usual time was not measured. The movie lost no frame.
 - **Not shown:** the camera's high-ISO curve in RAM. A photo at ISO 1600 (180) is fine, but the log keeps only the last pass, and that one had the usual curve.
+
+## Result of part B (Dec 23)
+
+**Flashed, passed** (the author's report and the photos). `flashtest/xz1/7-highlight-shadow/result/b/`: PC230186 to PC230190, no log.
+
+- **Without a file on the card:** Vivid Teal Orange (186), Natural stock (187), Flat Portra 400 (188), Portrait Reggie Portra in colour (189), the plugin's new default. After a
+  restart (190) Portrait is the same.
+- **The Highlight is in the flashed looks** (`python ../tools/xz1/shot_check.py`). These are separate shots, and those from 188 on are about 10 % brighter than the Natural photo:
+  Portra 400, which has no Highlight, needs the same gain. Without allowing for that, photo 189 looks closer to the model *without* Highlight. With the
+  exposure fitted, median difference in Oklab x 100:
+
+  | Photo | With Highlight | Without | Gain fitted (with) |
+  |---|---|---|---|
+  | 188 Portra 400 (has none) | 0.38 | | 1.09 to 1.12 |
+  | 189 Reggie Portra | 0.38 | 0.66 | 1.07 to 1.11 |
+  | 190 Reggie Portra | 0.46 | 0.69 | 1.07 to 1.10 |
+
+  To compare looks, use RAW Data Edits of one photo, as in part A.
+
+The image on the camera is now `c7a44707...`: use it as the fallback of the next flash (`flashtest/xz1/7-highlight-shadow/DCOLYMP/E0719999.BIN`).
