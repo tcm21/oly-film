@@ -84,7 +84,9 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **Recovery file built (Dec 23, the author said to):** `out/gf1/GF1.AHX` (not in git) from the unchanged backup, 25,165,840 bytes, sha256 `bcc5f519...4a7cb2`; `gf1ahx check` passes.
 - **Recovery works on the camera (Dec 23):** the author flashed that file with the recovery keys. It took about 5 minutes and the camera started normally afterwards. The beep setting, changed
   just before as a marker, was back at its backed-up value, so the settings came from the file.
-- **Next:** a new `gf1usb read`, compared with the backup. Then the first patched image, which needs the author's go-ahead.
+- **Read back after the recovery (Dec 23, `out/gf1/flash-after-recovery.bin`): clean.** Firmware, film tables, adjustment data (0x7F4000 to 0x7F6DFF) and 0x760000 to 0x7DFFFF equal the backup. 2,991 bytes
+  differ, all in 0x7E0000 to 0x7EFFFF and the settings (0x7F0000 to 0x7F3FFF), which the camera writes in use.
+- **Next: the first patched image**, one film mode's tone curves, through the normal update menu (`gf1fw patch`). It needs the author's go-ahead to build and to flash.
 - Not started: task 6 below.
 - No patched image meant for a camera exists. Nothing pushed.
 
@@ -112,7 +114,7 @@ Task 6 needs a camera.
 - Colour: which gain, cross term or sector is which colour, and the units, are unknown. Whether a mode swap alone gives a usable
   look is unproven.
 - A changed build word (0x6A2) having no side effect is untested; five other functions copy it.
-- 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). What 0x7E0000 to 0x7EFFFF holds is unknown; Panasonic's file zeroes it, and `gf1ahx` says so.
+- 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). 0x7E0000 to 0x7EFFFF looks like a log of events (16-byte entries with a rising counter, all new after a few starts, Dec 23); Panasonic's file zeroes it, and `gf1ahx` says so.
 - The recovery keys blink the lamps on the camera (Dec 23), and a file of the unchanged backup was programmed with them. Whether the chip has its own boot ROM is unknown.
 - `FUN_4002fe47` is assumed to be the battery check. The flash type byte 0x7414CED5 the writer needs to be 2 is always 2 (`FUN_400c6f45`, its only writer).
 - The recovery trace was reread on Dec 23 and the USB trace worked on the camera. Not independently reviewed: the install/table trace, the recovery trace and the USB trace (the reviewer tool was not available or not
