@@ -154,12 +154,44 @@ IMG_CTRL's fields that were compared (+0, +0x1C, +0x34, +0x3C, +0x99, +0x9B) did
 - Live view and movie frames: 8 or 9 (`FUN_6ee066a9`), as on the E-P2: 9 only when the request has bit 0 and not bit 0x20.
 - The still's JPEG (`FUN_6f089cd2`): mode 1, or 0 in one case (words +0x9D4 = 2 and +0x9D8 above 1 of the shot state), through the
   retry loop 0x6ED3657E. The smaller pictures: 4 (`FUN_6f08b017`), and 3 or 4 (`FUN_6f08ed28`).
-- Art filters that go by way of memory (`FUN_6f089f65`): a develop in mode 4 to 0xAC02E9A0, then an encode in mode 21, the route the E-P2's
-  grain texture uses.
+- Smaller JPEG sizes (`FUN_6f089f65`): a develop in mode 4 to 0xAC02E9A0, then an encode in mode 21. (Corrected Dec 23: this was noted as the art
+  filters' route. The buffer is too small for a full picture.)
+- Art filters that go by way of memory: `FUN_6f084943` runs the filter's recipe, `FUN_6f084a46` encodes the result in mode 21. That is the route the
+  E-P2's grain texture uses ("Grain", below).
 - The still's IMG_CTRL is on the task's stack; the E-P2's is at a fixed address, which its grain code looks for.
 - RAW Data Edit: not traced.
 
 So the two builders cover live view and stills, as on the E-P2.
+
+### Grain: Grainy Film's parts are the E-P2's (static, Dec 23, 2026)
+
+Grainy Film is the rough monochrome filter (the E-P2's firmware calls it `ROUGH_MONOCHROME`). The filter itself cannot serve a colour look: it is
+monochrome, with a hard curve and no noise filter. Its parts can, as on the E-P2 ([ep2-port](../../ep2-port.md), "Grainy Film"). Nothing here has run on the camera.
+
+- **The texture is the E-P2's, byte for byte:** block 2 of the image (`02.OE-0106`, at 0x3E0), 1536 x 1536 values of 0 to 63. By the block's header it
+  is at flash 0x432E0400. The firmware reads it as resource 10 (`FUN_6f085ba3`).
+- **The recipe is the E-P2's** (`FUN_6f085a48`, filter code 0x68 at +0x8F63 of the shot state): tile the texture over the frame (`FUN_6f085c0b`), develop
+  to memory (mode 4), picture + texture at weights 0x100 and 0x100 (mode 24, 0x6F07F4C2), then the curve (`FUN_6f08a777`, mode 23). The curve
+  (0x6EE79F86) and the straight line (0x6EE81166) have the E-P2's values, and `img_block_convert` picks between them in the same way.
+
+What `filmlook/grain.c` cannot take over as it is:
+
+| | E-P2 | XZ-1 |
+|---|---|---|
+| Full picture | 4032 x 3024 | 3648 x 2736 (0x1309800 bytes) |
+| JPEG heap | 16 blocks of 0x278C00 from 0xAA53BAE0; picture and strip take 10 | 16 blocks of 0x3310C0 from 0xA8D1DD00; they take **7** (6 hold the picture but leave 16 rows) |
+| Heap: find, free, marks, semaphore id | | 0x6ED4EA69, 0x6ED4D5D7, 0x60874E24, s16 at 0x6ECF7ABC |
+| Raw frames | 8 of 0x134B380 from 0xA0AE1EE0 | 8 of 0xF7F800 from 0xA1121D00 |
+| Raw frame marks and count | 0x603F7960; 0x603F7968 counts the **taken** ones | 0x60874608; 0x60874610 counts the **free** ones (starts at 8, as the other classes' counts start full) |
+| Stills IMG_CTRL | fixed address | on the task's stack: tell it by mode (0 or 1) and full size, for `FUN_6f089cd2` makes a small picture in these modes too |
+
+- **A second pool the E-P2's notes do not have:** `FUN_6ed4d61f(size, from the end)` and `FUN_6ed4d762(address)` hand out 0x100 blocks of 0x3DFE0 bytes from
+  0xA4F1FD00, which are raw frames 5 to 8 (semaphore id at 0x6ECF7AE6). It marks those frames taken itself, and the filters' pictures go there. It could replace the E-P2's borrowed
+  frames for RAW + JPEG, but not blindly: it waits for ever when full, and reports error 0x1230000A when one of the four frames is in use.
+- **The mix's request** (as the recipe fills it): +0 picture, +4 texture, +8 output, +0xC cancel word, +0x10 flags, +0x16 width, +0x18 height, +0x1E and +0x20 weights,
+  +0x22 0x10, +0x23 0. The weights go to IMG_PARAM +0x5A and +0x5C (the E-P2's +0x54 and +0x56).
+- **Above ISO 800** (+0x72 of the request over 0x800) the camera runs one more pass first and develops from other buffers. Not followed for grain.
+- The noise filter stage is there too (`nr_build`), whatever the menu offers, so the E-P2's fallback is possible.
 
 **In RAM, and safe to patch at our start:** the reset code copies 0x6EC90000 to 0x6EF047A0 before anything else runs, `USTART1` 0x6F03B000 to
 0x6F4B5E0C before our hook. All hook points are inside. No branch lands in the bytes a hook replaces, and no block holds a pointer to them.

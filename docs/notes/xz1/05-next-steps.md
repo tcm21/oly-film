@@ -74,7 +74,14 @@ In the order suggested; each is its own piece of work.
 2. **The look's name in EXIF.** `exif_serialize` has a strong lead.
 3. **The look's name on the screen.** Needs the display layers and their pixel format.
 4. **Looks on RAW Data Edit.** Works: it takes the look of the picture mode set at the time (test 5). Choosing one there is open.
-5. **Grain.** The E-P2's way weakens the noise filter. The search found no "Noise Filter" text in the XZ-1's menu, so it may have no such setting.
+5. **Grain, from the camera's own texture.** The E-P2 has mixed in Grainy Film's texture since its test 88; weakening the noise filter is only its fallback. The XZ-1's Grainy Film
+   (rough monochrome) has the same texture and the same passes ([README](README.md), "Grain"; static only). In this order:
+   - [ ] On the PC: which semaphore guards the raw frames (0x6ECF7AD2 is taken when they are counted), and the stack left in the stills task (probably the one at 0x6F0888A1, 0x1700 bytes).
+   - [ ] From the card, read only: which heap blocks and raw frames are in use when the JPEG is made, for JPEG, RAW + JPEG and a burst, and the times of one Grainy Film shot.
+         It comes first because RAW + JPEG decided it on the E-P2, where the heap had no room.
+   - [ ] From the card: the texture in colour stills at the E-P2's three weights with its curves, at ISO 100 to 800, full size.
+   - [ ] In `xzlook`, with a strength in `FILMFX.CFG` (there is no menu row yet); after toning is committed. Then the flash, with the author's go-ahead.
+   - Open: whether other sizes and ISO above 800 get the noise filter grain or none.
 6. **Toning** (item 5).
 
 ## 7. Tools
