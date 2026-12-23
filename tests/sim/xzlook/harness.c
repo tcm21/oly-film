@@ -4,13 +4,20 @@
 #include <stdbool.h>
 #include <oly.h>
 
+#include "../filmlook/tonecurve.h"
 #include "xzlook.h"
 
 #define OFF 0
 #define PORTRA 1
+#define REGGIE 2
+#define VISION 14
 #define TEAL 19
 #define TRIX 22
 
+#define CURVE 0x6EE76986u	/* the camera's, contrast 0 */
+#define LOADED (*(volatile uint32_t *)0x60621DA4)
+
+extern struct tonecurve_slots xl_curves;
 uint32_t got_blk, got_ctrl, got_param, got_work, call_work;
 unsigned int harness_still(void *blk, void *ctrl), harness_live(void *blk, void *ctrl);
 void sim_write(const void *buf, unsigned int len);
@@ -26,6 +33,7 @@ static uint32_t calls[3];
 static uint8_t seen[0x100];	/* the work block as the camera's builder got it */
 static uint16_t seen_r, seen_b;
 static int16_t fill[9];
+static uint32_t curve_at = CURVE;
 
 static void check(int ok, int n)
 {
@@ -64,7 +72,7 @@ void stock_build(int which)
 	seen_b = r16(param, 0x2C);
 	for (int i = 0; i < 9; i++)
 		w16(blk, 0x38 + 2 * i, fill[i]);
-	w32(blk, 0xE0, 0x6EE76986);
+	w32(blk, 0xE0, curve_at);
 	w32(blk, 0x4C, 0x00250007);
 }
 
@@ -130,6 +138,25 @@ static bool given(int sharp, int contrast, int gradation, int saturation)
 	       (int8_t)seen[0xC1] == saturation && seen[0xC5] == 1;
 }
 
+static uint32_t r32(const uint8_t *p, unsigned int at)
+{
+	return *(const volatile uint32_t *)(p + at);
+}
+
+/* The block points at a curve of ours: the camera's with this Highlight and Shadow, once */
+static bool our_curve(int h10, int s10)
+{
+	static uint16_t want[TONECURVE_N];
+	const volatile uint16_t *stock = (const volatile uint16_t *)CURVE;
+	uint32_t at = r32(blk, 0xE0);
+
+	tonecurve_make(want, stock, h10, s10);
+	for (unsigned int i = 0; i < TONECURVE_N; i++)
+		if (stock[i] != 4 * i || ((const volatile uint16_t *)at)[i] != want[i])
+			return false;
+	return at >= (uint32_t)xl_curves.curve && at < (uint32_t)xl_curves.curve + sizeof(xl_curves.curve);
+}
+
 static void print(const int16_t *m, bool ok)
 {
 	char out[9 * 7 + 1];
@@ -157,6 +184,8 @@ static void print(const int16_t *m, bool ok)
 void harness_main(void)
 {
 	memcpy(fill, sunny, sizeof(fill));
+	for (unsigned int i = 0; i < TONECURVE_N; i++)
+		((volatile uint16_t *)CURVE)[i] = 4 * i;
 	for (unsigned int i = 0; i < 0x100; i++) {
 		work[i] = i ^ 0x5A;
 		param[i] = i ^ 0xA5;
@@ -184,18 +213,23 @@ void harness_main(void)
 		build(2, live, n + 4);			/* Flat: Portra 400, contrast -1, sharpness -1, warmth 20 -40 */
 		check(given(-1, -1, 0, 0), n + 5);
 		check(seen_r == 432 && seen_b == 342, n + 6);
-		check(look_matrix(PORTRA), n + 7);
+		check(look_matrix(PORTRA) && r32(blk, 0xE0) == CURVE, n + 7);	/* no Highlight or Shadow */
 		build(0, live, n + 8);			/* Vivid: Teal Orange, contrast 1, no warmth */
 		check(given(0, 1, 0, 0) && seen_r == 424 && seen_b == 356, n + 9);
 		check(look_matrix(TEAL), n + 10);
-		build(3, live, n + 11);			/* Portrait: Tri-X, contrast 2, the three rows equal */
+		build(3, live, n + 16);			/* Portrait: Reggie Portra, sharpness -2, warmth 20 -40, Highlight -1 */
+		check(given(-2, 0, 0, 0) && look_matrix(REGGIE) && seen_r == 432 && seen_b == 342, n + 17);
+		check(our_curve(-10, 0), n + 18);
+		xl_portrait = TRIX;
+		build(3, live, n + 11);			/* Tri-X: contrast 2, the three rows equal */
 		check(given(0, 2, 0, 0) && look_matrix(TRIX), n + 12);
 		for (int c = 0; c < 3; c++) {		/* but for the even m1 and m7 */
 			int d = (int16_t)r16(blk, 0x38 + 2 * c) - (int16_t)r16(blk, 0x3E + 2 * c);
 
 			check(d >= -1 && d <= 1 && r16(blk, 0x38 + 2 * c) == r16(blk, 0x44 + 2 * c), n + 13);
 		}
-		check(xl_st.rec[live][3].look == TRIX && xl_st.rec[live][3].applied == 1, n + 14);
+		check(xl_st.rec[live][3].look == TRIX && xl_st.rec[live][3].applied == 2, n + 14);
+		xl_portrait = REGGIE;
 		check(xl_st.rec[live][2].gain[0] == 424 && xl_st.rec[live][2].gain[2] == 432, n + 15);
 	}
 
@@ -235,6 +269,36 @@ void harness_main(void)
 	memcpy(fill, tungsten, sizeof(fill));
 	build(2, false, 68);				/* the shot's own matrix, not a remembered one */
 	check(look_matrix(PORTRA), 69);
+
+	/* Highlight and Shadow: the same curve keeps its address, another gets a new one, what the hardware has stays */
+	memcpy(fill, sunny, sizeof(fill));
+	build(3, true, 92);
+	uint32_t first = r32(blk, 0xE0);
+	LOADED = first;
+	build(3, true, 93);
+	check(our_curve(-10, 0) && r32(blk, 0xE0) == first, 94);
+	build(3, false, 95);
+	check(our_curve(-10, 0) && r32(blk, 0xE0) == first, 96);
+	for (int i = 0; i < 8; i++) {			/* a curve of another ISO each time: all slots go round */
+		((volatile uint16_t *)CURVE)[100] = 401 + i % 3;
+		((volatile uint16_t *)CURVE)[101] = 405 + i;
+		build(3, true, 97);
+		check(r32(blk, 0xE0) != first && r32(blk, 0xE0) != CURVE, 98);
+	}
+	((volatile uint16_t *)CURVE)[100] = 400;
+	((volatile uint16_t *)CURVE)[101] = 404;
+	build(3, true, 99);
+	check(our_curve(-10, 0) && r32(blk, 0xE0) == first, 100);
+	xl_portrait = VISION;
+	build(3, true, 101);
+	check(our_curve(25, 30) && r32(blk, 0xE0) != first, 102);
+	xl_portrait = REGGIE;
+	build(1, true, 103);				/* Natural: the camera's own again */
+	check(r32(blk, 0xE0) == CURVE, 104);
+	curve_at = 0;					/* no curve: only that part is left out */
+	build(3, true, 105);
+	check(!r32(blk, 0xE0) && look_matrix(REGGIE) && xl_st.no_curve == 1, 106);
+	curve_at = CURVE;
 
 	/* the log waits a minute after a still, not after live view */
 	check(!xl_quiet(), 70);

@@ -1,2 +1,7 @@
 # The first film looks on the XZ-1 (main.c): the camera's picture mode picks the look. Run it from the card as FILMDEV.BIN.
 hooks = ["img_curve_build", "img_curve_build89"]
+
+[irq_off]
+# May loop with interrupts off (olyfw/irqoff.py): at most 4 curves of 256 values compared and one copied, for each picture
+# with a look that has Highlight or Shadow. As filmlook.
+allowed = ["tonecurve_slot"]

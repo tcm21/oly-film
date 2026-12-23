@@ -12,7 +12,8 @@ from looklab.looks import load
 from olyfw import fwapi, plugin
 
 XZLOOK = ROOT / "plugin" / "xzlook"
-HEADER = ROOT / "plugin" / "filmlook" / "film_looks.h"
+FILMLOOK = ROOT / "plugin" / "filmlook"
+HEADER = FILMLOOK / "film_looks.h"
 ARCH = plugin.arch_dir("xz1")
 MOCKED = ("img_curve_build", "img_curve_build89", "psw_get", "irq_disable_all", "irq_mask", "irq_mask_restore")
 # the stock matrices of camera test 4
@@ -24,7 +25,8 @@ def test_the_picture_mode_picks_the_look(tmp_path):
     source = tmp_path / "plugin" / "xzlook"
     shutil.copytree(XZLOOK, source)
     (tmp_path / "plugin" / "filmlook").mkdir()
-    shutil.copy(HEADER, tmp_path / "plugin" / "filmlook")
+    for name in ("film_looks.h", "tonecurve.c", "tonecurve.h"):
+        shutil.copy(FILMLOOK / name, tmp_path / "plugin" / "filmlook")
     shutil.copy(SIM / "xzlook" / "harness.c", source)
     shutil.copy(SIM / "colourprobe" / "entry.S", source)
     where = {f.name: f.address for f in fwapi.load(ARCH / "firmware.toml").functions}
@@ -32,7 +34,8 @@ def test_the_picture_mode_picks_the_look(tmp_path):
         "-Wl,-e,_sim_start", "-Wl,--no-gc-sections", "-Wl,--orphan-handling=place", "-Wl,--wrap=oly_log_rec",
         *(f"-Wl,--section-start=.fw.{n}=0x{where[n]:x}" for n in MOCKED)))
     run = subprocess.run([TOOLCHAIN.tool("run"), "--memory-region", "0x6ec00000,0xb00000",
-                          "--memory-region", "0x99200000,0x100", str(elf)],
+                          "--memory-region", "0x99200000,0x100",
+                          "--memory-region", "0x60621000,0x1000", str(elf)],
                          check=False, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, f"check {run.returncode} (sim/xzlook/harness.c)\n{run.stdout}{run.stderr}"
     # every look on the camera's two matrices, as the editor's model has it
@@ -54,3 +57,4 @@ def test_the_default_looks_are_the_ones_named():
              re.finditer(r'OLY_CFG_ENUM\(\w+, "xzlook\.(\w+)", (\d+), main_film_ids\);\s*/\* (\w+) \*/', main)}
     assert set(picks) == {"vivid", "flat", "portrait"}
     assert all(ids[n] == name for n, name in picks.values())
+    assert picks["portrait"][1] == "ReggiePortra"

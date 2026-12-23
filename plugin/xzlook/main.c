@@ -1,11 +1,12 @@
 /*
  * xzlook: the first film looks on the XZ-1 (camera test 5). The way is filmlook's (its main.c): around the camera's two
  * curve block builders, for live view and stills, the look's matrix goes on top of the camera's own, its contrast,
- * sharpness and saturation replace the picture mode's, and its warmth scales the red and blue gains.
+ * sharpness and saturation replace the picture mode's, its warmth scales the red and blue gains, and its Highlight and
+ * Shadow move the tone curve the camera chose.
  *
  * The XZ-1 has no menu row for looks yet, so the picture mode picks the look:
  *
- *   Vivid -> xzlook.vivid (TealOrange), Flat -> xzlook.flat (Portra400), Portrait -> xzlook.portrait (TriX),
+ *   Vivid -> xzlook.vivid (TealOrange), Flat -> xzlook.flat (Portra400), Portrait -> xzlook.portrait (ReggiePortra),
  *   Natural -> xzlook.natural (Off: the camera's own picture). Monotone is never touched.
  *
  * FILMFX.CFG in the card root changes them, for example xzlook.flat=Gold200. With a look the build sees Natural, gradation
@@ -13,8 +14,7 @@
  * sharpening all follow that one byte of the work block. The byte goes back after the build. The builder compares the work
  * block with what it used last, and that is what it is given here, so nothing goes stale.
  *
- * Left out, so these looks are not complete: Highlight and Shadow (Cinestill, ReggiePortra, ReggieSuperia, Vision250D) and
- * toning (Ektachrome, Kodachrome, Velvia). Art filters and scene modes stay stock.
+ * Left out, so these looks are not complete: toning (Ektachrome, Kodachrome, Velvia). Art filters and scene modes stay stock.
  *
  * It writes nothing to the card, but with xzlook.log=on: FILMFX.LOG, once 60 s after the last still (the camera's own writes
  * are not safe against ours, E-P2 camera test 25). Then no movies: their frames look like live view from here.
@@ -23,6 +23,7 @@
 #include <cfg.h>
 #include <log.h>
 
+#include "../filmlook/tonecurve.h"
 #include "xzlook.h"
 
 #pragma GCC diagnostic push
@@ -36,6 +37,7 @@
 #define OLY_WORK_PICMODE 0x25u
 #define OLY_PARAM_GAIN_R 0x22u
 #define OLY_PARAM_GAIN_B 0x28u
+#define OLY_CURVE_LOADED 0x6038A170u
 #endif
 
 #define XL_OFF 0
@@ -48,15 +50,18 @@
 #define XL_SCENES 8u		/* ucExpose from here on: scene modes and art filters (P is 3, test 4) */
 #define XL_ART 0x20000000u	/* ctrl +0x34: an art filter pass */
 #define XL_MAT 0x38u		/* block: 9 s16, 1.0 = 0x80 */
+#define XL_CURVE 0xE0u		/* block: the tone curve's address */
+#define XL_NO_CURVE 0x7F	/* main_film_curves: the look has none */
 #define XL_LIMIT 0x200		/* as filmlook */
 #define XL_QUIET_US 60000000u
 
 struct xl_state xl_st;
+struct tonecurve_slots xl_curves;
 
 OLY_CFG_ENUM(xl_vivid, "xzlook.vivid", 19, main_film_ids);	/* TealOrange */
 OLY_CFG_ENUM(xl_natural, "xzlook.natural", XL_OFF, main_film_ids);
 OLY_CFG_ENUM(xl_flat, "xzlook.flat", 1, main_film_ids);		/* Portra400 */
-OLY_CFG_ENUM(xl_portrait, "xzlook.portrait", 22, main_film_ids);	/* TriX */
+OLY_CFG_ENUM(xl_portrait, "xzlook.portrait", 2, main_film_ids);	/* ReggiePortra */
 static OLY_CFG_BOOL(xl_logging, "xzlook.log", 0);
 
 const int16_t *xl_matrix(unsigned int look)
@@ -173,6 +178,36 @@ static bool xl_apply(uint32_t blk, unsigned int look, struct xl_rec *rec)
 	return true;
 }
 
+/* The look's Highlight and Shadow on the curve the camera chose. The builder writes the address anew each time, so nothing
+   compounds. The camera's own curve is only read. */
+static void xl_curve(uint32_t blk, unsigned int look, unsigned int live, struct xl_rec *rec)
+{
+	static uint16_t made[2][TONECURVE_N];	/* apart: a still's build may break into live view's */
+	const int8_t *hs = main_film_curves[look];
+	int32_t h = hs[0] == XL_NO_CURVE ? 0 : hs[0], s = hs[1] == XL_NO_CURVE ? 0 : hs[1];
+	const volatile uint16_t *stock;
+	const uint16_t *ours;
+	uint32_t at = oly_rd32(blk + XL_CURVE), psw;
+
+	rec->curve = rec->our_curve = at;
+	if (look == XL_OFF || (!h && !s))
+		return;
+	if (at >> 28 != 0x6 || (at & 1)) {
+		xl_st.no_curve++;
+		return;
+	}
+	stock = (const volatile uint16_t *)at;
+	tonecurve_make(made[live], stock, h, s);
+	psw = oly_irq_save();
+	ours = tonecurve_slot(&xl_curves, made[live], (const uint16_t *)oly_rd32(OLY_CURVE_LOADED));
+	oly_irq_restore(psw);
+	*(volatile uint32_t *)(blk + XL_CURVE) = rec->our_curve = (uint32_t)ours;
+	for (unsigned int i = 0; i < 3; i++) {
+		rec->tone[i] = stock[64 * (i + 1)];
+		rec->tone[3 + i] = ours[64 * (i + 1)];
+	}
+}
+
 typedef unsigned int xl_builder(void *blk, void *ctrl, unsigned int work);
 
 static unsigned int xl_build(xl_builder *stock, void *blk, void *ctrl, unsigned int at, unsigned int live)
@@ -228,7 +263,7 @@ static unsigned int xl_build(xl_builder *stock, void *blk, void *ctrl, unsigned 
 	rec->mode = oly_rd8((uint32_t)ctrl + 0x9B);
 	if (xl_apply((uint32_t)blk, look, rec))
 		rec->applied++;
-	rec->curve = oly_rd32((uint32_t)blk + 0xE0);
+	xl_curve((uint32_t)blk, look, live, rec);
 	rec->sharp = oly_rd32((uint32_t)blk + 0x4C);
 	rec->pending = 1;
 	if (!live) {
@@ -290,12 +325,19 @@ bool xl_report(void)
 			oly_log("  builds %u, with the look %u, curve %08x, sharp %08x", rec->builds, rec->applied, rec->curve,
 				  rec->sharp);
 			oly_log("  gains R %u -> %u, B %u -> %u", rec->gain[0], rec->gain[2], rec->gain[1], rec->gain[3]);
+			if (rec->our_curve != rec->curve) {
+				oly_log("  our curve %08x, at 64, 128, 192:", rec->our_curve);
+				oly_log("  %u %u %u ->", rec->tone[0], rec->tone[1], rec->tone[2]);
+				oly_log("  %u %u %u", rec->tone[3], rec->tone[4], rec->tone[5]);
+			}
 			xl_log_matrix("  camera", rec->stock);
 			xl_log_matrix("  ours  ", rec->ours);
 		}
-	if (any)
+	if (any) {
 		oly_log("left stock: art or scene %u, rows %u, range %u, pointer %u", xl_st.art, xl_st.odd, xl_st.range,
 			  xl_st.bad);
+		oly_log("  curve pointer %u", xl_st.no_curve);
+	}
 	return any;
 }
 

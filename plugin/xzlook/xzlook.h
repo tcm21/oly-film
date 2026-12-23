@@ -13,12 +13,14 @@ struct xl_rec {
 	uint8_t look, mode, pending;
 	int16_t stock[9], ours[9];
 	uint16_t gain[4];	/* R and B: the camera's, then ours */
-	uint32_t curve, sharp;	/* block +0xE0, +0x4C */
+	uint32_t curve, our_curve, sharp;	/* block +0xE0: the camera's, then ours (the same: left alone); +0x4C */
+	uint16_t tone[6];	/* the camera's curve at 64, 128 and 192, then ours */
 };
 
 struct xl_state {
 	struct xl_rec rec[2][XL_PICMODES];
 	uint32_t art, odd, range, bad;	/* left stock: art and scene passes, rows not 1.0, an entry too large, a bad pointer */
+	uint32_t no_curve;	/* Highlight and Shadow left out: a bad curve pointer */
 	uint32_t slowest_us, still_at;
 	uint8_t busy, fresh;	/* a still within the last minute; one since the last report */
 };

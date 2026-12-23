@@ -97,6 +97,8 @@ void oly_file_read_only(bool on);
 #define OLY_PARAM_MATRIX 0x14u
 #define OLY_PARAM_GAIN_R 0x26u	/* u16 usRgain, Gr +0x28, Gb +0x2A; the black levels usObr.. start at +0x2E */
 #define OLY_PARAM_GAIN_B 0x2Cu	/* u16 usBgain */
+/* The address of the tone curve the hardware has: the upload (img_curve_upload) sends +0xE0 again only when it differs. */
+#define OLY_CURVE_LOADED 0x60621DA4u
 
 /* Descriptor of a slot (lib/slots.c). */
 struct oly_slot {
