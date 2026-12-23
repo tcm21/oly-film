@@ -92,9 +92,10 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   the measured tone is within 1.5 of 255 of the written curve everywhere (mean 0.7). Details: README, "GF1 test 1". Photos: `flashtest/gf1/01-portra400-dynamic/`.
 - **Read back after test 1 (Dec 23, `out/gf1/flash-test1.bin`): clean.** It equals the patched image everywhere outside the camera's own data; the adjustment data, 0x760000 to 0x7DFFFF and 0x7FC000 and up
   are as before the update. The camera erased the font block (0x740000) again, as the code says.
-- **Next: colour.** One chart shot (RAW + JPEG, fixed light, exposure and white balance) in each of the six colour film modes, contrast and saturation 0. Each mode's tables are known, so the differences
-  between the JPEGs should show which gain, cross term or sector is which colour. Dynamic now has Portra 400's curve: allow for it.
-  The author has no colour chart: `flashtest/gf1/02-colour/chart.png` (192 patches) is shown on the monitor instead. The RAW file is the reference, so the patches need not be exact.
+- **GF1 test 2 done (Dec 23): the colour tables are decoded** (README, "Measured on the camera"): what every gain, cross term and hue number does, with units. The author has no colour chart; a chart on the
+  monitor was used (`flashtest/gf1/02-colour/`). No flash was needed.
+- **Next: a look's colour in `looklab gf1`.** Fit the 4 gains, 4 cross terms and 24 hue values of one mode to a look's colour with this model, then `gf1fw patch --edits` (build 0x32). The tungsten table is not
+  measured: assume the same meaning and say so.
 - Not started: task 6 below.
 - The camera now runs the patched image (above). A further patch needs `--build 0x32` or more. Nothing pushed.
 
@@ -119,8 +120,7 @@ Task 6 needs a camera.
 
 ## Not done / unknowns
 
-- Colour: which gain, cross term or sector is which colour, and the units, are unknown. Whether a mode swap alone gives a usable
-  look is unproven.
+- Colour: the daylight tables are decoded (test 2); the tungsten ones are not measured. How close a look's colour can get is not known yet.
 - Build word 0x31 (0x6A2) is on the camera since Dec 23 with nothing odd seen; five other functions copy it.
 - 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). 0x7E0000 to 0x7EFFFF looks like a log of events (16-byte entries with a rising counter, all new after a few starts, Dec 23); Panasonic's file zeroes it, and `gf1ahx` says so.
 - The recovery keys blink the lamps on the camera (Dec 23), and a file of the unchanged backup was programmed with them. Whether the chip has its own boot ROM is unknown.

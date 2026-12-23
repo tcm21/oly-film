@@ -110,7 +110,26 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 
 So test shots for matching colours need sRGB, Intelligent exposure off, one fixed white balance and no My Color.
 
-**Likely, not proven**
+**Measured on the camera (Dec 23, GF1 test 2: a 192 patch chart on a monitor, six film modes, daylight white balance)**
+
+The whole path fits one model. R', G', B' are the RAW values after white balance and one fixed 3x3 matrix, each put through the film mode's curve (0 to 255):
+
+- **The curve works on R, G and B separately**, not on brightness (error 1.4 against 7.2). A harder curve therefore also makes colours stronger.
+- Y = 0.299 R' + 0.587 G' + 0.114 B'.
+- **Cr = gain/128 x (R'-G') - cross/512 x (B'-G')**, with gain 0 when R' > G', else gain 1, and cross 0 when B' > G', else cross 1.
+- **Cb = gain/128 x (B'-G') - cross/512 x (R'-G')**, with gain 2 when B' > G', else gain 3, and cross 2 when R' > G', else cross 3.
+  The firmware's "colour off" values (gains 64; cross terms 40, 40, 84, 84) are then the standard YCbCr formula. The fit gives 0.98, 1.09 and 0.98 of these units.
+- **The 12 + 12 values: saturation, then hue, for twelve hues 30 degrees apart**, blended linearly between neighbours. Angle in the CbCr plane from +Cb towards +Cr; number k sits at about 30k + 20 degrees:
+
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | violet | magenta | pink | red | orange | yellow | yellow-green | green | green-cyan | cyan | azure | blue |
+
+  One saturation step is about +1.3%. One hue step is about 0.45 degrees, positive towards smaller angles (yellow towards red, red towards magenta). The hue names are from the angles, not checked one by one.
+- How good: each mode predicted from a fit to the other five misses the photo's Cb, Cr by 1.8 to 3.2 (median, 92 moderate patches) and 2.9 to 4.6 (all 152 patches, some very strong monitor colours).
+- Not measured: the tungsten tables and the blend between the two, other lights than a monitor, live view, movies.
+
+**Likely before test 2 (kept for the reasons)**
 
 - Four gains and four cross terms fit the usual design: one pair for each half (plus and minus) of the two colour difference signals, where the cross term mixes
   in the other signal and so turns the hue. Which pair is which half is not known. They are not tints: stock colour modes use -80 to 92, which would stain every grey.
@@ -217,8 +236,7 @@ one film mode, in a text file for `gf1fw patch --edits`. It makes no update file
 - Result for all 26 looks in all 8 modes: within 3.3 of 255 of the wanted tone past the first segment, except Rose Matte (7) and Coral Haze (19).
   The largest word in the stock curves is 82, so larger ones are held there. That affects looks that lift black: a GF1 curve starts at 0, so the
   darkest tones rise steeply instead (those two looks).
-- Not known: whether the hardware applies the curve to brightness or to R, G and B each (then a harder curve also makes colours stronger), and
-  how wide the slope registers are.
+- The hardware applies the curve to R, G and B each (GF1 test 2). Not known: how wide the slope registers are.
 - Best modes to replace: Dynamic or Nature; Dynamic B&W or Smooth B&W for black and white looks. Standard also changes Standard B&W.
 
 In short: match the colours, with test shots. A camera comes last. Way back from a bad flash: [10-recovery.md](10-recovery.md).
