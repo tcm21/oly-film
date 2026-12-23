@@ -90,7 +90,10 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   floor 0x2F. 123 bytes differ from Panasonic's file: the header and Dynamic's five curves (280 bytes edited). Frame and column sums checked a second way. A camera with it takes the stock file back.
 - **GF1 test 1 passed (Dec 23): that image was installed from the update menu, and the camera restarted by itself.** Dynamic now has the look's tone: against a Standard shot of the same minute
   the measured tone is within 1.5 of 255 of the written curve everywhere (mean 0.7). Details: README, "GF1 test 1". Photos: `flashtest/gf1/01-portra400-dynamic/`.
-- **Next:** `gf1usb read` with the patched image on the camera (the updater ignores failed writes). Then colour: test shots of a colour chart in each mode to find what the colour tables do.
+- **Read back after test 1 (Dec 23, `out/gf1/flash-test1.bin`): clean.** It equals the patched image everywhere outside the camera's own data; the adjustment data, 0x760000 to 0x7DFFFF and 0x7FC000 and up
+  are as before the update. The camera erased the font block (0x740000) again, as the code says.
+- **Next: colour.** One chart shot (RAW + JPEG, fixed light, exposure and white balance) in each of the six colour film modes, contrast and saturation 0. Each mode's tables are known, so the differences
+  between the JPEGs should show which gain, cross term or sector is which colour. Dynamic now has Portra 400's curve: allow for it.
 - Not started: task 6 below.
 - The camera now runs the patched image (above). A further patch needs `--build 0x32` or more. Nothing pushed.
 
