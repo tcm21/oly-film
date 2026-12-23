@@ -3,7 +3,7 @@
 Status and the full first look: [README.md](README.md). This file is the handoff — open work plus the
 addresses, tools and verified facts a fresh session needs to resume without re-deriving them.
 
-**Scope and limits.** Static only. The author has a GF1 (Dec 23), backed up over USB; its own unchanged backup (recovery test) and one patched image (test 1) have been flashed.
+**Scope and limits.** The author has a GF1 (Dec 23), backed up over USB; its own unchanged backup (recovery test) and one patched image (test 1) have been flashed.
 The author asked for the image patcher on Dec 19; it exists and is tested in software. Building an image meant for a
 camera, and flashing, still wait for the author's explicit go-ahead.
 Never commit the Olympus/Panasonic images or any built `.BIN`.
