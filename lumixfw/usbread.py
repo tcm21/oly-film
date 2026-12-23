@@ -1,4 +1,4 @@
-"""gf1usb: read-only backup of a Panasonic Lumix GF1's flash over USB. Not tried on a camera yet.
+"""gf1usb: read-only backup of a Panasonic Lumix GF1's flash over USB.
 
     uv run --group usb gf1usb info
     uv run --group usb gf1usb read [--out FILE] [--stock GF1__122.bin]
@@ -32,10 +32,15 @@ REPLY = BLOCK + 6
 TO_CAMERA, TO_HOST = 0, 1  # wIndex of the vendor request before each direction (FUN_400cea53)
 TRIES = 6
 TIMEOUT = 2000  # ms
+# Between a request and the announcement of the read. The camera drops an announcement that comes before it has
+# handled the request, and then never replies. Measured on a GF1: 0 ms fails mostly, 5 ms never did.
+SETTLE = 0.01
 
 MODEL = 0xB3  # header word at gf1.MODEL
 # What a camera changes itself, so a dump may differ from Panasonic's file there.
 OWN = [(0x760000, 0x7F6E00), (0x7FC000, 0x800000)]
+# Characters of a font, erased once by the camera itself (FUN_400c7095) when the setting word is one of these.
+FONT, FONT_WORD, FONT_ERASED = (0x740000, 0x750000), (0x7F02FA, 0x7F22FA), (0x100, 1)
 
 
 class UsbError(Exception):
@@ -72,9 +77,6 @@ class FlashReader:
         self.dev = dev
         self.errors = (UsbError, *errors)
         self.retries = 0
-        # Whether to announce the second read too. The later models want it. In the GF1's code it restarts the
-        # reply, which repeats data if part of it was already queued, so a failed read tries the other way.
-        self.announce_again = True
 
     def _announce(self, direction: int) -> None:
         self.dev.ctrl_transfer(0x40, 0, 0, direction, None, TIMEOUT)
@@ -84,12 +86,12 @@ class FlashReader:
         self._announce(TO_CAMERA)  # also drops whatever an earlier attempt left behind (FUN_400cea82)
         if self.dev.write(EP_OUT, frame, TIMEOUT) != len(frame):
             raise UsbError("the request was not sent whole")
+        time.sleep(SETTLE)
         self._announce(TO_HOST)
         kind = bytes(self.dev.read(EP_IN, 512, TIMEOUT))
         if kind != b"\x01":
             raise UsbError(f"unexpected reply type {kind[:8].hex() or 'none'}")
-        if self.announce_again:
-            self._announce(TO_HOST)
+        self._announce(TO_HOST)  # without it the frame never comes (seen on a GF1)
         # Larger than the reply, so that repeated data shows up as a wrong length.
         return payload(bytes(self.dev.read(EP_IN, 4096, TIMEOUT)))
 
@@ -101,7 +103,6 @@ class FlashReader:
                 if not left:
                     raise UsbError(f"block {offset:#x} failed {TRIES} times, last: {e}") from e
                 self.retries += 1
-                self.announce_again = not self.announce_again
                 time.sleep(0.02)
         raise AssertionError
 
@@ -149,12 +150,19 @@ def _ranges(r: list[tuple[int, int]]) -> str:
     return ", ".join(f"{s:#x} to {e - 1:#x}" for s, e in r[:8]) + (f" and {len(r) - 8} more" if len(r) > 8 else "")
 
 
+def font_erased(flash: bytes) -> bool:
+    """Whether the whole block is empty and the settings are of the kind that makes the camera empty it."""
+    return (flash[slice(*FONT)] == b"\xff" * (FONT[1] - FONT[0])
+            and any(struct.unpack_from("<H", flash, at)[0] in FONT_ERASED for at in FONT_WORD))
+
+
 def compare(flash: bytes, stock: bytes) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
     """Where a dump differs from the stock image: (where the camera keeps its own data, anywhere else)."""
     own, other = [], []
+    keeps = OWN + [FONT] if font_erased(flash) else OWN
     for s, e in differences(flash, stock[:SIZE], 0x200):
         for at in range(s, e, 0x200):
-            kind = own if any(a <= at < b for a, b in OWN) else other
+            kind = own if any(a <= at < b for a, b in keeps) else other
             if kind and kind[-1][1] == at:
                 kind[-1] = kind[-1][0], at + 0x200
             else:

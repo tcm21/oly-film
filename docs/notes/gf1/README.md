@@ -1,6 +1,6 @@
 # Panasonic Lumix GF1 (firmware 1.22): first look
 
-Dec 19, 2026. Static only. The author has a GF1 (Dec 23), not tested yet; nothing has been flashed and no patched image is kept. Question: could the film looks be ported?
+Dec 19, 2026. Static only. The author has a GF1 (Dec 23), backed up over USB; nothing has been flashed and no patched image is kept. Question: could the film looks be ported?
 
 Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930 bytes, sha256 `c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3`). Its licence agreement forbids modifying and reverse engineering; the author was shown this before the download.
 
@@ -73,6 +73,13 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
   Sepia is (19, -16), more red and less blue.
 - `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE` sets the tint, -32 to 32 each. Not known: the size of a step, and whether the hardware takes
   values past the stock ones the same way.
+
+**What the author's camera holds (USB backup, Dec 23)**
+
+- All film mode tables equal Panasonic's (0x7F6E00 to 0x7FBFFF, and the firmware from 0 to 0x73FFFF).
+- The setting word 0x74001FAE is 0x100, not 0x102. So by the code **Standard does not use its second set of colour tables on this camera**, and an edit of its
+  main tables should show in P, A, S and M too. Not checked with a shot. 0x7F43DA is 1.
+- The camera's own colour tables (0x7F64C0 to 0x7F69F7) are all zero, as in Panasonic's file: no factory correction there on this camera.
 
 **What else changes the colour of a shot (Dec 22, from the recheck with the new Ghidra module)**
 

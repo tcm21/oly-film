@@ -1,5 +1,5 @@
 """The GF1 USB flash reader against a model of the camera's side, written from the firmware (FUN_4010f3f0,
-FUN_400ceb0b, FUN_400cf1ae, FUN_400d00ae, FUN_4010f9ec) and not from lumixfw.usbread. No real camera is involved."""
+FUN_400ceb0b, FUN_400cf1ae, FUN_400d00ae, FUN_4010f9ec) and corrected by what a GF1 did on Dec 23, 2026. No real camera is involved."""
 
 import random
 
@@ -17,11 +17,13 @@ class Timeout(Exception):
 
 
 class Camera:
-    """`eager`: the reply is queued as soon as the type byte is taken, as the GF1's code can do, so a second
-    announcement restarts it. Otherwise it waits for that announcement."""
+    """Drops an announcement that comes less than 5 ms after the request, and sends the frame only once the second
+    read is announced too, as a real GF1 does."""
 
-    def __init__(self, flash: bytes, eager: bool = False):
-        self.flash, self.eager = flash, eager
+    now = 0.0  # moved on by the reader's own waits (see `clock`)
+
+    def __init__(self, flash: bytes):
+        self.flash, self.written = flash, 0.0
         self.state, self.fifo, self.frame, self.sent = 0, [], b"", 0
         self.asked: list[int] = []
         self.spoil = lambda n, frame: frame  # n counts requests from 1
@@ -32,6 +34,8 @@ class Camera:
             self.state, self.fifo = 5, []
             return 0
         self.sent = 0
+        if Camera.now - self.written < 0.005:
+            return 0
         if self.state == 1:
             self.fifo.append(b"\x01")
             self.state = 2
@@ -52,7 +56,7 @@ class Camera:
         for b in body[1:]:
             total = total + b & 0xFF
         self.frame = self.spoil(len(self.asked), bytes(body) + bytes([total, 0]))
-        self.state = 1
+        self.state, self.written = 1, Camera.now
         return len(data)
 
     def pump(self):
@@ -71,11 +75,18 @@ class Camera:
                 raise Timeout("timed out")
             part = self.fifo.pop(0)
             out += part
-            if self.state == 2 and (self.eager or part != b"\x01"):
+            if self.state == 2 and part != b"\x01":
                 self.pump()
             if len(part) < PACKET:
                 break
         return out
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch):
+    def sleep(seconds):
+        Camera.now += seconds
+    monkeypatch.setattr(gf1usb.time, "sleep", sleep)
 
 
 @pytest.fixture
@@ -89,14 +100,18 @@ def reader(cam: Camera) -> gf1usb.FlashReader:
     return gf1usb.FlashReader(cam, (Timeout,))
 
 
-@pytest.mark.parametrize("eager", [False, True])
-def test_dump_gives_the_flash_back(flash, eager):
-    cam = Camera(flash, eager)
+def test_dump_gives_the_flash_back(flash):
+    cam = Camera(flash)
     r = reader(cam)
     assert gf1usb.dump(r) == flash
-    # With the GF1's timing the first try fails, then the reader stays with the handshake that works.
-    assert r.retries == (1 if eager else 0)
+    assert r.retries == 0
     assert set(cam.asked) == set(range(0, 0x8000, 0x400))
+
+
+def test_reading_without_the_wait_gets_no_reply(flash, monkeypatch):
+    monkeypatch.setattr(gf1usb, "SETTLE", 0)
+    with pytest.raises(gf1usb.UsbError, match="failed 6 times, last: timed out"):
+        reader(Camera(flash)).block(0)
 
 
 @pytest.mark.parametrize("bad", [
@@ -184,3 +199,16 @@ def test_compare_tells_the_cameras_own_data_apart():
     assert gf1usb.compare(bytes(flash), image) == ([(0x7F0000, 0x7F0200), (0x7F6C00, 0x7F6E00)], [])
     flash[0x7F6E00] ^= 1
     assert gf1usb.compare(bytes(flash), image)[1] == [(0x7F6E00, 0x7F7000)]
+
+
+@needs_stock
+def test_the_font_block_the_camera_erases_itself():
+    image = gf1.deframe(stock())[:0x800000]
+    flash = bytearray(image)
+    flash[0x740000:0x750000] = b"\xff" * 0x10000
+    assert gf1usb.compare(bytes(flash), image)[1]  # Panasonic's settings do not lead to the erase
+    flash[0x7F02FA:0x7F02FC] = b"\x00\x01"  # as on the author's camera
+    own, other = gf1usb.compare(bytes(flash), image)
+    assert not other and own[0][0] == 0x740000
+    flash[0x748000] = 0  # neither the font nor empty
+    assert gf1usb.compare(bytes(flash), image)[1]

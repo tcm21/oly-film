@@ -3,7 +3,7 @@
 Status and the full first look: [README.md](README.md). This file is the handoff — open work plus the
 addresses, tools and verified facts a fresh session needs to resume without re-deriving them.
 
-**Scope and limits.** Static only. The author has a GF1 (Dec 23), service mode seen over USB, nothing read yet; nothing has been flashed, and no patched image is kept.
+**Scope and limits.** Static only. The author has a GF1 (Dec 23), backed up over USB; nothing has been flashed, and no patched image is kept.
 The author asked for the image patcher on Dec 19; it exists and is tested in software. Building an image meant for a
 camera, and flashing, still wait for the author's explicit go-ahead.
 Never commit the Olympus/Panasonic images or any built `.BIN`.
@@ -75,15 +75,17 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   notes about edits that P, A, S and M may not show; `gf1ahx` names everything Panasonic's file replaces.
 - Code: `oly-film` at `e087d56` (`lumixfw/patch.py`, `usbread.py`, `ahx.py`, `looklab/gf1.py` and `tests/gf1/`). Full suite in WSL: 628 passed, none skipped.
 - Not reread: places the notes give only as an address, such as the update screen's handler 0x4004A9B0.
-- **Next: task 5, on the author's GF1** (it only reads). Dec 23: `gf1usb info` runs on the Windows PC and libusb loads; no camera was connected. The author reads version 1.2 on the camera. That is very likely our 1.22: Panasonic's download page calls its newest GF1 firmware Ver 1.2 (May 10, 2010), and the file in it is `GF1__122.bin`. `gf1usb info` shows the exact number. **Service mode works on the camera** (Dec 23): with the lever on SINGLE and DISPLAY + AF/AE LOCK held at power-on, Windows sees `04DA:2370`, "DMC-GF1", with no driver. Without a driver `gf1usb info` says "no Panasonic device found". Next: WinUSB with Zadig, then `gf1usb info`.
-- Not started: tasks 5 and 6 below.
+- **Task 5 done (Dec 23): the author's GF1 is backed up over USB**, two passes, 0 retries, 3 min 18 s. Firmware 1.22, build 0x30 (the camera shows "1.2").
+  Copies: `oly-film/out/gf1/flash.bin` and `firmware/gf1-1.22/backup/` (never commit: serial number and adjustment data). Outside the camera's own data it equals
+  Panasonic's file. Results: README, "What the author's camera holds".
+- **Next: task 6, starting with the recovery keys** (no `.AHX` on the card, so nothing is written). Everything after that flashes and needs the author's go-ahead.
+- Not started: task 6 below.
 - The recovery file writer has run only against a model of the camera's reader; no recovery file is kept.
-- The USB reader has read nothing from the camera yet, only from a model of it.
 - No image meant for a camera exists. Nothing pushed.
 
 ## Open work (most useful first)
 
-Tasks 5 and 6 need a camera.
+Task 6 needs a camera.
 
 1. **Recovery file writer: done** (`gf1ahx make|check`; [10-recovery.md](10-recovery.md)).
 2. **Tighten the patcher: done.** `gf1fw patch` edits only the 162 film mode tables and the black and white tint (`gf1fw tables` lists them).
@@ -94,13 +96,10 @@ Tasks 5 and 6 need a camera.
    5 Vibrant, 6 Standard B&W (same tables as 0), 7 Dynamic B&W, 8 Smooth B&W. Open: where My Film 1 and 2 (9, 10) become a real mode.
    Then, also done: `looklab gf1` turns a look's tone into a film mode's curves (README, "A look's tone as a curve"). Colour has to wait for
    test shots. Nothing needed for a first camera test is left to do without a camera. Test colours with Dynamic or Nature: they have no second set. Open but not needed: how My Film 1 and 2 pick a mode.
-5. **Try the USB reader on a real GF1.** Needs a camera, but writes nothing. `gf1usb info` first, then `read --stock`. On 1.22 the
-   dump should match the stock file outside the camera's own areas. It confirms service mode, the handshake and the memory map.
-   Then look at 0x7F64C0 to 0x7F69F7 in the dump: the camera's own colour tables, zero in Panasonic's file (README).
-   Also 0x7F43DA and the setting word 0x74001FAE (0x7F02FA, 0x7F22FA): 1 and 0x102 there mean Standard uses its second colour set in P, A, S and M.
+5. **Try the USB reader on a real GF1: done** (Dec 23; [10-recovery.md](10-recovery.md), "Backup over USB").
 6. **Camera, last.** Only with the author's explicit go-ahead to build and flash (and against the licence note above), on a
    spare body, full battery. Order: the recovery keys with a card that
-   has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER), a backup over USB, then a `GF1.AHX` of that unchanged backup, then a
+   has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER), a backup over USB (done), then a `GF1.AHX` of that unchanged backup, then a
    patched image.
 
 ## Not done / unknowns
@@ -109,11 +108,10 @@ Tasks 5 and 6 need a camera.
   look is unproven.
 - A changed build word (0x6A2) having no side effect is untested; five other functions copy it.
 - 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). What 0x7E0000 to 0x7EFFFF holds is unknown; Panasonic's file zeroes it, and `gf1ahx` says so.
-- The USB backup is read from the code, not tried. Less sure than the rest: that state 1 is recording, and the exact timing of the handshake.
 - The recovery keys come from the service manual and the firmware, not from a camera. Whether the chip has its own boot ROM is unknown.
 - `FUN_4002fe47` is assumed to be the battery check. The flash type byte 0x7414CED5 the writer needs to be 2 is always 2 (`FUN_400c6f45`, its only writer).
 - Not independently reviewed: the install/table trace, the recovery trace and the USB trace (the reviewer tool was not available or not
   used). Re-read the key claims in the disassembly before anything is flashed.
-- Nothing has run on hardware.
+- On hardware only service mode and the USB backup were tried (Dec 23).
 - Raw dumps: `research/gf1/ghidra/out/` (updater: `tbl`, `ih`, `ui3`, `ty2`, `cp`, `mn`, `di`; recovery: `ahxd`, `ahxk`,
   `keys2`, `rec`; USB: `usb1` to `usb15`).

@@ -99,7 +99,7 @@ The PDF is kept outside the repositories, at `research/gf1/panasonic-dmc-gf1-ser
 
 ## Backup over USB (Ghidra trace, Dec 19)
 
-**The stock firmware can send its whole flash over USB.** Static only: not tried on a camera. The reader is `gf1usb` (below).
+**The stock firmware can send its flash over USB.** Service mode, the ID, the handshake and 0x5C were confirmed on a GF1 (Dec 23), and the whole flash was read. The reader is `gf1usb` (below).
 
 **Read command: 0x5C** (`FUN_400d00ae`, from the dispatcher `FUN_400cedc9`). Request: start address and end address (end not included), both
 32-bit little-endian, at frame bytes 4 and 8. It copies straight from those CPU addresses, with no limit on the address. The flash
@@ -126,7 +126,7 @@ opcode 05, 1,024 data bytes, 1,030 bytes in all.
 The IDs, endpoints, handshake, frames and 0x5C agree with the [public notes on the GM1 and GM5](https://github.com/flickering-star/lumix-firmware-research),
 where the reply is read in two steps (one byte, then the whole frame).
 
-**The reader: `gf1usb`** (`lumixfw/usbread.py`, Dec 19). Tested against a model of the camera written from the firmware, never on a camera.
+**The reader: `gf1usb`** (`lumixfw/usbread.py`, Dec 19). Tested against a model of the camera written from the firmware, and used on a GF1 on Dec 23: all 8 MB twice in 3 min 18 s, 0 retries.
 
 ```
 uv run --group usb gf1usb info
@@ -136,11 +136,13 @@ uv run gf1usb compare out/gf1/flash.bin --stock ../firmware/gf1-1.22/GF1__122.bi
 
 - It can only send 0x5C, for one whole 1 KB block inside the flash. It refuses any model but the GF1 (header word 0x6AA).
 - It reads the flash twice, the second time backwards, and saves only if both agree: a reply does not name its address. It never overwrites a file.
-- **Timing risk:** the request with index 1 restarts the reply (`FUN_400ceac4`). Before the second read the GF1 may already have queued part of it, and
-  would then send that part twice. The later models want that request. The reader starts with it, and after any failed block switches to
-  the other way.
+- **Timing, measured on the camera (Dec 23):** the first index 1 request must come some ms after the frame. Sent at once it is usually lost and no
+  reply comes, very likely because the camera has not handled the frame yet (`FUN_400ceac4`). With 5, 20 or 50 ms between them 48 of 48 blocks were
+  read; the reader waits 10 ms. The second index 1 request, before the 1,030 bytes, is always needed: without it 0 of 84 reads worked.
 - On Windows 04DA:2370 needs the WinUSB driver (for example with Zadig), installed for that ID only.
-- Not known: whether the camera's power saving cuts in during a long read, and how long a read takes.
+- The camera left USB within some minutes of being idle in service mode (Dec 23; the author found it asleep). Set its sleep time to 10 minutes first; the backup then ran through.
+- 0x740000 to 0x74FFFF may be empty (0xFF): the camera erases it itself, once (`FUN_400c7095`, when 0x74001FAE is 0x100 or 1; flag 0x74001FB2). In Panasonic's
+  file it holds characters of a font. `gf1usb` and `gf1ahx` accept it only when the whole block is empty and the setting word is one of those.
 - The dump holds the camera's serial number and adjustment data. It goes to `out/`, which git ignores.
 
 **Service mode is temporary in the code too:** when settings are saved, a value of 2 or more at 0x74001FAC is first put back from flash (`FUN_400c72a9`, `FUN_400c7439`).
