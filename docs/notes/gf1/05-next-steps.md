@@ -3,7 +3,7 @@
 Status and the full first look: [README.md](README.md). This file is the handoff — open work plus the
 addresses, tools and verified facts a fresh session needs to resume without re-deriving them.
 
-**Scope and limits.** Static only. The author has a GF1 (Dec 23), backed up over USB; only its own unchanged backup has been flashed (recovery test), and no patched image is kept.
+**Scope and limits.** Static only. The author has a GF1 (Dec 23), backed up over USB; its own unchanged backup (recovery test) and one patched image (test 1) have been flashed.
 The author asked for the image patcher on Dec 19; it exists and is tested in software. Building an image meant for a
 camera, and flashing, still wait for the author's explicit go-ahead.
 Never commit the Olympus/Panasonic images or any built `.BIN`.
@@ -86,12 +86,13 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   just before as a marker, was back at its backed-up value, so the settings came from the file.
 - **Read back after the recovery (Dec 23, `out/gf1/flash-after-recovery.bin`): clean.** Firmware, film tables, adjustment data (0x7F4000 to 0x7F6DFF) and 0x760000 to 0x7DFFFF equal the backup. 2,991 bytes
   differ, all in 0x7E0000 to 0x7EFFFF and the settings (0x7F0000 to 0x7F3FFF), which the camera writes in use.
-- **First patched image built (Dec 23, the author said to), not flashed:** Portra 400's tone in Dynamic, `out/gf1/portra400-dynamic/GF1__122.bin` (not in git), sha256 `1077142b...2f2edd`, build 0x31,
+- **First patched image built (Dec 23, the author said to):** Portra 400's tone in Dynamic, `out/gf1/portra400-dynamic/GF1__122.bin` (not in git), sha256 `1077142b...2f2edd`, build 0x31,
   floor 0x2F. 123 bytes differ from Panasonic's file: the header and Dynamic's five curves (280 bytes edited). Frame and column sums checked a second way. A camera with it takes the stock file back.
-- **Next:** before the flash, shots of one still scene in Dynamic and Standard with everything fixed; then the update through the menu; then the same shots. Standard is the control. The flash is the
-  author's to do.
+- **GF1 test 1 passed (Dec 23): that image was installed from the update menu, and the camera restarted by itself.** Dynamic now has the look's tone: against a Standard shot of the same minute
+  the measured tone is within 1.5 of 255 of the written curve everywhere (mean 0.7). Details: README, "GF1 test 1". Photos: `flashtest/gf1/01-portra400-dynamic/`.
+- **Next:** `gf1usb read` with the patched image on the camera (the updater ignores failed writes). Then colour: test shots of a colour chart in each mode to find what the colour tables do.
 - Not started: task 6 below.
-- One patched image meant for the camera exists (above), not flashed. Nothing pushed.
+- The camera now runs the patched image (above). A further patch needs `--build 0x32` or more. Nothing pushed.
 
 ## Open work (most useful first)
 
@@ -116,12 +117,12 @@ Task 6 needs a camera.
 
 - Colour: which gain, cross term or sector is which colour, and the units, are unknown. Whether a mode swap alone gives a usable
   look is unproven.
-- A changed build word (0x6A2) having no side effect is untested; five other functions copy it.
+- Build word 0x31 (0x6A2) is on the camera since Dec 23 with nothing odd seen; five other functions copy it.
 - 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). 0x7E0000 to 0x7EFFFF looks like a log of events (16-byte entries with a rising counter, all new after a few starts, Dec 23); Panasonic's file zeroes it, and `gf1ahx` says so.
 - The recovery keys blink the lamps on the camera (Dec 23), and a file of the unchanged backup was programmed with them. Whether the chip has its own boot ROM is unknown.
 - `FUN_4002fe47` is assumed to be the battery check. The flash type byte 0x7414CED5 the writer needs to be 2 is always 2 (`FUN_400c6f45`, its only writer).
 - The recovery trace was reread on Dec 23 and the USB trace worked on the camera. Not independently reviewed: the install/table trace, the recovery trace and the USB trace (the reviewer tool was not available or not
   used). Re-read the key claims in the disassembly before anything is flashed.
-- On hardware service mode, the USB backup and a recovery with the unchanged backup were tried (Dec 23); no patched image.
+- On hardware service mode, the USB backup and a recovery with the unchanged backup were tried, and one patched image (Dec 23).
 - Raw dumps: `research/gf1/ghidra/out/` (updater: `tbl`, `ih`, `ui3`, `ty2`, `cp`, `mn`, `di`; recovery: `ahxd`, `ahxk`,
   `keys2`, `rec`; USB: `usb1` to `usb15`).

@@ -1,6 +1,6 @@
 # Panasonic Lumix GF1 (firmware 1.22): first look
 
-Dec 19, 2026. Static only. The author has a GF1 (Dec 23), backed up over USB and restored from that backup with the recovery keys; nothing else has been flashed and no patched image is kept. Question: could the film looks be ported?
+Dec 19, 2026. Static only. The author has a GF1 (Dec 23), backed up over USB and restored from that backup with the recovery keys; it now runs one patched image (GF1 test 1). Question: could the film looks be ported?
 
 Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930 bytes, sha256 `c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3`). Its licence agreement forbids modifying and reverse engineering; the author was shown this before the download.
 
@@ -179,17 +179,33 @@ uv run gf1fw check out/gf1/GF1__122.bin --camera ../firmware/gf1-1.22/GF1__122.b
 - Not included: tables shared with other features or not read (block +0x0C, +0x10, +0x1C, +0x20, +0x2C, +0x30). The My Color tints at 0x7F94A0 and 0x7F94A8 stay shut too.
 - A second patch for a camera that already has one needs another `--build` (0x32 and up).
 - With no edit and `--stock-header` it gives Panasonic's file back byte for byte. One edit changes its own frame, the header frame and the last frame only. The tests (`tests/gf1/test_gf1.py`) repeat the camera's checksums separately.
-- No patched image is kept; the tests delete theirs. **Nothing has run on a camera.**
+- The tests delete their images. One patched image has run on the author's camera (below).
+
+### GF1 test 1: Portra 400's tone in Dynamic (Dec 23, passed)
+
+- Installed from the update menu on a 1.22 camera: build 0x31 was accepted, the edited curves were written and are used. This confirms the header check, the checksums and the curve format.
+- One scene, M mode, fixed exposure, contrast 0; the RAW files agree in brightness within about 1 to 2%. Medians of flat 20 x 20 patches, brightness of the JPEG, 0 to 255:
+
+  | Standard | Patched Dynamic | Wanted by the curves |
+  |---|---|---|
+  | 18 | 20 | 20 |
+  | 42 | 45 | 46 |
+  | 78 | 82 | 82 |
+  | 151 | 149 | 149 |
+  | 186 | 182 | 181 |
+
+- Against the stock Dynamic shot from before the flash: shadows about 10 higher, light greys about 9 lower, as the curves say (mean miss 1.5; larger at the door's edge, where the camera had moved a little).
+- Not covered: Standard before the flash, the other contrast levels, live view, movies, and colour.
 
 ## Conclusion
 
 Realistic on paper, by a different route from the E-P2: replace an existing film mode's tables in the file, with no code added, then fix the header and the two checksums. That gives, in live view and stills, one tone curve, overall saturation, hue and saturation by colour region, separate settings for warm and cool light, and probably toned black and white. It does not give per-channel curves or split toning. The exact effect of the colour numbers can only be measured with a camera.
 
-None of this has run on a camera. The E-P2 plugin, loader and image builder do not carry over. The updater is now understood and is not the barrier; the open risk is that nothing has been tested on hardware. A recovery path exists in the firmware for a camera that still starts, but not for a broken flash, and `gf1usb` can back up the whole flash first (untested on a camera): [10-recovery.md](10-recovery.md).
+The E-P2 plugin, loader and image builder do not carry over. The updater is now understood and is not the barrier; a patched image runs on the author's camera (GF1 test 1). A recovery path exists in the firmware for a camera that still starts, but not for a broken flash, and `gf1usb` can back up the whole flash first (untested on a camera): [10-recovery.md](10-recovery.md).
 
 ## Next, if wanted
 
-Open work, tools and the settled facts a fresh session needs: [05-next-steps.md](05-next-steps.md). ### A look's tone as a curve (Dec 19, never on a camera)
+Open work, tools and the settled facts a fresh session needs: [05-next-steps.md](05-next-steps.md). ### A look's tone as a curve (Dec 19; on the camera since Dec 23, see GF1 test 1)
 
 `uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>` (from ``) writes a look's tone as the five curves of
 one film mode, in a text file for `gf1fw patch --edits`. It makes no update file.
