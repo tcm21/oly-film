@@ -81,10 +81,12 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **Recovery keys tried (Dec 23): the lamps blinked** on the author's GF1, DISPLAY + AF/AE LOCK with the lever on SELF-TIMER and no `.AHX` on the card. That proves the
   two buttons, not the lever (AUTO BRACKET blinks the same way) and not the writer.
 - **The recovery path was reread (Dec 23) and holds** (10-recovery, "What it writes"). It is a second reading by the same kind of reader, not an outside review.
-- **Next: task 6 from the unchanged backup on.** That flashes, so it needs the author's go-ahead. After it, compare a new `gf1usb read` with the backup.
+- **Recovery file built (Dec 23, the author said to):** `out/gf1/GF1.AHX` (not in git) from the unchanged backup, 25,165,840 bytes, sha256 `bcc5f519...4a7cb2`; `gf1ahx check` passes.
+  Not on a card yet, not flashed.
+- **Next:** copy it to a card, `gf1ahx check` on the copy, then the author flashes it. After it, compare a new `gf1usb read` with the backup.
 - Not started: task 6 below.
-- The recovery file writer has run only against a model of the camera's reader; no recovery file is kept.
-- No image meant for a camera exists. Nothing pushed.
+- The recovery file writer has run only against a model of the camera's reader.
+- No patched image meant for a camera exists. Nothing pushed.
 
 ## Open work (most useful first)
 
