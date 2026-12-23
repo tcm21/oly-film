@@ -1,15 +1,15 @@
 # XZ-1 camera test 6: flash the first film looks
 
-Prepared Dec 23, 2026. **Part A passed** (Dec 23), **part B (the flash) not run**. Steps: `flashtest/xz1/6-flash-looks/README.txt`. Part A runs the plugin from the card, part B flashes it.
+Prepared Dec 23, 2026. **Both parts passed** (Dec 23): the looks are flashed. Steps: `flashtest/xz1/6-flash-looks/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |
 |---|---|
 | Plugin `FILMDEV.BIN` (8,200 bytes) | `43721715b04fc6f839214503cbca083f9f084449ddf21c3d7ed62dce921efe44`, the file that passed test 5 |
 | New image `DCOLYMP/E0719999.BIN` | `624605d9c7eff9b536a7f98e936f010195919377a9ecf1772a430433296df901` |
-| Fallback (on the camera now, test 2) | `77705ccc97f7575659b604b96ad686d0fd2fc754f5f65b9d0ee1e7e8a08c3389` |
+| Fallback (on the camera before, test 2) | `77705ccc97f7575659b604b96ad686d0fd2fc754f5f65b9d0ee1e7e8a08c3389` |
 
-- **Checked on the PC:** `olyfw --camera xz1 check` passes: the two loader edits and the plugin are in the image, everything else is stock. Against the image on the
-  camera only the plugin's bytes differ (0x6F4C0008 to 0x6F4C2007), so the loader is the one that ran in tests 2 to 5.
+- **Checked on the PC:** `olyfw --camera xz1 check` passes: the two loader edits and the plugin are in the image, everything else is stock. Against the image of
+  test 2 only the plugin's bytes differ (0x6F4C0008 to 0x6F4C2007), so the loader is the one that ran in tests 2 to 5.
 - **Looks:** Vivid Teal Orange, Natural stock, Flat Portra 400. Portrait is Reggie Portra by `FILMFX.CFG` (`cameras/xz1/FILMFX.CFG`, the author's choice);
   without the file it is Tri-X, the plugin's default. Reggie Portra is not complete: its Highlight -1 is missing. No plugin change, so test 5 still stands for it.
 - **Part A is there for what test 5 left out:** movies (the log was on, so none were allowed), a burst, flash, scene modes, sleep and wake, daylight and skin.
@@ -34,3 +34,13 @@ The author reports it passed. Photos and movies: `flashtest/xz1/6-flash-looks/re
 
   The hues agree within 3 degrees. The photos have less chroma than the model; the hand moved and the patch is dark, so this is not a finding yet.
 - Not shown: bright, direct daylight and strong colours.
+
+## Result of part B (Dec 23)
+
+Flashed; the author saw nothing wrong. Photos: `flashtest/xz1/6-flash-looks/result/b/` (PC230165 to PC230170).
+
+- **Without a file on the card:** Vivid Teal Orange, Natural stock, Flat Portra 400, Portrait Tri-X (exactly grey), all four by the plugin's defaults.
+- **After a restart** (PC230169): Flat is still Portra 400.
+- **With `FILMFX.CFG`** (PC230170): Portrait is Reggie Portra, in colour, so the flashed plugin reads the settings.
+
+The image on the camera is now `624605d9...`: use it as the fallback of the next flash (`flashtest/xz1/6-flash-looks/DCOLYMP/E0719999.BIN`).

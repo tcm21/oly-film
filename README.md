@@ -1,7 +1,7 @@
 # oly-film
 
 Film looks for Olympus cameras, flashed into the camera's firmware. Done so far: the PEN E-P2 on firmware 1.3
-(the rest of this page). Started: the XZ-1 (`cameras/xz1/`, firmware 1.5). Status of both: [docs/notes/README.md](docs/notes/README.md).
+(the rest of this page). Started: the XZ-1 (`cameras/xz1/`, firmware 1.5), with its first looks flashed. Status of both: [docs/notes/README.md](docs/notes/README.md).
 
 ## Warning: use at your own risk
 
@@ -11,7 +11,7 @@ and notes are provided as they are, without any warranty (see `LICENSE`). **The 
 damage to your camera, memory cards, photos or anything else, including a bricked camera.** Back up what you need,
 read the notes first (start with [docs/notes/README.md](docs/notes/README.md) and the card flash procedure in
 [docs/notes/common/03-card-flash-procedure.md](docs/notes/common/03-card-flash-procedure.md)), and flash only if you accept
-that risk. The code has run on a camera only on the PEN E-P2 with firmware 1.3. On the XZ-1 only the loader and a test plugin that writes a log have run (Dec 22), and the Lumix GF1 parts have never run on a camera.
+that risk. The code has run only on the PEN E-P2 with firmware 1.3 and on the XZ-1 with firmware 1.5, where the first film looks are flashed (Dec 23, `docs/notes/xz1/`), and the Lumix GF1 parts have never run on a camera.
 
 This is an independent project, not made, approved or supported by Olympus, OM Digital Solutions or Panasonic.
 Their firmware images are not included and must not be redistributed.

@@ -1,10 +1,10 @@
-# Olympus XZ-1, firmware 1.5. Phase 0: the loader and `hello` ran on the camera (test 2, Dec 22, 2026). A missing key
+# Olympus XZ-1, firmware 1.5. The first film looks are flashed (test 6, Dec 23, 2026). A missing key
 # means "not found yet" (the plugin address and room need a free RAM area, see README.md).
 id = "xz1"
 name = "Olympus XZ-1"
 model_code = "071"                     # E071????BIN is in the main code (seen Dec 17, 2026)
 update_file = "DCOLYMP/E0719999.BIN"   # by analogy with the E-P2's E0709999.BIN; accepted on the camera (stock reflash, Dec 17, 2026)
-plugin = "xzlook"                      # the first film looks (card test 5 passed; test 6 is the flash). The camera has `hello`
+plugin = "xzlook"                      # the first film looks, on the camera since test 6
 
 [stock]
 file = "OLY_E_071_1502_0000_0000.BIN"
@@ -20,9 +20,9 @@ plugin_load = 0x6F4C0000
 plugin_region = 0x3E000
 
 [known.plugin]
-sha256 = "447e60c3b4ce49f773dabf25ae38a7e86fdc9da628d3cca36041dd2cad75907c"
-test = "XZ-1 test 2"
+sha256 = "43721715b04fc6f839214503cbca083f9f084449ddf21c3d7ed62dce921efe44"
+test = "XZ-1 test 6"
 
 [known.image]
-sha256 = "77705ccc97f7575659b604b96ad686d0fd2fc754f5f65b9d0ee1e7e8a08c3389"
-test = "XZ-1 test 2"
+sha256 = "624605d9c7eff9b536a7f98e936f010195919377a9ecf1772a430433296df901"
+test = "XZ-1 test 6"

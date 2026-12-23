@@ -1,16 +1,13 @@
 # XZ-1: next steps (open items only)
 
-Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, part A passed)](05-flash-looks-test.md).
+Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md).
 
-**Where it stands:** the loader and the `hello` plugin are on the camera (test 2). They load from flash, wait for the card and write a log.
-The plugin's memory stayed untouched
-in test 3, and the loader runs `FILMDEV.BIN` from the card. The hooks work on the camera
-(test 4). The first looks work from the card (test 5): the JPEG matches the editor's model, RAW Data Edit takes them too.
+**Where it stands:** the first film looks are flashed (test 6, image `624605d9...`, plugin `xzlook` `43721715...`). The picture mode picks the look: Vivid Teal Orange,
+Natural stock, Flat Portra 400, Portrait Reggie Portra (by `FILMFX.CFG`; Tri-X without it), Monotone stock. They are in the JPEG, live view, movies and RAW Data
+Edit. The loader still runs a `FILMDEV.BIN` from the card first. The first stage (one look, chosen in a card file) is done.
 
-**Goal of the first stage:** one film look in the JPEG and in live view, chosen in a card file. Menu, on-screen name and grain come later.
-
-**Next: part B of test 6** ([05](05-flash-looks-test.md), `flashtest/xz1/6-flash-looks/`): flash `xzlook` in place of `hello`. Part A, from the card with movies, passed. 1 and 3 are done. Item 2 can be done at any time. Every flash needs the author's go-ahead. A plugin run from the card
-as `FILMDEV.BIN` flashes nothing.
+**Next: Highlight and Shadow** (item 5). Reggie Portra, which the author uses, is not complete without it, nor are Cinestill, ReggieSuperia and Vision250D. Item 2 can be done at any time.
+Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.
 
 ## 1. Memory check (camera test 3, passed Dec 23)
 
@@ -62,7 +59,7 @@ The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are no
 - [ ] Highlight and Shadow, and toning, for the seven looks that need them. For toning the upload hook and the three tables are open on the XZ-1.
 - [ ] Looks from `FILMFX.LKS`.
 - [x] The image is built, checked and laid out with its fallback (Dec 23).
-- [ ] Flash it: camera test 6. After it passes, put its hashes in `cameras/xz1/camera.toml`.
+- [x] Flashed: camera test 6 passed (Dec 23), its hashes are in `cameras/xz1/camera.toml`.
 
 ## 6. Later, once a look works
 
@@ -77,9 +74,6 @@ In the order suggested; each is its own piece of work.
 6. **Highlight and Shadow, toning.** They need the curve upload and the three channel tables.
 
 ## 7. Tools
-
-- `hello` built today is 3,100 bytes (`307baf91...`), not test 2's 3,076: the shared runtime changed in `d030ded`. The camera has test 2's image, so `[known.*]` stays, and `build` (now
-  `xzlook`) says "differs" until test 6 has passed.
 
 - [x] `olyfw check` works for the XZ-1: loader, plugin, all else stock (Dec 23).
 - [x] `tools/mkflashtest.py --camera xz1` (Dec 23).
