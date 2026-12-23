@@ -1,6 +1,6 @@
 # GF1: recovery from a bad flash
 
-Dec 19, 2026. Question from the author: is there a way back? Read from the 1.22 firmware (Ghidra) and the web. **Nothing here has run on a camera.**
+Dec 19, 2026. Question from the author: is there a way back? Read from the 1.22 firmware (Ghidra) and the web. **Tried on a camera (Dec 23): the USB backup, and the recovery keys without a file. No flash has been written.**
 
 ## Answer
 
@@ -16,7 +16,7 @@ Yes for most bad patches, no for a broken flash. The stock firmware has a startu
 
 - The startup task at 0x4000189A (not `FUN_40001873`, as written here before Dec 22) loads the settings (`FUN_40001a83`, called at 0x40001954) and then calls `FUN_40001af7` (at 0x40001992), which reads the keys.
 - **Keys: hold DISPLAY + AF/AE LOCK while switching on, with the drive lever on SELF-TIMER.** Worked out from the GF1
-  service manual and the firmware together (below); not tried on a camera.
+  service manual and the firmware together (below). On the author's GF1 the lamps blinked (Dec 23, no `.AHX` on the card).
 - `FUN_40001af7` needs both buttons and then reads the drive mode lever (`FUN_400b9bb7`, two sensors, `REC_MODE0` and `REC_MODE1` in the schematic):
 
 | Lever | Code | Test | Action with both buttons held |

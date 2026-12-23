@@ -78,7 +78,10 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **Task 5 done (Dec 23): the author's GF1 is backed up over USB**, two passes, 0 retries, 3 min 18 s. Firmware 1.22, build 0x30 (the camera shows "1.2").
   Copies: `oly-film/out/gf1/flash.bin` and `firmware/gf1-1.22/backup/` (never commit: serial number and adjustment data). Outside the camera's own data it equals
   Panasonic's file. Results: README, "What the author's camera holds".
-- **Next: task 6, starting with the recovery keys** (no `.AHX` on the card, so nothing is written). Everything after that flashes and needs the author's go-ahead.
+- **Recovery keys tried (Dec 23): the lamps blinked** on the author's GF1, DISPLAY + AF/AE LOCK with the lever on SELF-TIMER and no `.AHX` on the card. That proves the
+  two buttons, not the lever (AUTO BRACKET blinks the same way) and not the writer.
+- **Next: reread the writer's path in the disassembly** (`FUN_400c89f0`, `FUN_400c86d4`, `FUN_400c8904`, the flash writes), as "Not independently reviewed" below asks.
+  Then task 6 from the unchanged backup on: that flashes, so it needs the author's go-ahead.
 - Not started: task 6 below.
 - The recovery file writer has run only against a model of the camera's reader; no recovery file is kept.
 - No image meant for a camera exists. Nothing pushed.
@@ -99,7 +102,7 @@ Task 6 needs a camera.
 5. **Try the USB reader on a real GF1: done** (Dec 23; [10-recovery.md](10-recovery.md), "Backup over USB").
 6. **Camera, last.** Only with the author's explicit go-ahead to build and flash (and against the licence note above), on a
    spare body, full battery. Order: the recovery keys with a card that
-   has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER), a backup over USB (done), then a `GF1.AHX` of that unchanged backup, then a
+   has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER; done, they blink), a backup over USB (done), then a `GF1.AHX` of that unchanged backup, then a
    patched image.
 
 ## Not done / unknowns
@@ -108,10 +111,10 @@ Task 6 needs a camera.
   look is unproven.
 - A changed build word (0x6A2) having no side effect is untested; five other functions copy it.
 - 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). What 0x7E0000 to 0x7EFFFF holds is unknown; Panasonic's file zeroes it, and `gf1ahx` says so.
-- The recovery keys come from the service manual and the firmware, not from a camera. Whether the chip has its own boot ROM is unknown.
+- The recovery keys blink the lamps on the camera (Dec 23), but no file has been programmed with them. Whether the chip has its own boot ROM is unknown.
 - `FUN_4002fe47` is assumed to be the battery check. The flash type byte 0x7414CED5 the writer needs to be 2 is always 2 (`FUN_400c6f45`, its only writer).
 - Not independently reviewed: the install/table trace, the recovery trace and the USB trace (the reviewer tool was not available or not
   used). Re-read the key claims in the disassembly before anything is flashed.
-- On hardware only service mode and the USB backup were tried (Dec 23).
+- On hardware only service mode, the USB backup and the recovery keys without a file were tried (Dec 23).
 - Raw dumps: `research/gf1/ghidra/out/` (updater: `tbl`, `ih`, `ui3`, `ty2`, `cp`, `mn`, `di`; recovery: `ahxd`, `ahxk`,
   `keys2`, `rec`; USB: `usb1` to `usb15`).
