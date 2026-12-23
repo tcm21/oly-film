@@ -1,6 +1,6 @@
 # Panasonic Lumix GF1 (firmware 1.22): first look
 
-Dec 19, 2026. Static only. There is no GF1 here, and nothing has been flashed and no patched image is kept. Question: could the film looks be ported?
+Dec 19, 2026. Static only. The author has a GF1 (Dec 23), not tested yet; nothing has been flashed and no patched image is kept. Question: could the film looks be ported?
 
 Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930 bytes, sha256 `c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3`). Its licence agreement forbids modifying and reverse engineering; the author was shown this before the download.
 

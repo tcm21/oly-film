@@ -3,7 +3,7 @@
 Status and the full first look: [README.md](README.md). This file is the handoff — open work plus the
 addresses, tools and verified facts a fresh session needs to resume without re-deriving them.
 
-**Scope and limits.** Static only. There is no GF1 here; nothing has been flashed, and no patched image is kept.
+**Scope and limits.** Static only. The author has a GF1 (Dec 23), not connected or tested yet; nothing has been flashed, and no patched image is kept.
 The author asked for the image patcher on Dec 19; it exists and is tested in software. Building an image meant for a
 camera, and flashing, still wait for the author's explicit go-ahead.
 Never commit the Olympus/Panasonic images or any built `.BIN`.
@@ -75,7 +75,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   notes about edits that P, A, S and M may not show; `gf1ahx` names everything Panasonic's file replaces.
 - Code: `oly-film` at `e087d56` (`lumixfw/patch.py`, `usbread.py`, `ahx.py`, `looklab/gf1.py` and `tests/gf1/`). Full suite in WSL: 628 passed, none skipped.
 - Not reread: places the notes give only as an address, such as the update screen's handler 0x4004A9B0.
-- **Next: task 5, on a real GF1** (it only reads). Nothing more is needed first without a camera.
+- **Next: task 5, on the author's GF1** (it only reads). Dec 23: `gf1usb info` runs on the Windows PC and libusb loads; no camera was connected.
 - Not started: tasks 5 and 6 below.
 - The recovery file writer has run only against a model of the camera's reader; no recovery file is kept.
 - The USB reader has run only against a model of the camera.
