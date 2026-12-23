@@ -15,13 +15,16 @@ struct xl_rec {
 	uint16_t gain[4];	/* R and B: the camera's, then ours */
 	uint32_t curve, our_curve, sharp;	/* block +0xE0: the camera's, then ours (the same: left alone); +0x4C */
 	uint16_t tone[6];	/* the camera's curve at 64, 128 and 192, then ours */
+	uint32_t toned, gamma;	/* uploads followed by our toning; the camera's gamma curve then (log only, as tint) */
+	uint16_t tint[2][4];	/* a dark and a light input: the gamma curve's value, then the R, G and B tables' */
 };
 
 struct xl_state {
 	struct xl_rec rec[2][XL_PICMODES];
 	uint32_t art, odd, range, bad;	/* left stock: art and scene passes, rows not 1.0, an entry too large, a bad pointer */
 	uint32_t no_curve;	/* Highlight and Shadow left out: a bad curve pointer */
-	uint32_t slowest_us, still_at;
+	uint32_t no_gamma;	/* toning left out: the pass has no gamma curve */
+	uint32_t slowest_us, toned_us, still_at;
 	uint8_t busy, fresh;	/* a still within the last minute; one since the last report */
 };
 

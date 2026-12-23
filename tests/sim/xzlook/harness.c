@@ -5,21 +5,33 @@
 #include <oly.h>
 
 #include "../filmlook/tonecurve.h"
+#include "../filmlook/toning.h"
 #include "xzlook.h"
 
 #define OFF 0
 #define PORTRA 1
 #define REGGIE 2
+#define KODACHROME 5
+#define EKTACHROME 6
+#define VELVIA 8
 #define VISION 14
 #define TEAL 19
 #define TRIX 22
 
 #define CURVE 0x6EE76986u	/* the camera's, contrast 0 */
 #define LOADED (*(volatile uint32_t *)0x60621DA4)
+#define GAMMA 0x6EE6AB7Cu	/* the camera's gamma curve, and another ISO's */
+#define GAMMA2 0x6EE6417Cu
+#define BLOCK ((volatile uint8_t *)0x60871510)	/* the pass's block, where the upload reads it */
+#define E4 (*(volatile uint32_t *)FW_CURVE_E4)
+#define MARK (*(volatile uint32_t *)FW_CURVE_MARK)
+#define CROSS(c) (((volatile uint32_t *)FW_CURVE_CROSS)[c])
+#define CROSS_MARK(c) (((volatile uint32_t *)0x60621DAC)[c])
+#define TABLE(c, i) (((volatile uint32_t *)FW_CURVE_TABLES)[(c) * 256 + (i)])
 
 extern struct tonecurve_slots xl_curves;
-uint32_t got_blk, got_ctrl, got_param, got_work, call_work;
-unsigned int harness_still(void *blk, void *ctrl), harness_live(void *blk, void *ctrl);
+uint32_t got_blk, got_ctrl, got_param, got_work, call_work, got_curve;
+unsigned int harness_still(void *blk, void *ctrl), harness_live(void *blk, void *ctrl), harness_upload(void *ctrl);
 void sim_write(const void *buf, unsigned int len);
 
 /* the test's: every look on the two matrices the camera had in test 4 */
@@ -33,7 +45,8 @@ static uint32_t calls[3];
 static uint8_t seen[0x100];	/* the work block as the camera's builder got it */
 static uint16_t seen_r, seen_b;
 static int16_t fill[9];
-static uint32_t curve_at = CURVE;
+static uint8_t ctrl2[0x100] __attribute__((aligned(4))), *pass_ctrl = ctrl;	/* what the upload is given */
+static uint32_t curve_at = CURVE, gamma_at = GAMMA, uploads;
 
 static void check(int ok, int n)
 {
@@ -74,6 +87,32 @@ void stock_build(int which)
 		w16(blk, 0x38 + 2 * i, fill[i]);
 	w32(blk, 0xE0, curve_at);
 	w32(blk, 0x4C, 0x00250007);
+}
+
+/* The camera's upload (FUN_6ed38e70) but for the tone curve: the gamma curve into all three tables, or Cross Process's three,
+   each only when it is not what was sent last. */
+void stock_upload(const uint8_t *c)
+{
+	uploads++;
+	check(c == pass_ctrl && got_curve == *(volatile uint32_t *)0x608715F0, 88);
+	if (*(const volatile uint32_t *)(c + 0x34) & 0x20000000) {
+		if (CROSS(0) == CROSS_MARK(0) && CROSS(1) == CROSS_MARK(1) && CROSS(2) == CROSS_MARK(2))
+			return;
+		for (int k = 0; k < 3; k++) {
+			CROSS_MARK(k) = CROSS(k);
+			for (int i = 0; i < 256; i++)
+				TABLE(k, i) = ((const volatile uint16_t *)CROSS(k))[i];
+		}
+		MARK = 0;
+		return;
+	}
+	if (!E4 || E4 == MARK)
+		return;
+	MARK = E4;
+	for (int i = 0; i < 256; i++)
+		TABLE(0, i) = TABLE(1, i) = TABLE(2, i) = ((const volatile uint16_t *)MARK)[i];
+	for (int k = 0; k < 3; k++)
+		CROSS_MARK(k) = 0;
 }
 
 static void patch(struct oly_hook *h)
@@ -157,6 +196,128 @@ static bool our_curve(int h10, int s10)
 	return at >= (uint32_t)xl_curves.curve && at < (uint32_t)xl_curves.curve + sizeof(xl_curves.curve);
 }
 
+/* The rest of the pass: the block goes to its place, then the upload */
+static void upload(int n)
+{
+	uint32_t before = uploads;
+
+	for (unsigned int i = 0; i < sizeof(blk); i++)
+		BLOCK[i] = blk[i];
+	E4 = gamma_at;
+	check(harness_upload(pass_ctrl) == 0x66 && uploads == before + 1, n);
+}
+
+/* The three tables are the gamma curve at `g` with this toning (0: as it is), and the camera's mark fits */
+static bool tables(uint32_t g, const int8_t *pm)
+{
+	static const int8_t none[6];
+	static uint32_t want[3 * 256];
+
+	toning_make(want, (const volatile uint16_t *)g, pm ? pm : none, 100);
+	for (int i = 0; i < 3 * 256; i++)
+		if (TABLE(0, i) != want[i] || (!pm && want[i] != ((const volatile uint16_t *)g)[i % 256]))
+			return false;
+	return MARK == (pm ? 0 : g);
+}
+
+static void toning(void)
+{
+	static const int8_t velvia[6] = { 15, -11, 15 }, ektachrome[6] = { -8, 2, 12 }, kodachrome[6] = { 0, 0, 0, 8, -1, -15 };
+
+	for (int i = 0; i < 256; i++) {			/* two gamma-like curves, 0 to 1023 */
+		int v = 1023 - (255 - i) * (255 - i) * 1023 / 65025;
+
+		((volatile uint16_t *)GAMMA)[i] = v;
+		((volatile uint16_t *)GAMMA2)[i] = (v + 4 * i) / 2;
+	}
+	xl_vivid = VELVIA;
+	xl_flat = EKTACHROME;
+	xl_portrait = KODACHROME;
+	for (int live = 0; live < 2; live++) {
+		int n = 110 + 20 * live;
+
+		xl_st.rec[live][0].toned = 0;
+		build(1, live, n);			/* Natural */
+		upload(n);
+		check(tables(GAMMA, 0), n + 1);
+		for (int twice = 0; twice < 2; twice++) {	/* nothing compounds */
+			build(0, live, n + 2);
+			upload(n + 2);
+			check(tables(GAMMA, velvia), n + 3);
+		}
+		check(xl_st.rec[live][0].toned == 2, n + 4);
+		build(2, live, n + 5);			/* from one toned look to the next */
+		upload(n + 5);
+		check(tables(GAMMA, ektachrome), n + 6);
+		build(3, live, n + 7);
+		upload(n + 7);
+		check(tables(GAMMA, kodachrome), n + 8);
+		gamma_at = GAMMA2;			/* another ISO */
+		build(3, live, n + 9);
+		upload(n + 9);
+		check(tables(GAMMA2, kodachrome), n + 10);
+		gamma_at = GAMMA;
+		build(1, live, n + 11);			/* Natural and Monotone get the camera's own back */
+		upload(n + 11);
+		check(tables(GAMMA, 0), n + 12);
+		build(0, live, n + 13);
+		upload(n + 13);
+		build(4, live, n + 14);
+		upload(n + 14);
+		check(tables(GAMMA, 0), n + 15);
+		xl_flat = PORTRA;			/* a look without toning */
+		build(0, live, n + 16);
+		upload(n + 16);
+		build(2, live, n + 17);
+		upload(n + 17);
+		check(tables(GAMMA, 0), n + 18);
+		xl_flat = EKTACHROME;
+	}
+
+	upload(150);					/* a pass that another builder made */
+	check(tables(GAMMA, 0), 151);
+	build(0, false, 152);				/* a pass that ended before its upload, then one of another mode */
+	ctrl[0x9B] = 10;
+	upload(152);
+	check(tables(GAMMA, 0), 153);
+	ctrl[0x9B] = 1;
+	upload(154);					/* it was taken: not a later pass's either */
+	check(tables(GAMMA, 0), 155);
+	build(0, false, 156);				/* another pass, of the same mode */
+	memcpy(ctrl2, ctrl, sizeof(ctrl2));
+	pass_ctrl = ctrl2;
+	upload(156);
+	pass_ctrl = ctrl;
+	check(tables(GAMMA, 0), 157);
+
+	build(0, false, 158);
+	upload(158);
+	gamma_at = 0;					/* a pass without a gamma curve: the tables stay */
+	build(2, false, 159);
+	upload(159);
+	check(tables(GAMMA, velvia) && xl_st.no_gamma == 1, 160);
+	gamma_at = GAMMA;
+
+	for (int k = 0; k < 3; k++) {			/* Cross Process after a toned pass: its own three */
+		CROSS(k) = 0x6EE65D7Cu + 0x200u * k;
+		for (int i = 0; i < 256; i++)
+			((volatile uint16_t *)CROSS(k))[i] = 3 * i + 50 * k;
+	}
+	uint32_t cross[3] = { CROSS(0), CROSS(1), CROSS(2) };
+	w32(ctrl, 0x34, 0x20800000);
+	build(0, false, 161);
+	for (int k = 0; k < 3; k++)
+		w32(blk, 0xE8 + 4 * k, cross[k]);
+	upload(161);
+	for (int k = 0; k < 3; k++)
+		for (int i = 0; i < 256; i++)
+			check(TABLE(k, i) == (uint32_t)(3 * i + 50 * k), 162);
+	w32(ctrl, 0x34, 0x00800000);
+	build(1, false, 163);				/* and the next one the camera's */
+	upload(163);
+	check(tables(GAMMA, 0), 164);
+}
+
 static void print(const int16_t *m, bool ok)
 {
 	char out[9 * 7 + 1];
@@ -202,6 +363,7 @@ void harness_main(void)
 	call_work = (uint32_t)work;
 	patch(&oly_hook_img_curve_build);
 	patch(&oly_hook_img_curve_build89);
+	patch(&oly_hook_img_curve_upload);
 
 	for (int live = 0; live < 2; live++) {
 		int n = 10 + 20 * live;
@@ -309,6 +471,8 @@ void harness_main(void)
 	check(xl_report() && !xl_report(), 74);
 	build(2, false, 75);
 	check(!xl_quiet() && xl_report(), 76);
+
+	toning();
 
 	for (int k = 0; k < 2; k++)
 		for (unsigned int look = 0; look < 26; look++) {

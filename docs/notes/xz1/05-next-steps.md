@@ -1,12 +1,12 @@
 # XZ-1: next steps (open items only)
 
-Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md).
+Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md), [07 (test 8, not run)](07-toning-test.md).
 
 **Where it stands:** the film looks are flashed, now with Highlight and Shadow (test 7, image `c7a44707...`, plugin `xzlook` `6559ef8f...`). The picture mode picks the look: Vivid Teal Orange,
 Natural stock, Flat Portra 400, Portrait Reggie Portra, Monotone stock; `FILMFX.CFG` changes them. They are in the JPEG, live view, movies and RAW Data
 Edit. The loader still runs a `FILMDEV.BIN` from the card first. The first stage (one look, chosen in a card file) is done.
 
-**Next: choosing a look on the camera** (item 6.1), first a search on the PC for the menu tables and the button queue. Or toning (item 5), which is smaller. Item 2 can be done at any time.
+**Next: camera test 8, toning** ([07](07-toning-test.md)): built, not run. Then choosing a look on the camera (item 6.1), first a search on the PC for the menu tables and the button queue. Item 2 can be done at any time.
 The fallback of the next flash is `flashtest/xz1/7-highlight-shadow/DCOLYMP/E0719999.BIN`.
 Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.
 
@@ -60,7 +60,8 @@ The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are no
 - [x] Highlight and Shadow for the four looks that have them (Reggie Portra, Reggie Superia, CineStill, Vision3 250D), and Portrait is Reggie Portra by default: built Dec 23.
 - [x] From the card: camera test 7 part A, passed (Dec 23), [06](06-highlight-shadow-test.md).
 - [x] Flashed: camera test 7 part B, passed (Dec 23). Its hashes are in `cameras/xz1/camera.toml`.
-- [ ] Toning, for Ektachrome, Kodachrome and Velvia. It needs a hook on the curve upload; the three channel tables are at the E-P2's address (static only).
+- [x] Toning, for Ektachrome, Kodachrome and Velvia, with a hook on the curve upload: built Dec 23.
+- [ ] From the card, then flashed: camera test 8, `flashtest/xz1/8-toning`, [07](07-toning-test.md). It also shows whether the channel tables are at the E-P2's address (static only).
 - [ ] Looks from `FILMFX.LKS`.
 - [x] The image is built, checked and laid out with its fallback (Dec 23).
 - [x] Flashed: camera test 6 passed (Dec 23).
@@ -82,7 +83,7 @@ In the order suggested; each is its own piece of work.
    - [ ] From the card: the texture in colour stills at the E-P2's three weights with its curves, at ISO 100 to 800, full size.
    - [ ] In `xzlook`, with a strength in `FILMFX.CFG` (there is no menu row yet); after toning is committed. Then the flash, with the author's go-ahead.
    - Open: whether other sizes and ISO above 800 get the noise filter grain or none.
-6. **Toning** (item 5).
+6. **Toning** (item 5): built, camera test 8 not run.
 
 ## 7. Tools
 

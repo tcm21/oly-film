@@ -2,7 +2,8 @@
  * xzlook: the first film looks on the XZ-1 (camera test 5). The way is filmlook's (its main.c): around the camera's two
  * curve block builders, for live view and stills, the look's matrix goes on top of the camera's own, its contrast,
  * sharpness and saturation replace the picture mode's, its warmth scales the red and blue gains, and its Highlight and
- * Shadow move the tone curve the camera chose.
+ * Shadow move the tone curve the camera chose. After the camera has uploaded the pass's curves, the look's toning
+ * (Ektachrome, Kodachrome, Velvia) goes on top of the gamma curve, into the three channel tables.
  *
  * The XZ-1 has no menu row for looks yet, so the picture mode picks the look:
  *
@@ -14,7 +15,7 @@
  * sharpening all follow that one byte of the work block. The byte goes back after the build. The builder compares the work
  * block with what it used last, and that is what it is given here, so nothing goes stale.
  *
- * Left out, so these looks are not complete: toning (Ektachrome, Kodachrome, Velvia). Art filters and scene modes stay stock.
+ * Art filters and scene modes stay stock.
  *
  * It writes nothing to the card, but with xzlook.log=on: FILMFX.LOG, once 60 s after the last still (the camera's own writes
  * are not safe against ours, E-P2 camera test 25). Then no movies: their frames look like live view from here.
@@ -24,6 +25,7 @@
 #include <log.h>
 
 #include "../filmlook/tonecurve.h"
+#include "../filmlook/toning.h"
 #include "xzlook.h"
 
 #pragma GCC diagnostic push
@@ -52,6 +54,8 @@
 #define XL_MAT 0x38u		/* block: 9 s16, 1.0 = 0x80 */
 #define XL_CURVE 0xE0u		/* block: the tone curve's address */
 #define XL_NO_CURVE 0x7F	/* main_film_curves: the look has none */
+#define XL_TONE_DARK 20u	/* gamma curve inputs for the log: about a third and two thirds of full scale, where the tints peak */
+#define XL_TONE_LIGHT 64u
 #define XL_LIMIT 0x200		/* as filmlook */
 #define XL_QUIET_US 60000000u
 
@@ -208,6 +212,14 @@ static void xl_curve(uint32_t blk, unsigned int look, unsigned int live, struct 
 	}
 }
 
+/* The look of the block just built, for the upload of the same pass: img_exec's semaphore covers both. Every build of ours
+   sets it, every upload takes it, so a pass that another builder made finds none or another ctrl or mode. */
+static struct {
+	uint32_t ctrl;		/* 0: none */
+	uint8_t mode, look;
+	struct xl_rec *rec;
+} xl_built;
+
 typedef unsigned int xl_builder(void *blk, void *ctrl, unsigned int work);
 
 static unsigned int xl_build(xl_builder *stock, void *blk, void *ctrl, unsigned int at, unsigned int live)
@@ -222,6 +234,7 @@ static unsigned int xl_build(xl_builder *stock, void *blk, void *ctrl, unsigned 
 	uint8_t saved[sizeof(place)];
 	uint16_t gain[2];
 
+	xl_built.ctrl = 0;
 	if (look != XL_OFF && ((param >> 28 != 0x6 && param >> 28 != 0xA) || (param & 1))) {
 		xl_st.bad++;
 		look = XL_OFF;
@@ -266,6 +279,10 @@ static unsigned int xl_build(xl_builder *stock, void *blk, void *ctrl, unsigned 
 	xl_curve((uint32_t)blk, look, live, rec);
 	rec->sharp = oly_rd32((uint32_t)blk + 0x4C);
 	rec->pending = 1;
+	xl_built.mode = rec->mode;
+	xl_built.look = (uint8_t)look;
+	xl_built.rec = rec;
+	xl_built.ctrl = (uint32_t)ctrl;
 	if (!live) {
 		xl_st.still_at = OLY_TIMER_NOW();
 		xl_st.busy = xl_st.fresh = 1;
@@ -287,6 +304,53 @@ static unsigned int xl_live(void *blk, void *ctrl, unsigned int work)
 	return xl_build(OLY_ORIG(img_curve_build89), blk, ctrl, work, 1);
 }
 OLY_HOOK(img_curve_build89, xl_live);
+
+/* The look's toning on the gamma curve the camera has just loaded, into the three channel tables. */
+static void xl_tone(uint32_t ctrl)
+{
+	volatile uint32_t *table = (volatile uint32_t *)FW_CURVE_TABLES;
+	bool ours = ctrl && xl_built.ctrl == ctrl && xl_built.mode == oly_rd8(ctrl + 0x9B);
+	uint32_t g = oly_rd32(FW_CURVE_E4), from;
+	struct xl_rec *rec = xl_built.rec;
+	const int8_t *pm;
+
+	xl_built.ctrl = 0;
+	if (!ours)
+		return;
+	pm = main_film_toning_pm[xl_built.look];
+	if (!toning_any(pm, 100))
+		return;
+	if (g >> 28 != 0x6 || (g & 1)) {	/* 0: the pass loads no curve */
+		xl_st.no_gamma++;
+		return;
+	}
+	from = OLY_TIMER_NOW();
+	toning_make(table, (const volatile uint16_t *)g, pm, 100);
+	*(volatile uint32_t *)FW_CURVE_MARK = 0;	/* the next pass sends the camera's own again */
+	from = OLY_TIMER_ELAPSED(from, OLY_TIMER_NOW());
+	if (from > xl_st.toned_us)
+		xl_st.toned_us = from;
+	rec->toned++;
+	if (!xl_logging)
+		return;
+	rec->gamma = g;
+	for (unsigned int k = 0; k < 2; k++) {
+		unsigned int i = k ? XL_TONE_LIGHT : XL_TONE_DARK;
+
+		rec->tint[k][0] = ((const volatile uint16_t *)g)[i];
+		for (unsigned int c = 0; c < 3; c++)	/* read back: what the hardware has */
+			rec->tint[k][1 + c] = (uint16_t)table[c * TONING_N + i];
+	}
+}
+
+static unsigned int xl_upload(void *ctrl)
+{
+	unsigned int r = OLY_ORIG(img_curve_upload)(ctrl);
+
+	xl_tone((uint32_t)ctrl);
+	return r;
+}
+OLY_HOOK(img_curve_upload, xl_upload);
 
 /* No photo for a minute: the card is ours. */
 bool xl_quiet(void)
@@ -330,13 +394,20 @@ bool xl_report(void)
 				oly_log("  %u %u %u ->", rec->tone[0], rec->tone[1], rec->tone[2]);
 				oly_log("  %u %u %u", rec->tone[3], rec->tone[4], rec->tone[5]);
 			}
+			if (rec->toned) {
+				oly_log("  toned %u, gamma %08x, in the tables:", rec->toned, rec->gamma);
+				for (unsigned int k = 0; k < 2; k++)
+					oly_log("  %u -> %u %u %u", rec->tint[k][0], rec->tint[k][1], rec->tint[k][2],
+						  rec->tint[k][3]);
+			}
 			xl_log_matrix("  camera", rec->stock);
 			xl_log_matrix("  ours  ", rec->ours);
 		}
 	if (any) {
 		oly_log("left stock: art or scene %u, rows %u, range %u, pointer %u", xl_st.art, xl_st.odd, xl_st.range,
 			  xl_st.bad);
-		oly_log("  curve pointer %u", xl_st.no_curve);
+		oly_log("  curve pointer %u, gamma pointer %u, slowest toning %u us", xl_st.no_curve, xl_st.no_gamma,
+			  xl_st.toned_us);
 	}
 	return any;
 }
@@ -344,9 +415,10 @@ bool xl_report(void)
 void plugin_main(uint32_t load_base, uint32_t image_size)
 {
 	struct oly_cfg_stats cfg;
-	int read = oly_cfg_init(), still, live;
+	int read = oly_cfg_init(), upload, still, live;
 
-	/* live view first: a still between the two is stock, not half a look */
+	/* the upload does nothing without a build of ours; live view first: a still between the two is stock, not half a look */
+	upload = oly_hook_install(&oly_hook_img_curve_upload);
 	live = oly_hook_install(&oly_hook_img_curve_build89);
 	still = oly_hook_install(&oly_hook_img_curve_build);
 	if (!xl_logging)
@@ -354,7 +426,7 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	oly_log_start();
 	oly_cfg_get_stats(&cfg);
 	oly_log("xzlook: loaded at %08x, %u bytes", load_base, image_size);
-	oly_log("hooks: still %d, live %d (0 = in place)", still, live);
+	oly_log("hooks: still %d, live %d, upload %d (0 = in place)", still, live, upload);
 	oly_log("settings: file %d, lines set %u, bad %u, unknown %u", read, cfg.applied, cfg.invalid, cfg.unknown);
 	oly_log("looks: vivid %s, natural %s, flat %s, portrait %s", main_film_ids[xl_vivid], main_film_ids[xl_natural],
 		  main_film_ids[xl_flat], main_film_ids[xl_portrait]);
