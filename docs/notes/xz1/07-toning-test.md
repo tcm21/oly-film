@@ -1,6 +1,6 @@
 # XZ-1 camera test 8: toning
 
-Prepared Dec 23, 2026. **Not run.** Steps: `flashtest/xz1/8-toning/README.txt`. Part A runs the plugin from the card, part B flashes it.
+Prepared Dec 23, 2026. **Part A done up to step 6 (Dec 23), the toning is right; steps 7 and 8 and part B are open.** Steps: `flashtest/xz1/8-toning/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |
 |---|---|
@@ -47,3 +47,27 @@ Model, on photo 171 of test 7 (`python ../tools/xz1/toning_check.py`): the chang
 
 This is small, so it is measured, not judged by eye: one photo, developed on the camera by the flashed plugin and by the new one. The script takes the seven photo numbers and says how much of the
 model's toning is in the photos (1: all).
+
+## Result of part A, steps 1 to 6 (Dec 23)
+
+**Good so far; steps 7 and 8 (movie and burst, without the log) are not done**, so part A is not passed yet. `flashtest/xz1/8-toning/result/a/`: PC230201 to PC230214 and the log.
+
+- **Log:** hooks 0/0/0, five settings lines read, nothing refused. Velvia, Ektachrome and Kodachrome were toned in every build with the look, stills and live view (at ISO 200 and 1600);
+  Natural never. The values read back from the tables are the tinted ones (Velvia 356 -> 371 345 371), so **the channel tables are at 0x9B610400 on the XZ-1 too**, and can be read.
+- **RAW Data Edits of photo 201** (`python ../tools/xz1/toning_check.py 201 202 203 204 205 206 207`), mean difference to the model in Oklab x 100:
+
+  | Copy | Look | Model with toning | Without |
+  |---|---|---|---|
+  | 205 | Velvia | 0.33 | 0.84 |
+  | 206 | Ektachrome | 0.26 | 0.38 |
+  | 207 | Kodachrome | 0.34 | 0.49 |
+
+  With toning the difference is as small as for looks without any (copies 202 to 204: 0.24 to 0.36). The colour part of the toning fits the model's at 0.8 to 0.9 of its size; the
+  model's own error is of the same order as the rest.
+- **No before and after pair:** copies 202 to 204 are Teal Orange, Portra 400 and Reggie Portra, the default looks, so `looks/FILMFX.CFG` was not in use for step 2. The script's
+  "photos" lines for this set therefore compare different looks and mean nothing. The comparison with the model above does not need them.
+- **Art filter** (213, Grainy Film): black and white as it should be, no tint. The Natural photo after it (214) has no toned build in the log.
+- **Slowest toning 53 ms**, once or more, between the first report and the last photo; before that at most 2.3 ms, as on the E-P2. It is wall time, so another task most likely broke in while photos
+  were taken; not shown. If it happened in a movie it could cost a frame: the movie of step 8 is the check.
+- **The camera went to sleep** during step 4 (the author's report). The log has one start and goes on after it, with toned live view and photos, so the plugin was still working. The camera's own
+  sleep setting is the likely reason; the log does not show sleep.

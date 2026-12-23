@@ -317,8 +317,8 @@ note = "the curve the upload last sent to 0x9B612800; 0 makes the next pass send
 [data.curve_tables]
 address = 0x9B610400
 type = "u32 MMIO [3][256]"
-evidence = "medium"
-note = "the R, G and B curve tables, 0x400 apart: the E-P2's address, written by the XZ-1's upload too [static only]"
+evidence = "high"
+note = "the R, G and B curve tables, 0x400 apart: the E-P2's address, written by the XZ-1's upload too. Written and read back on the camera (test 8)"
 
 [data.curve_tables_all]
 address = 0x9B612800
