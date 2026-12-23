@@ -94,6 +94,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   are as before the update. The camera erased the font block (0x740000) again, as the code says.
 - **Next: colour.** One chart shot (RAW + JPEG, fixed light, exposure and white balance) in each of the six colour film modes, contrast and saturation 0. Each mode's tables are known, so the differences
   between the JPEGs should show which gain, cross term or sector is which colour. Dynamic now has Portra 400's curve: allow for it.
+  The author has no colour chart: `flashtest/gf1/02-colour/chart.png` (192 patches) is shown on the monitor instead. The RAW file is the reference, so the patches need not be exact.
 - Not started: task 6 below.
 - The camera now runs the patched image (above). A further patch needs `--build 0x32` or more. Nothing pushed.
 
