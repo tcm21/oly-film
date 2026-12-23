@@ -95,10 +95,12 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **GF1 test 2 done (Dec 23): the colour tables are decoded** (README, "Measured on the camera"): what every gain, cross term and hue number does, with units. The author has no colour chart; a chart on the
   monitor was used (`flashtest/gf1/02-colour/`). No flash was needed.
 - **A look's colour: done in `looklab gf1`** (Dec 23, README "A look's colour"). Portra 400 for Dynamic is in `out/gf1/portra400-colour-dynamic/edits.txt` (not in git), not built into an image.
-- **Next: GF1 test 3**, that look with colour: `gf1fw patch --edits ... --build 0x32`, the author's go-ahead first. Test scene: a colourful one in daylight, with greens, a blue and skin, in Standard and
-  Dynamic (test 1's scene has mostly brown and grey, where little changes).
+- **Image for GF1 test 3 built (Dec 23, the author said to), not flashed:** Portra 400's tone and colour in **Nostalgic** (the author's choice), `out/gf1/portra400-nostalgic/GF1__122.bin` (not in git), sha256
+  `d7c58501...df88cb6`, build 0x32, floor 0x2F. 447 bytes differ from Panasonic's file: the header and Nostalgic's curves and colour tables. Dynamic is stock again in it. The checks pass, also against
+  the image now on the camera and for going back to Panasonic's file. Some scene modes borrow Nostalgic's tables (README) and may change too.
+- **Next: GF1 test 3.** Before the flash: a colourful still scene in daylight, with greens, a blue and skin or wood, in Nostalgic and Standard, contrast 0 (it was at -1 in test 2). Then the update, and the same shots.
 - Not started: task 6 below.
-- The camera now runs the patched image (above). A further patch needs `--build 0x32` or more. Nothing pushed.
+- The camera now runs the patched image (above). The next image has build 0x32. Nothing pushed.
 
 ## Open work (most useful first)
 
@@ -117,6 +119,13 @@ Task 6 needs a camera.
    spare body, full battery. Order: the recovery keys with a card that
    has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER; done, they blink), a backup over USB (done), then a `GF1.AHX` of that unchanged backup, then a
    patched image.
+
+7. **A look's warmth (white balance shift): not started.** After test 3. No film mode table found so far holds a white balance value, and the colour tables leave greys neutral.
+   Portra 400's warmth is `[20, -40]`: red gain +2 %, blue gain -4 %.
+   - First, no flash: the camera's own white balance adjustment, a little towards amber. Shoot a grey at several steps, RAW + JPEG, to measure one step and pick the nearest. It is not tied to the film
+     mode, so check on the camera whether a custom set (C1 / C2) keeps the film mode and the adjustment together.
+   - Only if that is not enough: code that changes the red and blue gains when one film mode is selected, as the E-P2 plugin does for a look. Needs, all on the PC first: where the gains are set (photos and
+     live view), free space for code, and a safe place to hook. A code change is riskier than a table: the recovery keys help only while the camera still starts. `gf1fw` edits tables only.
 
 ## Not done / unknowns
 
