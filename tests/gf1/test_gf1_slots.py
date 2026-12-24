@@ -104,6 +104,15 @@ def test_warmth_goes_into_every_slot(maker, tmp_path, picks, own, table):
 
 
 @needs_stock
+@pytest.mark.parametrize("picks", [{"vibrant": "Velvia"}, {"smooth": "Portra400", "smooth-bw": "HP5"}, {"dynamic": "TealOrange"}])
+def test_a_look_gets_no_exposure_shift_and_an_original_keeps_it(maker, tmp_path, picks):
+    maker.build(file(tmp_path, **picks), tmp_path / "out")
+    data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
+    for mode, at in patcher.EXPOSURE_AT.items():
+        assert data[at:at + 2] == (b"\xcb\xcb" if mode in picks else maker.image[at:at + 2])
+
+
+@needs_stock
 def test_what_the_page_says_about_warmth_and_toning(maker):
     def text(mode, name):
         return maker.notes(mode, maker.find(name))["text"]

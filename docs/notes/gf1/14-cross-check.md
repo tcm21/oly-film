@@ -27,8 +27,12 @@ is copied from it). No flash, no camera.
   That is 0, -1/3, +1/3 and +2/3 stop in the camera's steps. Mean brightness of the JPEG: 92 to 96 in the six, 107 in Vibrant, 122 in Smooth B&W.
 - Some scene modes and My Color effects use the same table, by the shooting mode and not the film mode.
 - **What it means for the looks:** a look in Vibrant (Velvia) comes out 1/3 stop brighter than the look asks for with auto exposure, and one in Smooth B&W (HP5) 2/3 stop. A fixed exposure in M mode is not touched; whether its meter shifts is not traced. By hand: exposure compensation -1/3 and -2/3.
-- **A possible edit, not built:** the word at file 0x4DBBE8 (index 9) from 162 to 100 should make Smooth B&W neutral. Only right when that slot holds a look: it would darken Panasonic's original. In this function only Smooth B&W picks index 9. Index 11 (0x4DBBEC) and 13 (0x4DBBF0) are shared with scene modes or My Color,
-  so Vibrant and Smooth need a change of code, or scenes change too. `gf1fw` refuses all of these places now.
+- **The correction (Dec 25, built, not on a camera):** `gf1build` and `looklab gf1` take the shift out of a slot that holds a look; an original slot keeps Panasonic's. `FUN_7bc56c78` tests for each of the three film modes with a `cmp` and a
+  2-byte `beq` (file 0x566DDF Vibrant, 0x566DE3 Smooth, 0x566DE7 Smooth B&W). With two NOPs there the mode falls through to Standard's 100 %. No new code, and the shared table stays. Scene modes and My Color branch off before these
+  tests, so they do not change. `gf1fw` takes only these bytes (`patch.exposure`).
+- **Simulator (`tests/gf1/test_gf1_exposure.py`, in WSL):** against Panasonic's code for all 256 shooting modes, 11 film modes and 10 My Color effects: the picked film modes get no shift, everything else is the same.
+- The changed code runs whenever the camera meters, live view included, so a fault should show once the camera mode starts, after the recovery keys are read. Likely, not proved, as for the gains (12-warmth.md).
+- Images 0x35 (on the camera) and 0x36 (test 8) are without it: use exposure compensation there. **Take that back to 0 with an image that has the correction.**
 
 ## Nostalgic has no second warmth
 

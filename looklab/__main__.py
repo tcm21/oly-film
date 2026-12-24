@@ -302,7 +302,7 @@ def gf1_curves(a: argparse.Namespace) -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(gf1.edits(made, [f"{look.label} on the GF1's {a.mode} film mode, over its {base} curves", *notes])
                        + gf1colour.edits(colours)
-                       + (gf1.gain_edits({a.mode: gains}) if colours else ""),
+                       + (gf1.gain_edits({a.mode: gains}) if colours else "") + gf1.exposure_edits([a.mode]),
                        encoding="utf-8", newline="\n")
     except (looks.LookError, gf1.CurveError, Gf1Error, ValueError, OSError) as e:
         raise SystemExit(f"looklab: {e}")

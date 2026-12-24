@@ -193,7 +193,7 @@ class Maker:
                 if colours:
                     toned = self.toning(mode, look, shadows)
                     gains[mode], levels[mode] = gf1colour.gains(look, toned), toned.levels
-        out += filter(None, [gf1.gain_edits(gains), gf1.level_edits(levels)])
+        out += filter(None, [gf1.gain_edits(gains), gf1.level_edits(levels), gf1.exposure_edits([m for m, n in picks.items() if n])])
         if tint := tint_edit(bw_tint):
             out.append(f"# tint of the black and white film modes: {bw_tint}\n{tint[0]:#08x}={tint[1].hex()}\n")
         return "\n".join(out)

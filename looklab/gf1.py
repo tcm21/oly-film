@@ -204,6 +204,12 @@ def gain_edits(gains: dict[str, tuple[int, int]]) -> str:
     return "".join(f"# {what}\n{at:#08x}={raw.hex()}\n" for what, (at, raw) in out)
 
 
+def exposure_edits(modes) -> str:
+    """The lines that take Panasonic's own exposure shift out of the film modes that hold a look; "" when none of them has one."""
+    lines = "".join(f"{at:#08x}={raw.hex()}\n" for at, raw in gf1.exposure(modes))
+    return lines and "# code: auto exposure as in Standard\n" + lines
+
+
 def level_edits(levels: dict[str, tuple[int, int]]) -> str:
     """The lines `gf1fw patch --edits` reads for the red and blue black level of the film modes; "" when none moves."""
     if not any(map(any, levels.values())):

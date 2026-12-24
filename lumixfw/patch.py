@@ -6,8 +6,8 @@
     uv run gf1fw check FILE [--camera STOCK_OR_PATCHED_FILE]
     uv run gf1fw deframe FILE OUT
 
-`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and two
-pieces of code, with their exact bytes only (`gains`, `levels`). Offsets are in the deframed image (as in docs/notes/gf1 and
+`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and three
+pieces of code, with their exact bytes only (`gains`, `levels`, `exposure`). Offsets are in the deframed image (as in docs/notes/gf1 and
 Ghidra: file 0 runs at 0x40000000). The format is unrelated to the Olympus one, so this shares nothing with the
 rest of olyfw.
 
@@ -66,6 +66,11 @@ LEVELS_CODE = bytes.fromhex(
     "dcd9000000f89304f89306f89308f8930aa000c82cfca9c86b2774a544c822fca94e6e2774a508c51855fcdc2295ca7bf164f064e1"
     "f89708f86402e1f89706dc1ef4ffffcb")
 LEVEL_MOST = 256
+
+# Panasonic's auto exposure aims 1/3 stop higher in Vibrant, 1/3 lower in Smooth and 2/3 higher in Smooth B&W, which a look there
+# does not want. FUN_7bc56c78 tests for each of the three with a `cmp` and a `beq`: without the `beq` the mode goes the way of
+# Standard. Scene modes and My Color have their own branches (docs/notes/gf1/14-cross-check.md). Not on a camera yet.
+EXPOSURE_AT = {"vibrant": 0x566DDF, "smooth": 0x566DE3, "smooth-bw": 0x566DE7}
 FILM_MODES = ("standard", "dynamic", "nature", "smooth", "nostalgic", "vibrant", "standard-bw", "dynamic-bw", "smooth-bw")
 
 # Standard's gains and cross terms: the usual ten tables, and the pair some cameras use instead in P, A, S and M, at
@@ -208,6 +213,11 @@ def _is_gains(at: int, new: bytes) -> bool:
             and all(GAIN_LOW <= v <= GAIN_HIGH for v in table))
 
 
+def exposure(modes) -> list[tuple[int, bytes]]:
+    """The edits that take Panasonic's own exposure shift out of these film modes; those without one need none."""
+    return [(at, NOP * 2) for mode, at in EXPOSURE_AT.items() if mode in modes]
+
+
 def levels(by_mode: dict[str, tuple[int, int]]) -> list[tuple[int, bytes]]:
     """The two edits that move film modes' red and blue black level in photos by these steps; the others keep Panasonic's."""
     if wrong := set(by_mode) - set(FILM_MODES):
@@ -240,7 +250,7 @@ def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATC
     original = deframe(stock)[:BODY]
     body = bytearray(original)
     done: list[tuple[int, int]] = []
-    code = _is_levels(edits)
+    code = _is_levels(edits) + exposure(EXPOSURE_AT)
     for at, new in edits:
         end = at + len(new)
         if not new or at < 0 or end > BODY:
@@ -313,6 +323,8 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
     if any(at == LEVELS_AT for at, _ in edits):
         out.append("this file changes code (the red and blue black level of each film mode, in photos and their RAW files), "
                    "which has never run on a camera")
+    if shifted := [mode for mode, at in EXPOSURE_AT.items() if any(at == a for a, _ in edits)]:
+        out.append(f"this file changes code (no exposure shift of its own in {', '.join(shifted)}), which has never run on a camera")
     usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
     if usual and not pasm:
         out.append(f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "
