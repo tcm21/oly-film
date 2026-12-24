@@ -6,14 +6,14 @@
 
 [slots]
 standard = ""          # best left original, to compare with; Standard B&W changes with it
-dynamic = ""
-nature = ""
+dynamic = "TealOrange"
+nature = "Portra400"
 smooth = ""
-nostalgic = "Portra400"
-vibrant = ""
-dynamic-bw = ""        # black and white looks only, tone only
-smooth-bw = ""
+nostalgic = "Bleach"
+vibrant = "Velvia"
+dynamic-bw = "TriX"        # black and white looks only, tone only
+smooth-bw = "HP5"
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
-last_build = 0x32
+last_build = 0x33

@@ -100,7 +100,9 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **Next:** `gf1usb read` with this image on the camera. Reds going orange: the author keeps it for now (Dec 24).
 - **GF1 test 4 passed (Dec 24, no flash): the look holds on every hue in daylight and warm light, and the tungsten tables are decoded** (README). 
 - **Looks in slots: done (Dec 24).** `looks/gf1.toml`, `looklab gf1pick` and `looklab gf1build` (README, "Looks in slots"). No image with several looks has been on the camera.
-- **Next:** the author fills the slots; one flash with several looks. Later: live view, movies.
+- **Image 0x33 built by the author (Dec 24), on the card, not flashed yet:** Dynamic Teal Orange, Nature Portra 400, Nostalgic Bleach Bypass, Vibrant Velvia 50, Dynamic B&W Tri-X 400, Smooth B&W HP5 Plus; Standard and Smooth
+  original. sha256 `33962ddf...3306d2`, kept in `out/gf1/slots-0x33/` (not in git). Checked against the slots file; nothing else in it differs from Panasonic's file.
+- **Next:** the flash, then one scene in every mode (GF1 test 5). Later: live view, movies.
 - Not started: task 6 below.
 - The camera now runs test 3's image (above). The next image needs another build word (0x33; `gf1build` counts by itself). Nothing pushed.
 
