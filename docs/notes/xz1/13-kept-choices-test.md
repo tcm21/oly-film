@@ -1,12 +1,12 @@
 # XZ-1 camera test 13: the menu's choices are kept over power-off
 
-Prepared Dec 24, 2026. **Part A passed the same day; part B, the flash, not done.** Steps: `flashtest/xz1/13-kept-choices/README.txt`. Part A runs the plugin from the card, part B flashes it (needs the author's go-ahead after A).
+Prepared Dec 24, 2026. **Both parts passed the same day; the image is on the camera.** Steps: `flashtest/xz1/13-kept-choices/README.txt`. Part A runs the plugin from the card, part B flashes it (done with the author's go-ahead after A).
 
 | File | sha256 |
 |---|---|
 | Plugin `FILMDEV.BIN` (19,796 bytes) | `ef44f96a41c0a4873b90c1107b5d5db3323b707eb96c8106977fbd4d031b0dd7` |
 | New image `DCOLYMP/E0719999.BIN` | `10bb6a6aa26a69a2e96349f542cfd20a5a62094b9ade95319dfd1eebbc64fb9e` |
-| Fallback (on the camera now, test 11) | `4c70304848606da11de426b1c08b9f693cf565783d19af0a57a1ca81d7b00f45` |
+| Fallback (on the camera before, test 11) | `4c70304848606da11de426b1c08b9f693cf565783d19af0a57a1ca81d7b00f45` |
 
 ## What is new (`plugin/xzlook/saved.c`)
 
@@ -42,3 +42,18 @@ Prepared Dec 24, 2026. **Part A passed the same day; part B, the flash, not done
 
 - **A change of ours alone is saved at a normal power-off** (step 6), and the camera has its settings when the plugin starts (never 3).
 - The photos have the look and the grain of their page (Velvia with Low, Tri-X with High, Velvia with Standard). No step, hook or table failed.
+
+## Result of part B (Dec 24)
+
+**Passed.** Flashed by the author. `flashtest/xz1/13-kept-choices/result/b/`: PC240324 to PC240327 with their RAWs, ISO 200, and the movie PC240328. No log.
+
+| Photo | Page, as the author set it | Look by the model (Oklab error x 100; next best) | Grain on the bare wall (slope on the texture) |
+|---|---|---|---|
+| 324 | Velvia, Standard | Velvia 0.47 (1.47) | 0.25 |
+| 325 | Kodachrome, Low | Kodachrome 0.53 (1.01) | 0.09 |
+| 326 | Portra 400, High | Portra 400 0.48 (0.97) | 0.49 |
+| 327 | Reggie Portra, Standard | Reggie Portra 0.41 (0.65) | 0.19 |
+
+- Part A's photos on the same scale, whose levels the log gives: Low 0.10, High 0.50, Standard 0.24. So each photo has its own page's look and grain.
+- The movie: 100 frames, all decode, no jump in brightness or colour.
+- **Not reported by the author:** that these choices were still there after switching off and on with the flashed image (part A showed it for the same plugin from the card), and that the camera starts as fast as before.
