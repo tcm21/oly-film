@@ -23,7 +23,7 @@ Prepared Dec 24, 2026. **Not run yet.** Steps: `flashtest/xz1/11-grain-looks/REA
 
 ## Checked on the PC
 
-- In the simulator: test 10's checks; ten arrangements of taken frames, each other class in use, each step failing with frames held, a frame the shutter takes meanwhile; the grain by picture mode.
+- In the simulator: test 10's checks; eleven arrangements of taken frames, each other class in use, each step failing with frames held, a frame the shutter takes meanwhile; the grain by picture mode.
   Seven faults put in on purpose were all found. All four test parts pass (701 tests). `olyfw check`: the two loader edits and the plugin are in the image, all else is stock.
 - Not covered: whether frames are free when it matters. A photo that finds none is the look without grain.
 
