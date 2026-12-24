@@ -5,7 +5,7 @@ Dec 24, 2026. How to give a look its warmth (`warmth`, red and blue gain) on the
 ## Answer
 
 `gf1build` and `looklab gf1` give each colour film mode its look's own red and blue gain, with every white balance setting, by a small change of the firmware's code (section 3). It is the first changed code on the GF1 and has only run in
-the simulator. No image has it yet.
+the simulator. Image 0x35 (Dec 24) has it and is not flashed.
 
 | Way | Works in | State |
 |---|---|---|
@@ -57,7 +57,7 @@ blue than Standard. Read the gains in the RAW files (tags 0x24 to 0x26); if they
 
 ## First flash with the change of code
 
-Needs the author's go-ahead for the image and for the flash. Before it: a full battery, the checked `GF1.AHX` of the unchanged backup on a second card (it was used once with success), and the check above.
+Image 0x35 is built; the flash needs the author's go-ahead. Before it: a full battery, the checked `GF1.AHX` of the unchanged backup on a second card (it was used once with success), and the check above.
 
 1. Switch on in play mode, then in camera mode. If the camera hangs, use the recovery keys ([10-recovery.md](10-recovery.md)).
 2. Standard (no look, so 128) and a slot with warmth, both with the daylight preset and then with auto white balance, on a grey: the difference should be the look's gains, the same in both settings. Compare the JPEGs too: the RAW tags may
