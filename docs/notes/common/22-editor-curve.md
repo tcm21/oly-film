@@ -4,7 +4,7 @@ Asked for Dec 20, 2026. Steps 1 to 3 built Dec 20 (`oly-film` lookfile.c, card.p
 host tests pass). Step 4, the camera test, passed Dec 20 as test 64 (plugin `ce5cf201…`, flashed). Editor: [14-lut-editor.md](14-lut-editor.md).
 Card file of looks: [16-card-looks](../ep2/16-card-looks.md).
 
-## Today
+## Before this was built (all fixed since)
 
 The flashed looks' Highlight and Shadow work on the camera (tests 53 and 56; the model is within 0.22 Oklab x100).
 The editor knows nothing about them:

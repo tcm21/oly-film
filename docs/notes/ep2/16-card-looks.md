@@ -28,7 +28,11 @@ Gold200|MyFilm|My Film|MY FILM|3700,600,-204,150,3800,146,-300,500,3896|127,0,0
 
 - First line `looks=1` (the format version). Any other version: the whole file is ignored.
 - Only the fields the plugin uses on the E-P2. 127 keeps the camera's own setting. Tag, white balance shift, grain,
-  curves and maps are left out: the plugin does not read them.
+  noise filter, halation, Color Chrome and maps are left out: the plugin does not read them.
+- **Three optional fields follow**, each there only when a later one is (added after test 39):
+  `|warmth R,B|Highlight,Shadow|toning`, for example `|38,40|-35,5|-10,0,20,30,-5,0`. Warmth is per mille (-300..300, test 41),
+  Highlight and Shadow are tenths of a step (-40..40), toning is shadow then highlight R, G, B per mille (-100..100); the last two
+  passed camera test 64 (Dec 20). An older plugin refuses a line with fields it does not know.
 - **A file of its own, not lines in FILMFX.CFG:** FILMFX.CFG must be under 4,096 bytes, and past that the camera
   ignores all of it. 25 looks would come near or past that.
 - **The name matters:** the camera's file loader only finds a name whose characters 5 to 8 read as a number above

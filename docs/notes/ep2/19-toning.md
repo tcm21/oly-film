@@ -163,8 +163,8 @@ no way out: it takes seconds (grain, test 9).
   plus the look's tint at its strength, and `0x6038A174` is cleared, so the next pass loads the stock curve. No
   state and no cache of toned tables: 768 words a pass. The cost is not measured (the probe did far less work per
   word); test 58's log gives it (`toned N, slowest T us`).
-- `filmlook.toning=off` in FILMFX.CFG. A look from `FILMFX.LKS` has none. The `.cube` and XMP exports have the tint;
-  known gaps: the editor's preview does not, and saving a toned flashed look as a card look drops it.
+- `filmlook.toning=off` in FILMFX.CFG. The `.cube` and XMP exports have the tint. Two gaps of this build are closed:
+  a look from `FILMFX.LKS` can have toning (test 64), and the editor shows and saves it (test 89).
 - The preview puts the tint before the contrast curve (test 58 agrees). By the camera model the other order would differ
   by 0.2 to 0.4 JPEG levels on average and at most 1.7 (Velvia; 0.7 to 0.8 the others).
 

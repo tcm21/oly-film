@@ -64,11 +64,10 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
 - **Highlight and Shadow** (camera test 53 passed from the card, test 56 flashed): a look's `"curve"` moves the camera's tone curve,
   in live view and JPEGs, at the look's strength. Highlight + lifts the upper tones, Shadow + darkens the lower ones;
   black and white stay. Looks with one: CineStill 800T, Vision3 250D, Reggie Portra, Reggie Superia.
-  `filmlook.tonecurve=off` in FILMFX.CFG leaves the camera's curve. A look from the card has none.
+  `filmlook.tonecurve=off` in FILMFX.CFG leaves the camera's curve. A look from the card can have one too (camera test 64).
 - **Split toning** (camera test 58 passed from the card, test 62 flashed): a look's `"toning"` tints the shadows or highlights, in live view
   and JPEGs, at the look's strength. Looks with one: Ektachrome, Kodachrome, Velvia. `filmlook.toning=off` in FILMFX.CFG
-  turns it off. A look from the card has none, so saving one of these three as your own look drops its tint; the
-  editor's preview shows no tint.
+  turns it off. A look from the card can have it too (camera test 64), and the editor shows and saves it (Color Grading, test 89).
 - **Look panel** (`panel.c`): three lines over live view: the look, the strength (OFF, 10 to 100%) and the grain (OFF,
   LOW, STANDARD, HIGH). They are the three menu rows' settings, so changing one leaves the other two, and the camera
   keeps them over power-off. UP and DOWN pick a line, LEFT and RIGHT change it, OK or Fn closes. While it is open the
@@ -96,7 +95,7 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
   Custom Menu A (tests 11 to 14).
 - **Warmth** (camera test 40 passed from the card): a look's `"warmth": [R, B]` (per mille, -300 to 300) scales the camera's red and
   blue white balance gains while the look is on, at the look's strength; `[38, 40]` is what G-M G-2 does. `filmlook.wbr` and
-  `filmlook.wbb` in FILMFX.CFG add to it. A card look carries it as an optional last field (`...|127,0,0|38,40`). The 12 flashed looks that had a recipe `wb_shift` have ten times it as `warmth` (Portra 400 `[20, -40]` and Kodak Gold `[30, -50]` were chosen on the camera in test 42, the other ten not yet seen on it); the rest have none, and `wb_shift` is only the recipe's stored value. passed from the card (test 41); flashed, the warmth of every look matches the model (test 43, Dec 18). See `docs/ep2-port.md`, Hook points.
+  `filmlook.wbb` in FILMFX.CFG add to it. A card look carries it as an optional field (`...|127,0,0|38,40`). The 12 flashed looks that had a recipe `wb_shift` have ten times it as `warmth` (Portra 400 `[20, -40]` and Kodak Gold `[30, -50]` were chosen on the camera in test 42, the other ten not yet seen on it); the rest have none, and `wb_shift` is only the recipe's stored value. passed from the card (test 41); flashed, the warmth of every look matches the model (test 43, Dec 18). See `docs/ep2-port.md`, Hook points.
 - **Look name in the photo** (camera test 49 passed from the card, test 50 flashed): each photo's ImageDescription, the caption field,
   gets the look, strength and grain it was made with (`Portra 400 100% Grain Low`; grain is Off, Low, Med or High), also
   on a RAW Data Edit. With the look OFF, and in ART and SCN, it keeps the camera's `OLYMPUS DIGITAL CAMERA`.
@@ -292,7 +291,7 @@ look, to steer towards.
 or one of your look files (`out/edits`, `out/fits`). "Write FILMFX.CFG" writes `out/slots/FILMFX.CFG` (the options of
 `card/FILMFX.CFG` stay) and, if a slot holds your own look, `out/slots/FILMFX.LKS`, in which each of your looks takes over
 a flashed look that no slot uses. Copy both to the card root. A look can sit in one slot only; a file the card
-refuses (see "Your own looks from the card") is reported on the page. Not tried on the camera yet.
+refuses (see "Your own looks from the card") is reported on the page. Passed on the camera (test 89).
 
 ## Editing a look in Lightroom
 
