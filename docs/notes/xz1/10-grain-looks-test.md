@@ -1,6 +1,6 @@
 # XZ-1 camera test 11: the looks with grain
 
-Prepared Dec 24, 2026. **Not run yet.** Steps: `flashtest/xz1/11-grain-looks/README.txt`. Part A runs the plugin from the card, part B flashes it.
+Prepared Dec 24, 2026. **Part A passed the same day; part B, the flash, not done.** Steps: `flashtest/xz1/11-grain-looks/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |
 |---|---|
@@ -32,3 +32,23 @@ Prepared Dec 24, 2026. **Not run yet.** Steps: `flashtest/xz1/11-grain-looks/REA
 - Step 3: the log's "frames" lines, the grain of each photo, and every RAW whole.
 - Steps 7 and 10: the same RAW with and without grain, by `tools/xz1/grain_check.py`; Velvia also shows whether the toning and the grain get on.
 - The whole plugin is now 15.5 KB. The movie: no frame lost.
+
+## Result of part A (Dec 24)
+
+**Passed.** `flashtest/xz1/11-grain-looks/result/a/`: PC240275 to PC240308 and the log; crops in `compare.png` beside it. No step failed, no freeze reported, all files are there.
+
+- **Looks and grain get on.** The same RAW developed with and without grain (`tools/xz1/grain_check.py`): strength 0.98 to 0.99 of the computed grain, correlation 0.91 to 0.92, the same in every 72-row band, colour
+  within 0.1, brightness 15 to 190 within 0.5, for Velvia (with toning), Portra 400 and Reggie Portra (with its Highlight). Natural has none.
+- **The borrowed raw frames work:** six photos (282, 283, 284, 291, 292, 296) got their grain in them, at the same strength, and the frames were given back each time. All 18 RAWs decode and show the same scene (64-pixel block
+  means, median difference 0.003 at most, no row off by more than 1.5%).
+- **Movie** (307): 754 frames at 30 a second, all decode, none repeated. The largest step in brightness is a hand coming off the lens.
+- ISO 1600 (298) and 1280 x 960 (299): no grain, as meant. RAW Data Edit has it.
+- **A sequence:** the photos after the first come with one encode (0.85 to 0.98 s each).
+
+**Two gaps:**
+
+1. **Four photos found no room though 5 or 6 raw frames were free** (280, 281, 290, 295): the second, sometimes the third, of RAW + JPEG taken fast. Of the first four frames two were taken, and the two free ones
+   were not side by side (marks 06, 05, 0E). Frames 5 to 8 were free each time, or 4 and 5: allowing them would have given room to all four.
+   A photo already holds a frame of its own among these 8, and a sequence takes all 8, so the camera has to cope with that when it goes to an art filter or a movie; ours are held only while the photo holds its own.
+2. **A photo without grain in a sequence after one with it is compressed too hard** (290: 1.7 MB, quality number 51 taken over from the photo before). Fix: for such a photo, ask the camera's loop for a measuring pass
+   first (mode 1, +0x8E = 3, as for the first photo).

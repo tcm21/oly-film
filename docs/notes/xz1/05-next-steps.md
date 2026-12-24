@@ -6,7 +6,7 @@ Dec 24, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-refl
 Natural stock, Flat Portra 400, Portrait Reggie Portra, Monotone stock; `FILMFX.CFG` changes them. They are in the JPEG, live view, movies and RAW Data
 Edit. The loader still runs a `FILMDEV.BIN` from the card first. The first stage (one look, chosen in a card file) is done.
 
-**Next: choosing a look on the camera** (item 6.1), first a search on the PC for the menu tables and the button queue. Item 2 can be done at any time. On the camera: test 11, the looks with grain (item 6.5), is ready to run.
+**Next: choosing a look on the camera** (item 6.1), first a search on the PC for the menu tables and the button queue. Item 2 can be done at any time. The looks with grain (item 6.5) passed from the card (test 11, part A), not flashed yet.
 The fallback of the next flash is `flashtest/xz1/8-toning/DCOLYMP/E0719999.BIN`.
 Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.
 
@@ -86,7 +86,10 @@ In the order suggested; each is its own piece of work.
    - [x] The plugin is `plugin/xzgrain`, the E-P2's grain code with the XZ-1's sizes, in 7 heap blocks, with simulator tests (Dec 24).
    - [x] Run: camera test 10, passed (Dec 24), [09](09-grain-test.md): the exact grain at all three strengths, same colours, about 0.7 s longer. RAW Data Edit has it too.
    - [x] In `xzlook`, with `xzlook.grain` in `FILMFX.CFG`, HIGH by default (the author, Dec 24), and two borrowed raw frames when the heap has no room: built, with simulator tests (Dec 24).
-   - [ ] **Run it: camera test 11**, [10](10-grain-looks-test.md), `flashtest/xz1/11-grain-looks`: part A from the card; part B, the flash, after A has passed and with the author's go-ahead.
+   - [x] Camera test 11, part A, passed (Dec 24), [10](10-grain-looks-test.md): the looks with grain, borrowed raw frames, RAW Data Edit, movie.
+   - [ ] Two gaps it showed, before the flash or after it (for the author to say): raw frames 5 to 8 may be borrowed too (the second photo of fast RAW + JPEG had no room), and a photo without grain in a sequence after one
+         with it needs its own quality number. A changed plugin has to run from the card again.
+   - [ ] Part B, the flash, with the author's go-ahead. Update `cameras/xz1/camera.toml` after it.
    - Open: whether other sizes and ISO above 800 get the noise filter grain or none.
 6. **Toning** (item 5): done, flashed (test 8).
 
