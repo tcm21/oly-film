@@ -28,6 +28,8 @@ extern volatile uint32_t menu_changes;	/* choices made on the camera since start
 #define MN_ITEM_WORDS 10u
 #define MN_NAMES 0x6F42C910u	/* {u16 id, u16 text}: the names on the sub-pages */
 #define MN_LAYOUT 0x6F3E58F8u	/* {u16 page, u16 place[8]}: which of the 8 lines a sub-page's rows take */
+#define MN_MAY_SLOT 0x6F438680u	/* the settings object's table, +0x14: "may be changed" */
+#define MN_MAY 0x6F15A46Au	/* the camera's function there */
 #define MN_ID_LOOK 0x1300u	/* + mode: our items */
 #define MN_ID_GRAIN 0x1310u
 #define MN_ID_LOOKS 0x1320u	/* + look: values */

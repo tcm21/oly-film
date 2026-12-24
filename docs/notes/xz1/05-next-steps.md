@@ -6,7 +6,7 @@ Dec 24, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-refl
 The picture mode picks the look: at first Vivid Teal Orange, Natural stock, Flat Portra 400, Portrait Reggie Portra, Monotone stock; the menu or `FILMFX.CFG` changes them. They are in the JPEG, live view, movies and RAW Data
 Edit. The loader still runs a `FILMDEV.BIN` from the card first. The first stage (one look, chosen in a card file) is done.
 
-**Next:** choosing a look on the camera (item 6.1) is done. Suggested: the two gaps in the grain (item 6.5), then the look's name in EXIF (item 6.2). Item 2 can be done at any time.
+**Next:** choosing a look on the camera (item 6.1) is done; one change waits for its camera test: Grain grey while Film Look is Off (test 14, [14](14-grey-grain-test.md), part A from the card). Suggested: the two gaps in the grain (item 6.5), then the look's name in EXIF (item 6.2). Item 2 can be done at any time.
 The fallback of the next flash is `flashtest/xz1/13-kept-choices/DCOLYMP/E0719999.BIN`.
 Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.
 
@@ -78,6 +78,8 @@ In the order suggested; each is its own piece of work.
    - [x] Where the choice is kept: in the unused tail of the camera's own settings block, which it saves itself ([11](11-menu-map.md)). Built, with a simulator test in the camera's own code (Dec 24).
    - [x] Camera test 13, part A (card), passed (Dec 24).
    - [x] Flashed: camera test 13, part B, passed (Dec 24), [13](13-kept-choices-test.md). Its hashes are in `cameras/xz1/camera.toml`.
+   - [x] Grain is grey while Film Look is Off (the author, Dec 24): built, with a simulator test.
+   - [ ] Camera test 14, `flashtest/xz1/14-grey-grain`: part A from the card, then the flash.
    - [ ] Not known: whether the camera's own Reset clears the film looks too.
    - [x] Camera test 12, from the card, passed (Dec 24), with the choice kept in memory only.
    - [x] A shorter name for Kodachrome 64 in the list ("Kodachrome", test 13).

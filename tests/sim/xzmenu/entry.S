@@ -59,6 +59,7 @@ _call_\name:
 	fwcall	keep, [], 8
 	fwcall	restore, [d2,d3,a2], 0x14
 	fwcall	step, [d2,d3,a2,a3], 0x28
+	fwcall	move, [d2,d3,a2,a3], 0xe0
 	fwcall	rows, [d2,d3,a2,a3], 0x10
 	fwcall	values, [d2,d3,a2,a3], 0x34
 	fwcall	label, [d2,a2,a3], 0x10
@@ -87,11 +88,24 @@ _stub_string:
 	mov	1,d0
 	ret	[d2,d3,a2,a3],0x18
 
-	/* the settings object: get gives 0, "may be changed" 1 */
+	/* the settings object: get gives 0, the rest 1 */
 	.global	_object_get, _object_one
 _object_get:
 	clr	d0
 	mov	d0,(a1)
+	rets
+	/* its "may be changed", at the camera's address: every setting but one, and the object has to be the first argument */
+	.global	_object_may
+_object_may:
+	exthu	d0
+	cmp	0xe0,d0
+	beq	1f
+	mov	(a0),a1
+	cmp	0x6f43866c,a1
+	bne	1f
+	mov	1,d0
+	rets
+1:	clr	d0
 	rets
 _object_one:
 	mov	1,d0

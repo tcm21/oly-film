@@ -15,6 +15,10 @@
  * A pop-up holds 15 values, unchecked: Off, 11 looks for all pages and one of the page's own, the look FILMFX.CFG gave it if
  * that is not among the 11. The present value must always be in the list, or MENU could not bring it back.
  *
+ * Grain does nothing without a look, so its row is grey while Film Look is Off, and the camera's cursor passes over it. The
+ * camera greys a row on a page whose setting the settings object says may not be changed: the row then names a setting that
+ * does not exist, and mn_may, in the object's table in place of the camera's function, says no to that one.
+ *
  * main.c keeps the choices over power-off (saved.c).
  */
 #include <oly.h>
@@ -25,8 +29,10 @@
 _Static_assert(MN_VALUES < 15, "a pop-up's room");
 #define MN_LEVELS 3u
 #define MN_NONE 0xFFFFFFF1u		/* no setting of the camera's: never greyed */
+#define MN_GREY 0x7FF2u			/* a setting there is not: grey */
 #define MN_STOCK_ROWS 4u
 #define MN_ROWS (MN_STOCK_ROWS + 2u)
+#define MN_GRAIN_SETTING (2u * (MN_ROWS - 1u) + 1u)	/* the last row's, in a page's list */
 #define MN_LAYOUTS 14u
 #define MN_STRINGS (2u + MN_LEVELS + MENU_SLOTS + MENU_MODES)
 #define MN_DEAD_A 0x6F434964u		/* the two items: ids 0x61 and 0x23 */
@@ -50,6 +56,14 @@ void mn_get(uint16_t *value, unsigned int item);
 void mn_set(const uint32_t *value, unsigned int item);
 extern const uint32_t mn_entry[2 * MENU_MODES][2];
 
+/* "May this setting be changed?" of the settings object, called (a2) with A0 = the object, D0 = the setting: ours no, the
+   others as the camera says (its function reads neither A1 nor D1). */
+_Static_assert(MN_GREY == 0x7FF2 && MN_MAY == 0x6F15A46A, "as below");
+extern const uint8_t mn_may[];
+__asm__("	.section .text.mn_may,\"ax\"\n	.global	_mn_may\n_mn_may:\n"
+	"	mov	d0,d1\n	exthu	d1\n	cmp	0x7ff2,d1\n	beq	1f\n"
+	"	mov	0x6f15a46a,a1\n	jmp	(a1)\n1:	clr	d0\n	rets\n	.text\n");
+
 #define MN_ENTRY(n) \
 	"1:	mov	a0,d0\n	mov	" #n ",d1\n	add	-12,sp\n	calls	_mn_get\n	add	12,sp\n	rets\n" \
 	"2:	mov	a0,d0\n	mov	" #n ",d1\n	add	-12,sp\n	calls	_mn_set\n	add	12,sp\n	rets\n" \
@@ -64,6 +78,9 @@ void mn_get(uint16_t *value, unsigned int item)
 	unsigned int mode = item % MENU_MODES;
 	unsigned int v = item < MENU_MODES ? menu_look(mode) : menu_grain(mode);
 
+	/* a page is filled from the top, so this comes before the camera looks at the Grain row */
+	if (item < MENU_MODES)
+		mn_page[mode][MN_GRAIN_SETTING] = v ? MN_NONE : MN_GREY;
 	*value = (uint16_t)(!v ? MN_ID_OFF : (item < MENU_MODES ? MN_ID_LOOKS : MN_ID_LEVELS) + v);
 }
 
@@ -178,7 +195,7 @@ static bool mn_as_expected(void)
 	static const uint8_t place[8] = { 0, 0, 1, 1, 1, 1, 0, 0 };
 
 	if (oly_rd32(MN_DEAD_A) != 0x61 || oly_rd32(MN_DEAD_A + 4) != 0x7EB || oly_rd32(MN_DEAD_B) != 0x23 ||
-	    oly_rd32(MN_DEAD_B + 4) != 0x14F)
+	    oly_rd32(MN_DEAD_B + 4) != 0x14F || oly_rd32(MN_MAY_SLOT) != MN_MAY)
 		return false;
 	for (unsigned int m = 0; m < MENU_MODES; m++) {
 		const volatile uint16_t *at = mn_layout(mn_stock[m].page);
@@ -266,6 +283,7 @@ int menu_start(const int32_t *slots, const uint8_t *own, unsigned int looks)
 		err = oly_hook_install(&oly_hook_menu_item_find);
 	if (err)
 		return err;		/* a hook without its rows does nothing */
+	*(volatile uint32_t *)MN_MAY_SLOT = (uint32_t)mn_may;
 	for (unsigned int i = 0; i < MN_STRINGS; i++) {
 		*(volatile uint16_t *)(mn_name_at(i) + 2) = (uint16_t)(MN_TEXT + i);
 		*(volatile uint16_t *)mn_name_at(i) = 0xFFFF;	/* no id: only our index finds it */

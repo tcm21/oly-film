@@ -13,7 +13,7 @@ from olyfw import cameras, container, plugin
 XZLOOK = ROOT / "plugin" / "xzlook"
 ARCH = plugin.arch_dir("xz1")
 # what the harness calls (entry.S), docs/notes/xz1/11-menu-map.md
-CAMERA = {"find": 0x6F12C6A2, "page": 0x6F13058B, "open": 0x6F12F823, "keep": 0x6F12C783, "restore": 0x6F12C7BF, "step": 0x6F130015,
+CAMERA = {"find": 0x6F12C6A2, "page": 0x6F13058B, "open": 0x6F12F823, "keep": 0x6F12C783, "restore": 0x6F12C7BF, "step": 0x6F130015, "move": 0x6F13087C,
           "rows": 0x6F0EEF8C, "values": 0x6F0EFFD9, "label": 0x6F0CBED8}
 HOOKS = ("menu_item_find", "menu_name_find", "gui_label_text")
 

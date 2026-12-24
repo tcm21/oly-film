@@ -50,6 +50,13 @@ item has 9 values (Slide Interval). The value is set at each step of the cursor 
 - The menu code gets named events: `OLY_PUSH_UP_KEY` 0x28 and `OLY_RELEASE_UP_KEY` 0x29, then down, left, right, OK 0x30, MENU 0x32, PLAY 0x34, MOVIE 0x36. The names are in the table at 0x6F3B7DF0.
 - A menu row needs none of this. It matters only for a shortcut outside the menu.
 
+## Grey rows (static, and in the simulator)
+
+- `FUN_6f13058b` fills a page: ids, values, and a mark for each row (message store 0x24: count at +0xA0, marks from +0xA1). A row is grey if the settings object's "may be changed" (`FUN_6f15a46a`, in its table 0x6F43866C at +0x14)
+  does not answer 1 for the setting in the page's list (not the item's), or `FUN_6f12cacb` says no. Settings 0x80 and 0xFFFFFFF1 are never grey.
+- The cursor passes over grey rows (`FUN_6f13087c`). The OK key does not look at the mark.
+- Ours: Grain's setting in the page's list is 0x7FF2, which is no setting, while the look is Off. `mn_may`, in that table slot (RAM), answers 0 for it and asks the camera's function for all others.
+
 ## Our rows (`plugin/xzlook/menu.c`, camera test 12 passed)
 
 Film Look and Grain below Gradation on the pages of Vivid, Natural, Muted and Portrait, six rows a page at places 2 to 7.

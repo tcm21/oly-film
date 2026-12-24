@@ -10,10 +10,11 @@
 #define TEAL 19u
 #define ORTHO 25u
 #define FIRST_DEAD 0x6F434964u
+#define OBJECT_TABLE 0x6F43866Cu
 
 typedef unsigned int fwcall(const uint32_t *r);
-fwcall call_find, call_page, call_open, call_keep, call_restore, call_step, call_rows, call_values, call_label;
-void stub_load(void), stub_store(void), stub_string(void), object_get(void), object_one(void);
+fwcall call_find, call_page, call_open, call_keep, call_restore, call_step, call_move, call_rows, call_values, call_label;
+void stub_load(void), stub_store(void), stub_string(void), object_get(void), object_one(void), object_may(void);
 
 static unsigned int looks[MENU_MODES] = { TEAL, 0, PORTRA, ORTHO }, grains[MENU_MODES] = { 3, 3, 3, 3 };
 static const int32_t slots[MENU_SLOTS] = { 1, 2, 3, 7, 5, 8, 12, 13, 19, 22, 24 };
@@ -81,7 +82,7 @@ static void nothing(uint32_t at, uint8_t regs, uint8_t frame)
 	p[3] = frame;
 }
 
-static uint32_t menu[16], menu_table[16], object[4], object_table[64];
+static uint32_t menu[16], menu_table[16], object[4];
 
 static unsigned int run(fwcall *f, uint32_t a0, uint32_t a1, uint32_t d0, uint32_t d1)
 {
@@ -152,6 +153,17 @@ static void step(bool down)
 	run(call_step, (uint32_t)menu, 0, down, was);
 }
 
+/* the cursor of a page, moved by the camera's code */
+#define PAGE_CURSOR (store[0x22][4])
+#define PAGE_GREY(row) (store[0x24][0xA1 + (row)])
+
+static unsigned int move(unsigned int from, bool down)
+{
+	PAGE_CURSOR = (uint8_t)from;
+	run(call_move, (uint32_t)menu, 0, down, 0);
+	return PAGE_CURSOR;
+}
+
 static uint8_t dialog[0x900] __attribute__((aligned(4)));
 
 /* The page drawn by FUN_6f0eef8c, its places from the layout table as FUN_6f0eec98 copies them */
@@ -184,6 +196,7 @@ static uint32_t copy[16];
 static bool untouched(void)
 {
 	return *(volatile uint32_t *)0x6F4336E0 == 0x6F431D14 && *(volatile uint32_t *)FIRST_DEAD == 0x61 &&
+	       *(volatile uint32_t *)MN_MAY_SLOT == MN_MAY &&
 	       *(volatile uint32_t *)0x6F434A2C == 0x23;
 }
 
@@ -202,13 +215,15 @@ void harness_main(void)
 	nothing(0x6F1261DF, 0x30, 8);		/* debug text */
 	nothing(0x6F0DA000, 0xF0, 0x20);	/* moves a label */
 	nothing(0x6F0ED26A, 0xF0, 0x10);	/* draws a number, as Contrast's +1 */
-	object[0] = (uint32_t)object_table;
+	nothing(0x6F127410, 0xF0, 0x4C);	/* tells the drawing that the page is left */
+	object[0] = OBJECT_TABLE;
+	jump(MN_MAY, (uint32_t)object_may);
 	menu[0] = (uint32_t)menu_table;
-	for (int i = 0; i < 64; i++)
-		object_table[i] = (uint32_t)object_one;
+	for (unsigned int i = 0; i < 12; i++)
+		if (OBJECT_TABLE + 4 * i != MN_MAY_SLOT)
+			*(volatile uint32_t *)(OBJECT_TABLE + 4 * i) = (uint32_t)(i == 2 ? object_get : object_one);
 	for (int i = 0; i < 16; i++)
 		menu_table[i] = (uint32_t)object_one;
-	object_table[2] = (uint32_t)object_get;
 	*(volatile uint32_t *)0x6062C1A0 = (uint32_t)object;
 	*(volatile uint32_t *)0x60629CBC = (uint32_t)menu;
 
@@ -218,11 +233,15 @@ void harness_main(void)
 	draw(0x2A, p, 4);
 	check(shows_text(2, 0x66) && shows_text(5, 0x94) && shows_text(6, 0), 6);
 	check(!item(MN_ID_LOOK), 7);
+	check(PAGE_GREY(2) && !PAGE_GREY(0) && !PAGE_GREY(1) && !PAGE_GREY(3), 4);	/* object_may's one */
 
 	/* a table that is not as expected, or a hook that does not go in: nothing changes */
 	*(volatile uint32_t *)0x6F431D18 = 0xDF;
 	check(menu_start(slots, own, LOOKS) == MENU_ETABLE && untouched(), 8);
 	*(volatile uint32_t *)0x6F431D18 = 0xDE;
+	*(volatile uint32_t *)MN_MAY_SLOT = 4;
+	check(menu_start(slots, own, LOOKS) == MENU_ETABLE, 14);
+	*(volatile uint32_t *)MN_MAY_SLOT = MN_MAY;
 	refuse = true;
 	check(menu_start(slots, own, LOOKS) == OLY_HOOK_EBYTES && untouched(), 9);
 	refuse = false;
@@ -242,7 +261,9 @@ void harness_main(void)
 		check(store[0x24][0xA0] == 6 && p[0] == contrast[m] && p[3] == contrast[m] + 3 && p[4] == MN_ID_LOOK + m &&
 		      p[5] == MN_ID_GRAIN + m, 34 + m);
 		check(p[19] == (looks[m] ? MN_ID_LOOKS + looks[m] : MN_ID_OFF) && p[20] == MN_ID_LEVELS + 3, 38 + m);
-		check(!store[0x24][0xA5] && !store[0x24][0xA6], 42 + m);	/* not grey */
+		check(!PAGE_GREY(4) && PAGE_GREY(5) == !looks[m], 42 + m);	/* Grain is grey without a look */
+		check(!PAGE_GREY(0) && !PAGE_GREY(1) && PAGE_GREY(2) == !m && !PAGE_GREY(3), 81 + m);	/* the others as before */
+		check(move(3, true) == 4 && move(4, true) == (looks[m] ? 5 : 0) && move(0, false) == (looks[m] ? 5 : 4), 85 + m);
 		draw(0x2A + m, p, 6);
 		check(shows_text(0, 0) && shows_text(1, 0x66) && shows_text(4, 0x94) && shows(5, "Film Look") && shows(6, "Grain") &&
 		      shows_text(7, 0), 46 + m);
@@ -278,6 +299,18 @@ void harness_main(void)
 	check(looks[0] == PORTRA, 71);
 	run(call_restore, 0, 0, MN_ID_LOOK, 0);
 	check(!looks[0], 72);
+
+	/* the page is filled again after the list: Grain follows the look, and its level stays */
+	p = page(0x2A);
+	check(PAGE_GREY(5) == 1 && !PAGE_GREY(4) && p[20] == MN_ID_LEVELS + 3, 92);
+	open(MN_ID_LOOK);
+	step(true);
+	p = page(0x2A);
+	check(!PAGE_GREY(5) && p[19] == MN_ID_LOOKS + PORTRA && p[20] == MN_ID_LEVELS + 3 && move(4, true) == 5, 93);
+	page(0x2B);
+	check(PAGE_GREY(5) == 1, 94);		/* each page by its own look */
+	page(0x2A);
+	check(!PAGE_GREY(5), 95);
 
 	/* the grain, of its own page only */
 	open(MN_ID_GRAIN + 2);
