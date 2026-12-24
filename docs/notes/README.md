@@ -47,7 +47,7 @@ Olympus PEN E-P2 (`ep2/`):
 | [18-look-in-exif.md](ep2/18-look-in-exif.md) | The look's name in each photo's EXIF: how it works |
 | [19-toning.md](ep2/19-toning.md) | Split toning: built and flashed (tests 57, 58, 62) |
 
-Olympus XZ-1 (`xz1/`): [README.md](xz1/README.md), [05-next-steps.md](xz1/05-next-steps.md), tests [01](xz1/01-stock-reflash-test.md), [02](xz1/02-loader-hello-test.md) and [03](xz1/03-memory-and-colour-test.md) (memory and colour, both passed), [04](xz1/04-first-look-test.md) (first film looks, passed), [05](xz1/05-flash-looks-test.md) (flash them, passed), [06](xz1/06-highlight-shadow-test.md) (Highlight and Shadow, flashed, passed), [07](xz1/07-toning-test.md) (toning, flashed, passed), [08](xz1/08-grain-room-test.md) (room for grain, passed).
+Olympus XZ-1 (`xz1/`): [README.md](xz1/README.md), [05-next-steps.md](xz1/05-next-steps.md), tests [01](xz1/01-stock-reflash-test.md), [02](xz1/02-loader-hello-test.md) and [03](xz1/03-memory-and-colour-test.md) (memory and colour, both passed), [04](xz1/04-first-look-test.md) (first film looks, passed), [05](xz1/05-flash-looks-test.md) (flash them, passed), [06](xz1/06-highlight-shadow-test.md) (Highlight and Shadow, flashed, passed), [07](xz1/07-toning-test.md) (toning, flashed, passed), [08](xz1/08-grain-room-test.md) (room for grain, passed), [09](xz1/09-grain-test.md) (grain in colour photos, not run yet).
 
 Panasonic Lumix GF1 (`gf1/`): [README.md](gf1/README.md), [05-next-steps.md](gf1/05-next-steps.md), [10-recovery.md](gf1/10-recovery.md).
 

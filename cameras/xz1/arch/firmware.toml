@@ -278,6 +278,42 @@ returns = "int"
 args = ["d int id"]
 note = "the E-P2's 0x6F1903AA. Its bytes match four functions; this is the one the JPEG heap calls after sem_wait. All 107 CALLs use [d2,d3],0xc [static only]"
 
+[flash_read]
+address = 0x6EC9D3EC
+saves = ["d2", "a2"]
+frame = 0x4C
+evidence = "medium"
+returns = "unsigned"
+args = ["a unsigned to", "a unsigned flash", "d unsigned bytes", "d int mode"]
+note = "reads flash to an uncached RAM address through the flash task, exact match of the E-P2's 0x6F1BF219; the loader uses it as flash_copy. D0 = status, 0 = done (the low 16 bits). Mode 0x101 reads in 0x200 units: FUN_6eddafa5, which loads Grainy Film's texture, aligns the address so. All 13 CALLs use [d2,a2],0x4C [static only in this mode]"
+
+[img_mix]
+address = 0x6F07F4C2
+saves = ["d2", "a2"]
+frame = 0x8
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *request"]
+note = "mixes two pictures into a third with a hardware pass (ucMode 24), through img_exec's entry, the E-P2's 0x6F592B9C with another request: +0 in1, +4 in2, +8 out, +0xC the cancel word's address, +0x10 u32 flags (0), u16 +0x16 width, +0x18 height, +0x1A, +0x1C the same again, +0x1E w1, +0x20 w2, u8 +0x22 0x10, +0x23 0 (plain bytes). Seen in Grainy Film's shots (camera test 9): w1 = w2 = 0x100, 0.37 s. All 7 CALLs use [d2,a2],8"
+
+[jpeg_heap_find]
+address = 0x6ED4EA69
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x70
+evidence = "medium"
+returns = "unsigned"
+args = ["d unsigned bytes"]
+note = "takes a run of the JPEG heap's 16 blocks (0x3310C0 bytes each from 0xA8D1DD00, in use: bytes at 0x60874E24, camera test 9) and returns its uncached address, or 0. The E-P2's 0x6F20593A. Not locked: its one CALL, in the allocator FUN_6ed4d573, which repeats it until it fits, is made holding the semaphore whose s16 id is at 0x6ECF7ABC [static only]"
+
+[jpeg_heap_free]
+address = 0x6ED4D5D7
+saves = ["d2"]
+frame = 0x8
+evidence = "medium"
+returns = "void"
+args = ["d unsigned address"]
+note = "frees every JPEG heap block handed out under this address; takes the heap's semaphore itself. The E-P2's 0x6F204784; all 13 CALLs use [d2],8 [static only]"
+
 [data.main_code_start]
 address = 0x6EC81420
 type = "bound"
