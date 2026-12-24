@@ -111,7 +111,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   Bypass) is neutral, and **Teal Orange and Bleach Bypass now match their looks** (12-warmth.md, README "GF1 test 7"). Photos and scripts: `flashtest/gf1/07-warmth/`.
 - **Read back after test 7 (Dec 24, `out/gf1/flash-test7.bin`): clean.** Firmware with the new code and the film tables equal image 0x35; the adjustment data, 0x760000 to 0x7DFFFF and 0x7FC000 and up equal the first backup. Only the settings
   and the log differ from it (27,643 bytes), and the font block is empty, as before. Script: `flashtest/gf1/07-warmth/readback.py`.
-- **Next:** GF1 test 8, image 0x36 with small black levels in three film modes (task 8; needs a flash). Without a flash: the My Color Monochrome shot for the black and white tint (task 8), live view and movies, the nine grain shots ([11-grain.md](11-grain.md)).
+- **Next:** GF1 test 8, image 0x36 with small black levels in three film modes (task 8; needs a flash). Without a flash: the stock movie clips (task 10, GF1 test 9), the My Color Monochrome shot for the black and white tint (task 8), live view and movies, the nine grain shots ([11-grain.md](11-grain.md)).
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
 - **Exposure by film mode (Dec 24, read only, Vibrant seen in test 7's photos):** [14-cross-check.md](14-cross-check.md). Auto exposure aims 1/3 stop higher in Vibrant and, by the code only, 2/3 higher in Smooth B&W and 1/3 lower in Smooth, so Velvia
   and very likely HP5 come out too bright in P, A and S. Not corrected yet (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
@@ -147,6 +147,9 @@ Task 6 needs a camera.
 
 9. **Exposure of looks in Vibrant, Smooth and Smooth B&W** ([14-cross-check.md](14-cross-check.md)). First, no flash: one scene in P, a shot in each of the nine film modes, to see Smooth (-1/3) and Smooth B&W (+2/3) as well. Then either
    say it on the page, or edit the word for Smooth B&W, or write code for all three.
+
+10. **Movies: manual exposure, open gate, 1080p** (planned Dec 25, [15-video.md](15-video.md)). First, no flash: the clips of GF1 test 9 (`flashtest/gf1/09-movies/`). Then edits in `gf1fw` with tests, and on the author's go-ahead an image with C1 as a manual
+   movie position and Motion JPEG VGA raised to 960 x 720 from the fine readout. Then 1344 x 1008. 1080p last, as a trial: the sensor gives movies only 1334 x 750.
 
 ## Not done / unknowns
 
