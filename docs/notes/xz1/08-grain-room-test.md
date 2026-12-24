@@ -4,7 +4,7 @@ Prepared Dec 24, 2026. **Not run yet.** Steps: `flashtest/xz1/9-poolprobe/README
 
 | File | sha256 |
 |---|---|
-| Plugin `poolprobe` as `FILMDEV.BIN` (5,156 bytes) | `5e53e5d4d36020718d7f2205177dcfd57a21bc3a479aec7782e7464245135f94` |
+| Plugin `poolprobe` as `FILMDEV.BIN` (5,156 bytes) | `0b9dbf862e9971e17d02988fd6f375be31680eac26f2083bbbc9860705b05b6a` |
 
 ## What it answers
 
@@ -20,7 +20,7 @@ On the E-P2, RAW + JPEG left no room in the JPEG heap, and that decided how its 
 - `plugin/poolprobe` hooks `img_exec` only. Just before each pass of a still it reads the camera's marks: heap blocks, raw frames, pool blocks, and the free counts of
   seven other buffer classes that lie in the raw frames' memory. It writes nothing but its own memory and the log, and takes none of the camera's semaphores.
 - Live view and movie passes (modes 8 and 9) are only counted. IMG_PARAM is read only in the modes whose handler reads it (the freeze of the E-P2's test 79).
-- The log is written after a minute without a photo, and holds 240 passes, about 30 photos.
+- The log is written after 30 s without a photo (a sequence of 5 RAW + JPEG is about 85 MB, some 20 s on a slow card), and holds 240 passes, about 30 photos.
 - `python plugin/poolprobe/decode.py FILMFX.LOG` prints a line for each pass, and for those that make a JPEG where there was room.
 
 ## Checked on the PC

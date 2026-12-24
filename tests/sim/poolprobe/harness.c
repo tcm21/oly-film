@@ -184,8 +184,8 @@ void harness_main(void)
 	image_param = (uint32_t)param;
 	check(p[2 + PP_SMALL].code == 0 && p[pp_st.passes - 1].weights == 0, 19);
 
-	/* the log waits a minute after the last big pass */
-	TIMER -= 59000000u;
+	/* the log waits 30 s after the last big pass */
+	TIMER -= 29000000u;
 	check(!pp_quiet(), 20);
 	run(23, SMALL, SMALL, 21);
 	TIMER -= 2000000u;

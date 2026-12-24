@@ -11,7 +11,7 @@
  * Live view runs passes all the time. A pass is kept when its input or output is as wide as a full picture; a few small ones
  * after each. Modes 8 and 9 (live view, movies) are only counted.
  *
- * FILMFX.LOG is written after 60 s without a big pass: the camera's own card writes are not safe against ours (E-P2 camera
+ * FILMFX.LOG is written after 30 s without a big pass: the camera's own card writes are not safe against ours (E-P2 camera
  * test 25).
  */
 #include <oly.h>
@@ -19,7 +19,7 @@
 
 #include "poolprobe.h"
 
-#define PP_QUIET_US 60000000u
+#define PP_QUIET_US 30000000u
 #define PP_BATCH 40u		/* passes between two writes: the log holds 512 lines */
 
 struct pp_state pp_st;

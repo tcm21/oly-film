@@ -45,7 +45,7 @@ struct pp_state {
 	volatile uint32_t ended;	/* timer at the end of the last kept pass */
 	volatile uint32_t last_big;	/* and of the last big one */
 	volatile uint32_t running;	/* big passes running now */
-	volatile uint8_t busy;		/* a big pass within the last minute */
+	volatile uint8_t busy;		/* a big pass within the last 30 s */
 };
 
 extern struct pp_state pp_st;
