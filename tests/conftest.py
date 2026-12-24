@@ -30,7 +30,7 @@ STOCK = Path(os.environ.get("EP2_STOCK") or ROOT.parent / "firmware" / "ep2-1.3"
 PARTS = {
     "looks": "camera chart cube editor fit looks xmp",
     "plugin": "card_files colourprobe ep2_sim filmgrain grain grainmix grainyprobe lookfile memcheck memshot nrskip "
-              "osdtext preview tonecurve toneprobe toning xzlook",
+              "osdtext poolprobe preview tonecurve toneprobe toning xzlook",
     "firmware": "align container flashboot fwapi image irqoff isa payload plugin_build xz1_image xz1_loader",
 }
 PART_OF = {f"test_{name}.py": part for part, names in PARTS.items() for name in names.split()}
