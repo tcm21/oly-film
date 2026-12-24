@@ -8,7 +8,7 @@ Dec 24, 2026. How to give a look its warmth (`warmth`, red and blue gain) on the
 |---|---|---|---|
 | 1. Nostalgic's own two bytes | Nostalgic, **auto white balance** (and a few flash photos, below) | In the image | Built: `gf1build` and `looklab gf1` write them. Not in any image yet |
 | 2. The camera's white balance adjustment | Every film mode and white balance setting | By hand on the camera, one setting for all film modes | `gf1pick` and `looklab gf1` say which step |
-| 3. A code change | All film modes | In the image | Not built, the author's decision (below) |
+| 3. A code change | All film modes and white balance settings | In the image | Tried in the simulator, not in `gf1fw`; the author's decision (below) |
 
 So a look whose warmth matters goes in Nostalgic, with auto white balance.
 
@@ -36,9 +36,12 @@ So a look whose warmth matters goes in Nostalgic, with auto white balance.
 
 ## 3. For every film mode: a code change (not built)
 
-- **Auto white balance only:** 0x7BC7C94E to 0x7BC7C9B2 (file 0x58C94E, 101 bytes) is Nostalgic's test and My Color effect 1's. Written again as a lookup by film mode, with a small table, it should fit in place, with no hook and no free
-  space needed. The My Color case would have to fit too or be given up.
-- **Every white balance setting:** `FUN_7bc79f4e` is the common place, but it needs room for the extra code; none has been looked for.
+- **It fits, and works in the simulator (Dec 24).** `FUN_7bc79f4e` changes the gains last, for every white balance setting, live view and photos. The part from 0x7BC79F75 to 0x7BC7A03D (file 0x589F75, 200 bytes) written again takes 163
+  bytes, with a table of one red and one blue byte for each of the nine film modes (128 is 1, so a step is 0.8 %). No hook and no free space elsewhere is needed. Nostalgic's own two bytes would then go to 100, 100, or auto white balance adds them.
+- Compared with Panasonic's code in the GDB simulator: 135,828 cases (film modes 0 to 10, adjustments -10 to 10 both ways, white balance bracket, live view and photo, four pairs of gains). Where the table says 128 the result is the same to
+  the bit; elsewhere it is the gain asked for, within rounding. A version broken on purpose fails. Source and test: `../research/gf1/warmcode/` (`new.S`, `sim.sh`).
+- Left as Panasonic has it: My Color (it leaves the function earlier), and film mode numbers 9 and 10 (probably My Film; if they are not turned into a real mode first, they get no warmth). Not run: the camera, movies.
+- A smaller choice, auto white balance only: 0x7BC7C94E to 0x7BC7C9B2, Nostalgic's test itself. Not worth it now.
 - The recovery keys are read early at start ([10-recovery.md](10-recovery.md)), before the camera sets a white balance, so a fault here should be recoverable. Check that again in the disassembly first. It would be the
   first changed code on the GF1; `gf1fw` edits tables only.
 

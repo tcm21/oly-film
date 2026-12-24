@@ -133,7 +133,8 @@ Task 6 needs a camera.
 7. **A look's warmth: built for Nostalgic (Dec 24), not on a camera** ([12-warmth.md](12-warmth.md)). Panasonic warms Nostalgic by itself with auto white balance, through two bytes at 0x7F96F8 that the image can set.
    - First, no flash: the camera check in that note (three pairs, Standard and Nostalgic, auto white balance).
    - Then it needs a new image: 0x34 still has Panasonic's warmth in Nostalgic, which Bleach Bypass should not have. Portra 400 is in Nature now; to get its warmth it has to go in Nostalgic.
-   - The other film modes: the camera's white balance adjustment by hand (`gf1pick` says which step), or a code change, which waits for the author's decision.
+   - The other film modes: the camera's white balance adjustment by hand (`gf1pick` says which step), or a code change: written and right in the simulator (Dec 24), 200 bytes in place, for
+     every film mode and white balance setting. Putting it in `gf1fw` and in an image waits for the author's decision.
 
 8. **A look's toning: built (Dec 24), not on a camera** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth in Nostalgic's two bytes. Black and white: one tint for all three
    modes, `bw` in `looks/gf1.toml`. No way found to tint shadows and highlights apart.
