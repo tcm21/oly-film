@@ -1,6 +1,6 @@
 # XZ-1 camera test 14: Grain is grey while Film Look is Off
 
-Prepared Dec 24, 2026, **not run**. Steps: `flashtest/xz1/14-grey-grain/README.txt`. Part A runs the plugin from the card, part B flashes it (needs the author's go-ahead after A).
+Prepared Dec 24, 2026, **part A passed the same day; part B, the flash, not done**. Steps: `flashtest/xz1/14-grey-grain/README.txt`. Part A runs the plugin from the card, part B flashes it (needs the author's go-ahead after A).
 
 | File | sha256 |
 |---|---|
@@ -18,3 +18,11 @@ Prepared Dec 24, 2026, **not run**. Steps: `flashtest/xz1/14-grey-grain/README.t
 - With the camera's own menu code (`tests/test_xzmenu.py`, simulator): grey on the pages without a look only, back with a look, the level unchanged, the cursor passes over it both ways, the camera's own rows as before. 7 of 7 faults put in on purpose were found.
 - **Not covered:** the grey colour on the screen, that the page is filled again after the list of looks closes (read in the code: `FUN_6f13058b` is what puts new values into the page; the other writer on that way, 0x6F113869, changes a redraw mark only), and where the cursor stands when a page is opened (step 7):
   the OK key does not look at the grey mark, so on a grey Grain it would open the list. That would do no harm.
+
+## Result of part A (Dec 24)
+
+**Passed.** The author: everything went as expected. `flashtest/xz1/14-grey-grain/result/a/`: PC240333 and PC240334 with their RAWs, a phone photo of the screen, the log of two starts.
+
+- On the screen (page of Natural, Film Look Off): Grain and its level, Low, are grey, the other rows white. The arrow at the end of the row stays white.
+- Log: the rows and hooks in place, choices found at both starts. After 15 steps in the menu: Teal Orange with Standard, Off with High, Portra 400 with High, Reggie Portra with Standard; the same after switching off and on, so the level under Off is kept.
+- Photos: PC240333 (Off) has no grain and the camera's own matrix, PC240334 (Teal Orange, Standard) has grain in all 20 rows measured.
