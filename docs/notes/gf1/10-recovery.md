@@ -55,7 +55,7 @@ stopped early nearly always ends inside a line, so from 0x600010 bytes on the ca
 
 ```
 uv run gf1ahx make --stock ../firmware/gf1-1.22/GF1__122.bin --dump out/gf1/flash.bin
-uv run gf1ahx check E:/GF1.AHX --stock ../firmware/gf1-1.22/GF1__122.bin --dump out/gf1/flash.bin
+uv run gf1ahx check path/to/card/GF1.AHX --stock ../firmware/gf1-1.22/GF1__122.bin --dump out/gf1/flash.bin
 ```
 
 - With `--dump` (from `gf1usb read`) the camera gets its own settings and data back. Without it the file holds Panasonic's image, and it says what that replaces.
