@@ -6,8 +6,8 @@
     uv run gf1fw check FILE [--camera STOCK_OR_PATCHED_FILE]
     uv run gf1fw deframe FILE OUT
 
-`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and one
-piece of code, with its exact bytes only (`gains`). Offsets are in the deframed image (as in docs/notes/gf1 and
+`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and two
+pieces of code, with their exact bytes only (`gains`, `levels`). Offsets are in the deframed image (as in docs/notes/gf1 and
 Ghidra: file 0 runs at 0x40000000). The format is unrelated to the Olympus one, so this shares nothing with the
 rest of olyfw.
 
@@ -47,7 +47,7 @@ TINTS = {"sepia": (19, -16), "monochrome": (6, -16)}
 # and divides by 100 when the film mode is 4. Stock 108, 90. No other film mode has such a pair (docs/notes/gf1/12-warmth.md).
 NOSTALGIC_WB = 0x7F96F8
 
-# A red and a blue gain for each film mode, with every white balance setting: the one change of code, in place of 200 bytes
+# A red and a blue gain for each film mode, with every white balance setting: a change of code, in place of 200 bytes
 # of FUN_7bc79f4e (gains.S). After the code comes a table, then NOPs. On a camera since Dec 24 (GF1 test 7).
 GAINS_AT, GAINS_ROOM = 0x589F75, 200
 GAINS_CODE = bytes.fromhex(
@@ -56,6 +56,16 @@ GAINS_CODE = bytes.fromhex(
     "a008c562e0fcdc06a0c77bf160f044f8bc10f244f8c407f89310f84401f8bc12f244f8c407f89312dc3c000000")
 GAIN_ONE, GAIN_LOW, GAIN_HIGH = 128, 64, 192
 NOP = b"\xcb"
+
+# A red and a blue black level for each film mode, for photos: a jump in FUN_7bca8912, and what it jumps to, in a test routine
+# that is switched off (levels.S). After the code comes a table of signed offsets, then NOPs. Not on a camera yet: whether
+# a higher level lifts or darkens a channel, and by how much, is not known. The camera's own level is 0x200.
+LEVELS_HOOK_AT, LEVELS_HOOK = 0x5B892E, bytes.fromhex("dcb40b0000") + NOP * 7
+LEVELS_AT, LEVELS_ROOM = 0x5B94DD, 217
+LEVELS_CODE = bytes.fromhex(
+    "dcd9000000f89304f89306f89308f8930aa000c82cfca9c86b2774a544c822fca94e6e2774a508c51855fcdc2295ca7bf164f064e1"
+    "f89708f86402e1f89706dc1ef4ffffcb")
+LEVEL_MOST = 256
 FILM_MODES = ("standard", "dynamic", "nature", "smooth", "nostalgic", "vibrant", "standard-bw", "dynamic-bw", "smooth-bw")
 
 # Standard's gains and cross terms: the usual ten tables, and the pair some cameras use instead in P, A, S and M, at
@@ -198,6 +208,30 @@ def _is_gains(at: int, new: bytes) -> bool:
             and all(GAIN_LOW <= v <= GAIN_HIGH for v in table))
 
 
+def levels(by_mode: dict[str, tuple[int, int]]) -> list[tuple[int, bytes]]:
+    """The two edits that move film modes' red and blue black level in photos by these steps; the others keep Panasonic's."""
+    if wrong := set(by_mode) - set(FILM_MODES):
+        raise Gf1Error(f"no film mode {', '.join(sorted(wrong))}")
+    table = [v for m in FILM_MODES for v in by_mode.get(m, (0, 0))]
+    if not all(-LEVEL_MOST <= v <= LEVEL_MOST for v in table):
+        raise Gf1Error(f"a black level is out of range (-{LEVEL_MOST} to {LEVEL_MOST})")
+    return [(LEVELS_HOOK_AT, LEVELS_HOOK), (LEVELS_AT, (LEVELS_CODE + struct.pack("<18h", *table)).ljust(LEVELS_ROOM, NOP))]
+
+
+def _is_levels(edits: list[tuple[int, bytes]]) -> list[tuple[int, bytes]]:
+    """The edits among these that are what `levels` makes; none if one of the two is missing or anything in them differs."""
+    pair = [e for e in edits if e[0] in (LEVELS_HOOK_AT, LEVELS_AT)]
+    code = next((new for at, new in pair if at == LEVELS_AT), b"")
+    n = len(LEVELS_CODE)
+    if len(pair) != 2 or len(code) != LEVELS_ROOM:
+        return []
+    table = struct.unpack_from("<18h", code, n)
+    by_mode = {m: table[2 * i:2 * i + 2] for i, m in enumerate(FILM_MODES)}
+    if any(abs(v) > LEVEL_MOST for v in table) or sorted(pair) != levels(by_mode):
+        return []
+    return pair
+
+
 def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATCHED_BUILD) -> bytes:
     """The stock update file with `edits` (offset, bytes) made. build=None leaves the header stock: a 1.22
     camera is then expected to refuse the file."""
@@ -206,13 +240,14 @@ def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATC
     original = deframe(stock)[:BODY]
     body = bytearray(original)
     done: list[tuple[int, int]] = []
+    code = _is_levels(edits)
     for at, new in edits:
         end = at + len(new)
         if not new or at < 0 or end > BODY:
             raise Gf1Error(f"edit at {at:#x}, {len(new)} bytes: empty or outside the image (0 to {BODY:#x})")
         if at < HEADER + DATA and end > HEADER:
             raise Gf1Error(f"edit at {at:#x} touches the update header; use the build option")
-        if not _is_gains(at, new) and (stray := _outside_tables(at, end)) is not None:
+        if not _is_gains(at, new) and (at, new) not in code and (stray := _outside_tables(at, end)) is not None:
             raise Gf1Error(f"edit at {at:#x}, {len(new)} bytes: {stray:#x} is not in a film mode table "
                            "('gf1fw tables' lists them)")
         if any(at < e and end > s for s, e in done):
@@ -242,6 +277,16 @@ def _edit(text: str) -> tuple[int, bytes]:
         raise argparse.ArgumentTypeError(f"{text!r}: want OFFSET=HEX or OFFSET=@FILE ({e})")
 
 
+def _mode_levels(text: str) -> tuple[str, tuple[int, int]]:
+    mode, _, values = text.partition("=")
+    try:
+        red, blue = (int(v) for v in values.split(","))
+        levels({mode: (red, blue)})
+    except (ValueError, Gf1Error) as e:
+        raise argparse.ArgumentTypeError(f"{text!r}: want MODE=RED,BLUE ({e})") from None
+    return mode, (red, blue)
+
+
 def tint(text: str) -> tuple[int, bytes]:
     """The edit for a black and white tint: a name in TINTS, or RED,BLUE."""
     try:
@@ -265,6 +310,9 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
                        "some cameras P, A, S and M use only that one and will not show the edit")
     if any(at == GAINS_AT for at, _ in edits):
         out.append("this file changes code (the red and blue gain of each film mode), not only tables")
+    if any(at == LEVELS_AT for at, _ in edits):
+        out.append("this file changes code (the red and blue black level of each film mode, in photos and their RAW files), "
+                   "which has never run on a camera")
     usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
     if usual and not pasm:
         out.append(f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "
@@ -299,6 +347,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--edits", type=Path, metavar="FILE", help="a text file of OFFSET=HEX lines, such as `looklab gf1` writes")
     p.add_argument("--bw-tint", type=tint, metavar="TINT", help="tint of the black and white film modes: sepia, monochrome "
                    "(the My Color settings' own), or RED,BLUE; write a negative first number as --bw-tint=-4,6")
+    p.add_argument("--levels", type=_mode_levels, action="append", default=[], metavar="MODE=RED,BLUE",
+                   help="move a film mode's red and blue black level in photos (a change of code), such as nature=128,-64; repeatable")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--build", type=lambda s: int(s, 0), default=PATCHED_BUILD,
                    help=f"build word (default {PATCHED_BUILD:#x}); must differ from the image already on the camera")
@@ -336,6 +386,8 @@ def main(argv: list[str] | None = None) -> None:
             a.edit += read_edits(a.edits)
         if a.bw_tint:
             a.edit.append(a.bw_tint)
+        if a.levels:
+            a.edit += levels(dict(a.levels))
         out = patch(raw, a.edit, None if a.stock_header else a.build)
         old, new = deframe(raw), deframe(out)
         for at, b in sorted(a.edit):

@@ -19,6 +19,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from lumixfw import patch
+
 from . import gf1
 from .camera import Y601, Camera, ycc
 from .looks import Look
@@ -188,13 +190,21 @@ def make(image: bytes, camera: Camera, look: Look, curves, mode: str, base: str 
 SENSOR = np.array([[0.996, -0.048, 0.052], [-0.020, 0.951, 0.069], [-0.022, -0.017, 1.039]])
 GAIN_MOST = 15  # per cent. Panasonic's own go to 108 and 90 in Nostalgic
 WORTH = 0.8  # gains that leave more than this of the toning are not used
+# Black levels in photos (lumixfw/levels.S). LEVEL_RAW: what one step adds to its channel, in 12-bit RAW steps. An assumption:
+# -1/4 fits the firmware as well (docs/notes/gf1/13-toning.md). gf1build refuses levels until a camera has shown it.
+LEVEL_RAW, LEVEL_MEASURED = 1 / 32, False
+RAW_STEP = 4.16  # curve input per RAW step after white balance (the chart fits)
+RAW_WB = np.array([[341, 263, 547], [508, 263, 370]]) / 263  # tungsten, daylight: a level's tint goes with the white balance
+LEVEL_UNIT = 50  # steps, for the fit
+LEVEL_WORTH = 0.15  # levels are used only if they take away this much more of the toning than gains alone
 
 
 @dataclass(frozen=True)
 class Toning:
     gains: tuple[int, int]  # red and blue, per cent to add; (0, 0) when no gain brings the greys nearer
     asked: float  # how far the look's toning moves the greys: mean of Cb, Cr distance, of 255
-    left: float  # how far they are from it with the gains
+    left: float  # how far they are from it with the gains, and the levels if there are any
+    levels: tuple[int, int] = (0, 0)  # steps to move the red and blue black level by
 
 
 def _grey_tint(camera: Camera, look: Look):
@@ -206,10 +216,11 @@ def _grey_tint(camera: Camera, look: Look):
     return plain[0], np.stack(toned[1:], -1) - np.stack(plain[1:], -1)
 
 
-def toning(camera: Camera, look: Look, curves, colours: list[Colour]) -> Toning:
+def toning(camera: Camera, look: Look, curves, colours: list[Colour], shadows: bool = False) -> Toning:
     """The red and blue gain that come nearest to a colour look's toning, with its made curves and tables at contrast 0.
     A gain before the curve tints the middle tones most and black and white not at all, so shadows and highlights with
-    the same or only one tint come near; opposite tints do not."""
+    the same or only one tint come near; opposite tints do not. `shadows`: also use the red and blue black level, which tint the dark
+    tones, where that helps."""
     if not any(look.toning):
         return Toning((0, 0), 0.0, 0.0)
     curve = curves[len(curves) // 2].new
@@ -219,13 +230,25 @@ def toning(camera: Camera, look: Look, curves, colours: list[Colour]) -> Toning:
     linear = np.interp(grey * gf1.FULL, curve.at(x) + x * 1e-9, x)[:, None]
 
     def off(p):
-        rgb = np.clip(curve.at(np.clip(linear * (SENSOR @ (1 + np.array([p[0], 0, p[1]]) / 100)), 0, 16384)) / gf1.FULL, 0, 1)
-        return np.stack([np.stack(chroma(rgb, t), -1) - want for t in tables])
+        gain, level = [10 * p[0], 10 * p[1]], np.array(p[2:]) * LEVEL_UNIT if len(p) > 2 else (0, 0)
+        out = []
+        for light, t in enumerate(tables):
+            rgb = np.clip(curve.at(warmed(linear * SENSOR.sum(1), gain, level, light)) / gf1.FULL, 0, 1)
+            out.append(np.stack(chroma(rgb, t), -1) - want)
+        return np.stack(out)
     def far(d):
         return float(255 * np.hypot(d[..., 0], d[..., 1]).mean())
-    most = np.full(2, float(GAIN_MOST))
-    best = np.rint(_solve(lambda p: off(p).ravel(), np.zeros(2), -most, most))
+    def solve(most):
+        return _solve(lambda p: off(p).ravel(), np.zeros(len(most)), -np.array(most), np.array(most))
+    best = np.rint(solve([GAIN_MOST] * 2))
     asked, left = far(want), far(off(best))
+    if shadows:
+        most = patch.LEVEL_MOST / LEVEL_UNIT
+        both = solve([GAIN_MOST, GAIN_MOST, most, most])
+        both = np.concatenate([np.rint(both[:2]), np.rint(both[2:] * LEVEL_UNIT) / LEVEL_UNIT])
+        if (nearer := far(off(both))) < WORTH * asked and nearer < left - LEVEL_WORTH * asked:
+            red, blue, *levels = both
+            return Toning((int(red), int(blue)), asked, nearer, tuple(round(v * LEVEL_UNIT) for v in levels))
     if not best.any() or left > WORTH * asked:
         return Toning((0, 0), asked, asked)
     return Toning((int(best[0]), int(best[1])), asked, left)
@@ -236,10 +259,13 @@ def gains(look: Look, tone: Toning) -> tuple[int, int]:
     return tuple(round((1000 + w) * (100 + t) / 100) - 1000 for w, t in zip(look.warmth, tone.gains))
 
 
-def warmed(linear: np.ndarray, gains: tuple[int, int]) -> np.ndarray:
-    """What goes into the curve when the white balance gains are changed by these, per mille."""
+def warmed(linear: np.ndarray, gains: tuple[int, int], levels: tuple[int, int] = (0, 0), light: int = 1) -> np.ndarray:
+    """What goes into the curve when the white balance gains are changed by these, per mille, and the red and blue black
+    level by these steps (`light`: 0 tungsten, 1 daylight)."""
     change = SENSOR @ np.diag([1 + gains[0] / 1000, 1, 1 + gains[1] / 1000]) @ np.linalg.inv(SENSOR)
-    return np.clip(linear @ change.T, 0, 16384)
+    red, _, blue = RAW_WB[light] * RAW_STEP * LEVEL_RAW
+    lift = SENSOR @ [levels[0] * red * (1 + gains[0] / 1000), 0, levels[1] * blue * (1 + gains[1] / 1000)]
+    return np.clip(linear @ change.T + lift, 0, 16384)
 
 
 def gains_name(look: Look, tone: Toning) -> str:

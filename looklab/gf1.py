@@ -204,6 +204,14 @@ def gain_edits(gains: dict[str, tuple[int, int]]) -> str:
     return "".join(f"# {what}\n{at:#08x}={raw.hex()}\n" for what, (at, raw) in out)
 
 
+def level_edits(levels: dict[str, tuple[int, int]]) -> str:
+    """The lines `gf1fw patch --edits` reads for the red and blue black level of the film modes; "" when none moves."""
+    if not any(map(any, levels.values())):
+        return ""
+    return "# code: a red and a blue black level for each film mode, in photos\n" + "".join(
+        f"{at:#08x}={raw.hex()}\n" for at, raw in gf1.levels(levels))
+
+
 def warmth_note(image: bytes, gains: tuple[int, int], mode: str, built_in: bool = True, what: str = "its warmth or coolness") -> str:
     """What to know about a look's gains, or "". `built_in`: gain_edits is in the image. `what`: what they stand for."""
     if not any(gains) or mode.endswith("-bw"):

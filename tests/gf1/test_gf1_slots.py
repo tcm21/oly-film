@@ -170,6 +170,38 @@ def test_a_file_without_a_tint_section_builds_the_same(maker, tmp_path):
     assert maker.build(old, tmp_path / "a")["sha256"] == maker.build(path, tmp_path / "b")["sha256"]
 
 
+@needs_stock
+def test_black_levels_only_when_asked_for(maker, tmp_path, monkeypatch):
+    path = file(tmp_path, vibrant="Velvia", nature="Portra400")
+    room = slice(patcher.LEVELS_HOOK_AT, patcher.LEVELS_AT + patcher.LEVELS_ROOM)
+    maker.build(path, tmp_path / "off")
+    assert patcher.deframe((tmp_path / "off" / "GF1__122.bin").read_bytes())[room] == maker.image[room]
+    path.write_text(path.read_text(encoding="utf-8").replace("shadows = false", "shadows = true"), encoding="utf-8", newline="\n")
+    if not gf1colour.LEVEL_MEASURED:
+        with pytest.raises(gf1slots.SlotError, match="measured"):
+            maker.build(path, tmp_path / "on")
+        assert not (tmp_path / "on").exists()
+    monkeypatch.setattr(gf1colour, "LEVEL_MEASURED", True)
+    maker.build(path, tmp_path / "on")
+    levels = maker.toning("vibrant", maker.find("Velvia"), True).levels
+    data = patcher.deframe((tmp_path / "on" / "GF1__122.bin").read_bytes())
+    assert any(levels)
+    assert all(data[at:at + len(new)] == new for at, new in patcher.levels({"vibrant": levels}))
+    assert gf1slots.parse(path.read_text(encoding="utf-8")).shadows
+    session = gf1slots.Session(maker, path, tmp_path / "out")
+    assert "black levels" in maker.notes("vibrant", maker.find("Velvia"), session.shadows())["text"]
+    session.photos.append(photo(maker))
+    on = session.preview(0, "vibrant", "Velvia")
+    path.write_text(path.read_text(encoding="utf-8").replace("shadows = true", "shadows = false"), encoding="utf-8", newline="\n")
+    assert np.abs(on - session.preview(0, "vibrant", "Velvia")).max() > 0.002
+
+
+@pytest.mark.parametrize("bad", ["shadows = 1", "highlights = true"])
+def test_a_bad_toning_section_is_refused(bad):
+    with pytest.raises(gf1slots.SlotError, match="toning"):
+        gf1slots.parse(TEXT.replace("shadows = false", bad))
+
+
 @pytest.mark.parametrize("bad", ["blue", "40,0", "1", "1,2,3"])
 def test_a_bad_tint_is_refused(tmp_path, bad):
     with pytest.raises(gf1slots.SlotError, match="tint"):

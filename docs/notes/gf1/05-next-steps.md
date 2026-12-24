@@ -121,7 +121,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 Task 6 needs a camera.
 
 1. **Recovery file writer: done** (`gf1ahx make|check`; [10-recovery.md](10-recovery.md)).
-2. **Tighten the patcher: done.** `gf1fw patch` edits only the 162 film mode tables, the black and white tint, Nostalgic's two white balance bytes (`gf1fw tables` lists them) and, with its exact bytes only, the code for the gains (task 7).
+2. **Tighten the patcher: done.** `gf1fw patch` edits only the 162 film mode tables, the black and white tint, Nostalgic's two white balance bytes (`gf1fw tables` lists them) and, with their exact bytes only, the code for the gains (task 7) and the black levels (task 8).
 3. **Colour tables to registers: done.** Traced to the registers (README). Still open: which pair or sector is which colour, and the
    units. That needs test shots from a camera.
    Black and white tint (file 0x7F94AC), also done: `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE`.
@@ -138,7 +138,8 @@ Task 6 needs a camera.
    white balance. Not measured: live view, movies, My Film, flash photos.
 
 8. **A look's toning: gains on the camera (Dec 24), black and white tint not tried** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth (task 7). Black and white: one tint for all three
-   modes, `bw` in `looks/gf1.toml`. Shadows apart from highlights: a black level per channel is traced, not built; it needs a second change of code and waits for the author's decision.
+   modes, `bw` in `looks/gf1.toml`. Shadows apart from highlights: the code for a black level per channel is written and passes in the simulator, but which
+   way a level moves the shadows is not known. A calibration image (13-toning.md) waits for the author's go-ahead; until then `gf1build` refuses `shadows = true`.
    - First, no flash: a My Color Monochrome shot of a wall or grey scale, for the size of a tint step.
    - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant and has it since image 0x35.
 

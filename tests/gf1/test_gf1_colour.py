@@ -123,10 +123,10 @@ def test_the_patcher_takes_the_edits(tmp_path):
         assert gf1colour.read(out, m.at) == m.new
 
 
-def toned(offsets, name="Portra400"):
+def toned(offsets, name="Portra400", shadows=False):
     look = looks.Look(**{**LOOKS[name].__dict__, "toning": offsets})
     curves = gf1.make(image(), gf1.tone(e_p2(), look), "nostalgic")
-    return look, gf1colour.toning(e_p2(), look, curves, gf1colour.make(image(), e_p2(), look, curves, "nostalgic"))
+    return look, gf1colour.toning(e_p2(), look, curves, gf1colour.make(image(), e_p2(), look, curves, "nostalgic"), shadows)
 
 
 @needs_stock
@@ -145,6 +145,31 @@ def test_opposite_tints_get_no_gains():
     look, t = toned((-30, 0, 30, 30, 0, -30))
     assert t.gains == (0, 0) and t.left == t.asked > 1
     assert gf1colour.gains(look, t) == look.warmth
+
+
+@needs_stock
+@pytest.mark.parametrize("name", ["Ektachrome", "Velvia"])
+def test_black_levels_help_a_shadow_tint(name):
+    plain, both = (toned(LOOKS[name].toning, name, s)[1] for s in (False, True))
+    assert plain.levels == (0, 0) and any(both.levels)
+    assert both.left < plain.left - gf1colour.LEVEL_WORTH * plain.asked
+    assert np.sign(both.levels[1]) == np.sign(LOOKS[name].toning[2])
+
+
+@needs_stock
+def test_black_levels_and_other_tints():
+    teal = toned((-30, 0, 30, 30, 0, -30), shadows=True)[1]
+    assert teal.levels[0] < 0 < teal.levels[1] and teal.gains[0] > 0  # red down in the shadows, up in the highlights
+    assert max(map(abs, toned((-100, 0, 100, 0, 0, 0), shadows=True)[1].levels)) <= patcher.LEVEL_MOST
+    kodachrome = [toned(LOOKS["Kodachrome"].toning, "Kodachrome", s)[1] for s in (False, True)]
+    assert kodachrome[0] == kodachrome[1]  # a highlight tint gains too little to touch the RAW file
+    assert toned((0,) * 6, shadows=True)[1].levels == (0, 0)
+
+
+def test_a_black_level_lifts_its_own_channel_in_the_dark():
+    grey = np.array([[100.0, 100, 100], [12000, 12000, 12000]])
+    lift = gf1colour.warmed(grey, (0, 0), (64, 0)) - gf1colour.warmed(grey, (0, 0))
+    assert np.allclose(lift[0], lift[1]) and lift[0, 0] > 10 and np.abs(lift[0, 1:]).max() < 1
 
 
 @needs_stock

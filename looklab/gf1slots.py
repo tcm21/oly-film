@@ -15,7 +15,7 @@ import json
 import re
 import struct
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -49,6 +49,7 @@ class SlotError(Exception):
 class Slots:
     picks: dict[str, str]  # film mode -> look id, path of a look file, or ""
     last_build: int
+    shadows: bool = False  # toning may use the black levels (gf1fw.levels), a change of code not tried on a camera
     bw_tint: str = ""  # of the three black and white film modes together, as gf1fw's --bw-tint takes it, or ""
 
 
@@ -71,7 +72,10 @@ def parse(text: str) -> Slots:
     if not isinstance(tint, dict) or set(tint) - {"bw"} or not isinstance(tint.get("bw", ""), str):
         raise SlotError('[tint] holds only bw = "sepia", "monochrome", "RED,BLUE" or ""')
     tint_edit(tint.get("bw", ""))
-    return Slots({m: picks[m] for m in NAMES}, last, tint.get("bw", ""))
+    toning = data.get("toning", {})
+    if not isinstance(toning, dict) or set(toning) - {"shadows"} or not isinstance(toning.get("shadows", False), bool):
+        raise SlotError("[toning] holds only shadows = true or false")
+    return Slots({m: picks[m] for m in NAMES}, last, toning.get("shadows", False), tint.get("bw", ""))
 
 
 def tint_edit(tint: str) -> tuple[int, bytes] | None:
@@ -148,15 +152,15 @@ class Maker:
             self.kept[key] = curves, colours
         return self.kept[key]
 
-    def toning(self, mode: str, look: looks.Look) -> gf1colour.Toning:
-        """What red and blue gains can do for the look's toning in this mode."""
+    def toning(self, mode: str, look: looks.Look, shadows: bool = False) -> gf1colour.Toning:
+        """What red and blue gains, and black levels if `shadows`, can do for the look's toning in this mode."""
         curves, colours = self.make(mode, look)
-        key = "toning", mode, repr(look)
+        key = "toning", mode, repr(look), shadows
         if key not in self.kept:
-            self.kept[key] = gf1colour.toning(self.camera, look, curves, colours)
+            self.kept[key] = gf1colour.toning(self.camera, look, curves, colours, shadows)
         return self.kept[key]
 
-    def notes(self, mode: str, look: looks.Look) -> dict:
+    def notes(self, mode: str, look: looks.Look, shadows: bool = False) -> dict:
         """How near the look comes in this mode, in words and as a number (None in black and white)."""
         _, colours = self.make(mode, look)
         if not colours:
@@ -166,10 +170,12 @@ class Maker:
         miss = max(c.after for c in colours if c.level == MIDDLE)
         text = "Poor match on the GF1" if miss > POOR else "Rough match" if miss >= ROUGH else "Close match"
         more = []
-        toned = self.toning(mode, look)
+        toned = self.toning(mode, look, shadows)
         if warm := gf1.warmth_note(self.image, gf1colour.gains(look, toned), mode, what=gf1colour.gains_name(look, toned)):
             more.append(warm)
-        if any(look.toning) and not any(toned.gains):
+        if any(toned.levels):
+            more.append("its shadows are tinted by black levels, in the RAW file too, not in live view")
+        elif any(look.toning) and not any(toned.gains):
             more.append("its tint of shadows and highlights is not in it")
         if gf1.tone(self.camera, look)(0.0) > 0.002:
             more.append("its lifted black is only partly in it")
@@ -177,16 +183,17 @@ class Maker:
             more.append("Standard B&W changes too")
         return {"miss": round(miss, 1), "text": "; ".join([f"{text} (colour off by {miss:.1f} of 255)", *more])}
 
-    def edits(self, picks: dict[str, str], bw_tint: str = "") -> str:
-        choices, out, gains = self.choices(), [], {}
+    def edits(self, picks: dict[str, str], bw_tint: str = "", shadows: bool = False) -> str:
+        choices, out, gains, levels = self.choices(), [], {}, {}
         for mode, name in picks.items():
             if name:
                 look = self.find(name, choices)
                 curves, colours = self.make(mode, look)
                 out.append(gf1.edits(curves, [f"{look.label} in {NAMES[mode]}"]) + gf1colour.edits(colours))
                 if colours:
-                    gains[mode] = gf1colour.gains(look, self.toning(mode, look))
-        out += filter(None, [gf1.gain_edits(gains)])
+                    toned = self.toning(mode, look, shadows)
+                    gains[mode], levels[mode] = gf1colour.gains(look, toned), toned.levels
+        out += filter(None, [gf1.gain_edits(gains), gf1.level_edits(levels)])
         if tint := tint_edit(bw_tint):
             out.append(f"# tint of the black and white film modes: {bw_tint}\n{tint[0]:#08x}={tint[1].hex()}\n")
         return "\n".join(out)
@@ -197,8 +204,11 @@ class Maker:
         slots = parse(text)
         if not any(slots.picks.values()) and not slots.bw_tint:
             raise SlotError("every slot is original: to go back, use Panasonic's own GF1__122.bin")
-        lines = self.edits(slots.picks, slots.bw_tint)
-        now = Slots(slots.picks, slots.last_build + 1, slots.bw_tint)
+        if slots.shadows and not gf1colour.LEVEL_MEASURED:
+            raise SlotError("shadows = true cannot be built yet: how a black level step shows has not been measured on a camera "
+                            "(docs/notes/gf1/13-toning.md)")
+        lines = self.edits(slots.picks, slots.bw_tint, slots.shadows)
+        now = replace(slots, last_build=slots.last_build + 1)
         out.mkdir(parents=True, exist_ok=True)
         table = out / "edits.txt"
         table.write_text(lines, encoding="utf-8", newline="\n")
@@ -265,6 +275,9 @@ class Session:
         self.photos.append(Photo(name, np.rot90(rgb, turn), 0 if note.get(0x03) == 4 else 1, self.maker.image))
         return len(self.photos) - 1
 
+    def shadows(self) -> bool:
+        return parse(self.path.read_text(encoding="utf-8")).shadows
+
     def preview(self, at: int, mode: str, name: str) -> np.ndarray:
         """Photo `at` in this film mode, with this look in it or Panasonic's original."""
         if mode not in NAMES:
@@ -275,7 +288,8 @@ class Session:
         linear = photo.linear
         if colours:
             look = self.maker.find(name)
-            linear = gf1colour.warmed(linear, gf1colour.gains(look, self.maker.toning(mode, look)))
+            toned = self.maker.toning(mode, look, self.shadows())
+            linear = gf1colour.warmed(linear, gf1colour.gains(look, toned), toned.levels, photo.light)
         rgb = np.clip(curve.at(linear) / gf1.FULL, 0, 1)
         if mode.endswith("-bw"):
             y = ycc(rgb)[0]
@@ -317,7 +331,7 @@ class Session:
             if name:
                 self.maker.make(mode, self.maker.find(name, choices))
         old = parse(text)
-        new = rewrite(text, Slots({m: picks[m] for m in NAMES}, old.last_build, old.bw_tint))
+        new = rewrite(text, replace(old, picks={m: picks[m] for m in NAMES}))
         self.path.write_text(new, encoding="utf-8", newline="\n")
 
     def build(self, version: str) -> dict:
@@ -378,7 +392,7 @@ def server(session: Session, port: int) -> ThreadingHTTPServer:
                     return {"photo": session.add_photo(body, name), "photos": [p.name for p in session.photos]}
                 asked = json.loads(body)
                 if self.path == "/notes":
-                    return session.maker.notes(asked["mode"], session.maker.find(asked["look"]))
+                    return session.maker.notes(asked["mode"], session.maker.find(asked["look"]), session.shadows())
                 if self.path == "/preview":
                     return "image/jpeg", _jpeg(session.preview(asked["photo"], asked["mode"], asked["look"]))
                 if self.path == "/save":
