@@ -175,6 +175,36 @@ The plugin uses the matrix, the label, the menu name, the warmth, Highlight and 
 fields but the noise filter.
 A change to `looks/` needs a rebuild, a flash and a camera test. The card file below does not.
 
+### What each camera applies
+
+Of the 16 attributes of a look file that affect the picture, the code applies these. Update this table in the same commit as any
+change to what a camera applies.
+
+| Attribute (look file key) | E-P2 | XZ-1 | GF1 |
+|---|---|---|---|
+| Colour matrix (`matrix`) | Yes | Yes | Approximate |
+| Contrast (`picture`) | Yes | Yes | Yes |
+| Saturation (`picture`) | Yes | Yes | Yes |
+| Sharpness (`picture`) | Yes | Yes | No |
+| Noise filter (`picture`) | No | No | No |
+| Highlight (`curve`) | Yes | Yes | Yes |
+| Shadow (`curve`) | Yes | Yes | Yes |
+| Warmth (`warmth`) | Yes | Yes | No |
+| Shadow toning (`toning`) | Yes | Yes | No |
+| Highlight toning (`toning`) | Yes | Yes | No |
+| R, G, B and Y maps (`maps`) | No | No | Partly: merged into one brightness curve |
+| Grain level (`grain`) | No: set on the camera | No: set on the camera | No |
+| Grain size (`grain`) | No | No | No |
+| Halation (`halation`) | No | No | No |
+| Color Chrome effect (`color_chrome`) | No | No | No |
+| Color Chrome FX Blue (`color_chrome`) | No | No | No |
+| **Applied** | **9** | **9** | **6** |
+| Looks from a card file (`FILMFX.LKS`) | Yes, the same 9 | No | No |
+
+- The Olympus cameras add grain at the level set in the menu (on the XZ-1 also in `FILMFX.CFG`), not the look's own.
+- The GF1's black and white film modes take the tone only, not the matrix or saturation.
+- `wb_shift` is not counted: it only records the recipe's value.
+
 ## Your own looks from the card
 
 ```
