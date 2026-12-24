@@ -1,6 +1,6 @@
 # GF1: toning
 
-Dec 24, 2026. How to give a look its toning (`toning`: a tint of the shadows and the highlights) on the GF1. Read from the 1.22 firmware and built on the PC; nothing here has been tried on a camera.
+Dec 24, 2026. How to give a look its toning (`toning`: a tint of the shadows and the highlights) on the GF1. Read from the 1.22 firmware and built on the PC; of this only Velvia's gains have been on a camera (GF1 test 7: right, 12-warmth.md).
 
 ## Answer
 

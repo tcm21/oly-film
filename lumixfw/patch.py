@@ -48,7 +48,7 @@ TINTS = {"sepia": (19, -16), "monochrome": (6, -16)}
 NOSTALGIC_WB = 0x7F96F8
 
 # A red and a blue gain for each film mode, with every white balance setting: the one change of code, in place of 200 bytes
-# of FUN_7bc79f4e (gains.S). After the code comes a table, then NOPs. Only tried in the simulator.
+# of FUN_7bc79f4e (gains.S). After the code comes a table, then NOPs. On a camera since Dec 24 (GF1 test 7).
 GAINS_AT, GAINS_ROOM = 0x589F75, 200
 GAINS_CODE = bytes.fromhex(
     "fca29c742874f86608f8960cf8660af8960da001c924f8460da500c81da506c5193f230da503c70629fd23fff04310dd8bff"

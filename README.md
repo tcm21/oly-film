@@ -11,7 +11,7 @@ and notes are provided as they are, without any warranty (see `LICENSE`). **The 
 damage to your camera, memory cards, photos or anything else, including a bricked camera.** Back up what you need,
 read the notes first (start with [docs/notes/README.md](docs/notes/README.md) and the card flash procedure in
 [docs/notes/common/03-card-flash-procedure.md](docs/notes/common/03-card-flash-procedure.md)), and flash only if you accept
-that risk. The code has run only on the PEN E-P2 with firmware 1.3 and on the XZ-1 with firmware 1.5, where the first film looks are flashed (Dec 23, `docs/notes/xz1/`), and the Lumix GF1 parts have never run on a camera.
+that risk. The code has run only on the PEN E-P2 with firmware 1.3 and on the XZ-1 with firmware 1.5, where the first film looks are flashed (Dec 23, `docs/notes/xz1/`), and patched images with film looks run on one Lumix GF1 with firmware 1.22 (Dec 24, `docs/notes/gf1/`).
 
 This is an independent project, not made, approved or supported by Olympus, OM Digital Solutions or Panasonic.
 Their firmware images are not included and must not be redistributed.
@@ -203,7 +203,7 @@ change to what a camera applies.
 
 - The Olympus cameras add grain at the level set in the menu (on the XZ-1 also in `FILMFX.CFG`), not the look's own.
 - The GF1's black and white film modes take the tone only, not the matrix or saturation. One tint for all of them can be set by hand (`bw` in `looks/gf1.toml`).
-- The GF1's warmth and toning need its one change of code (`lumixfw/gains.S`). They are built but not tried on a camera.
+- The GF1's warmth and toning need its one change of code (`lumixfw/gains.S`). They work on a camera (GF1 test 7, Dec 24); the black and white tint is not tried.
 - `wb_shift` is not counted: it only records the recipe's value.
 
 ## Your own looks from the card

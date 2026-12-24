@@ -297,6 +297,10 @@ Test 4's charts again with image 0x33 on the camera, ten shots (no Vibrant). All
 - So the converter now holds every value to what the model was seen to work for at that same place (`LOW`, `HIGH`), and saturation times turn at each hue as well (`BOTH`). `flashtest/gf1/06-chart-six-looks/ranges.py` makes the numbers.
   New predictions, daylight and warm: Teal Orange 4.2 and 3.6, Bleach Bypass 3.3 and 3.6, Portra 400 2.7 and 2.7, Velvia 2.9 and 2.8. Aerochrome (18) is out of reach.
 
+### GF1 test 7: every look right, with its warmth (Dec 24)
+
+Image 0x35: Teal Orange 2.2 and Bleach Bypass 0.7 of 255 from their looks on a colourful scene, and each slot's own warmth. Table: [12-warmth.md](12-warmth.md).
+
 ### Looks in slots (Dec 24)
 
 `looks/gf1.toml` says which look each of the eight film modes gets; `looklab gf1pick` (page) and hand edits both change that one file, and `looklab gf1build` makes the image from it. The page refuses to

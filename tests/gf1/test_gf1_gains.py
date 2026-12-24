@@ -1,5 +1,5 @@
 """The GF1's one change of code: a red and a blue gain for each film mode (lumixfw/gains.S, patch.gains). In the simulator it
-is compared with Panasonic's code. It has not run on a camera."""
+is compared with Panasonic's code. It works on a camera too (GF1 test 7)."""
 
 import struct
 import subprocess

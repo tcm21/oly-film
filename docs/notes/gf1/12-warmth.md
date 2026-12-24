@@ -1,17 +1,17 @@
 # GF1: warmth
 
-Dec 24, 2026. How to give a look its warmth (`warmth`, red and blue gain) on the GF1. Read from the 1.22 firmware. Nostalgic's own warmth is confirmed on the camera; the change of code has not been on one.
+Dec 24, 2026. How to give a look its warmth (`warmth`, red and blue gain) on the GF1. Read from the 1.22 firmware. Confirmed on the camera.
 
 ## Answer
 
-`gf1build` and `looklab gf1` give each colour film mode its look's own red and blue gain, with every white balance setting, by a small change of the firmware's code (section 3). It is the first changed code on the GF1 and has only run in
-the simulator. Image 0x35 (Dec 24) has it and is not flashed.
+`gf1build` and `looklab gf1` give each colour film mode its look's own red and blue gain, with every white balance setting, by a small change of the firmware's code (section 3). It is the first changed code on the GF1 and works on
+the camera (image 0x35, GF1 test 7, below).
 
 | Way | Works in | State |
 |---|---|---|
 | 1. Nostalgic's own two bytes | Nostalgic, auto white balance (and a few flash photos, below) | Set to 100, 100 when Nostalgic holds a look, so Panasonic's warmth is gone. An original slot keeps it |
 | 2. The camera's white balance adjustment | Every film mode, one setting for all, by hand | Only named for `--tone-only`; leave it at 0 otherwise |
-| 3. The change of code | Every film mode and white balance setting | Built (Dec 24): `patch.gains`, `gf1build`, `looklab gf1` |
+| 3. The change of code | Every film mode and white balance setting | Works on the camera (Dec 24): `patch.gains`, `gf1build`, `looklab gf1` |
 
 ## 1. Nostalgic is warm by itself
 
@@ -62,13 +62,21 @@ One scene with a white wall, auto white balance, adjustment 0, fixed exposure, R
 - So the two bytes do what the code says, and a look without warmth was warmed by them: the fault is real.
 - The JPEGs have the same gains as the tags: predicted from the RAW files with the tag's gains, about 3600 grey patches miss by 0.2 to 0.3 of 255 (median); Nostalgic with Standard's gains misses by 5. That also checks how `gf1colour` turns
   a gain into a tint, which the preview and the toning use.
-- **The RAW tags will probably not show section 3's gains:** by the code they come after the values the tags seem to be taken from. Then RAW files stay without the warmth, and the JPEGs have to be measured (`greys.py` predicts them).
 
-## First flash with the change of code
+## GF1 test 7: image 0x35, the first changed code (Dec 24): passed
 
-Image 0x35 is built; the flash needs the author's go-ahead. Before it: a full battery, the checked `GF1.AHX` of the unchanged backup on a second card (it was used once with success), and the check above.
+The same scene, contrast 0, fixed exposure per film mode, RAW + JPEG (P1050052 to 67, `flashtest/gf1/07-warmth/after/`, `after.py`). Greys: median distance of Cb, Cr from what the RAW file gives with the look's gains, and without them, of 255.
 
-1. Switch on in play mode, then in camera mode. If the camera hangs, use the recovery keys ([10-recovery.md](10-recovery.md)).
-2. Standard (no look, so 128) and a slot with warmth, both with the daylight preset and then with auto white balance, on a grey: the difference should be the look's gains, the same in both settings. Measure the JPEGs: the RAW tags
-   probably do not show it.
-3. Live view shows it as well. The white balance adjustment and the white balance bracket still work.
+| Slot | Gains asked | Daylight preset, measured | Auto white balance, measured | Greys: with, without the gains |
+|---|---|---|---|---|
+| Standard (original) | none | reference (508, 263, 370) | reference (497, 263, 379) | 0.3 |
+| Nature, Portra 400 | +2 %, -4 % | +2.4 %, -3.8 % | +2.2 %, -4.0 % | 0.4, 3.2 |
+| Vibrant, Velvia | +3 %, +2 % | +3.1 %, +2.4 % | +3.0 %, +2.4 % | 1.0, 2.3 to 3.0 |
+| Nostalgic, Bleach Bypass | none | 0, 0 | 0, 0 | 0.3 to 0.4 |
+
+- What is over the asked gain is the rounding to steps of 1/128 and of the tag. Nostalgic no longer has Panasonic's warmth.
+- **The RAW tags do show the gains** (an earlier version of this note expected not), so a RAW converter that uses the camera's white balance gets the warmth too.
+- The camera's own adjustment still works: A5 gives +8.9 %, -7.4 %, as its table says (279 and 237 of 256). So does the bracket: one shot plain, one amber, one blue.
+- **Colours, daylight preset, about 3800 patches of a colourful scene:** Teal Orange in Dynamic is 1.5 of 255 from the model and 2.2 from the look on average (strong reds 10); Bleach Bypass in Nostalgic 0.5 and 0.7. In test 5, another
+  scene in lamp light, they missed the look by 12.7 and 15.2. So the corrected colour model (test 6) is right on the camera.
+- Not measured: live view, movies, My Film, flash photos.

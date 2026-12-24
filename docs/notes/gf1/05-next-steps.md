@@ -104,16 +104,15 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   original; sha256 `33962ddf...3306d2`, kept in `out/gf1/slots-0x33/`). Portra, Velvia and the black and white looks are right; **Teal Orange and Bleach Bypass are off**, very likely from table values Panasonic never uses at those
   positions (README, "GF1 test 5").
 - **GF1 test 6 (Dec 24, no flash): the colour model corrected** (README): a hue turn is added to the plain colour. The converter also stays inside values seen to work, place by place. Image 0x33 on the camera is from before this.
-- **Image 0x34 built (Dec 24, the author said to), not flashed:** the same six slots as 0x33 with the corrected model. sha256 `48faf5b9...48bb7f`, kept in `out/gf1/slots-0x34/` (not in git). All checks pass.
-- **Warmth (Dec 24): built for every colour film mode** by a change of code (task 7), only run in the simulator. Images up to 0x34 warm any look in Nostalgic with auto white balance; `gf1build` now corrects that.
-- **Toning (Dec 24): built** (task 8), not on a camera.
-- **Image 0x35 built (Dec 24, the author said to), not flashed; it takes the place of 0x34.** The same slots with their warmth: Portra 400 in Nature, Velvia's toning in Vibrant, Nostalgic (Bleach Bypass) neutral. The first image with changed
-  code. sha256 `f3561f37...cf16f5`, kept in `out/gf1/slots-0x35/` (not in git). Against 0x34 only the build word, the 200 bytes of code and Nostalgic's two bytes differ. All checks pass.
-- **Next:** GF1 test 7 with image 0x35, steps in `flashtest/gf1/07-warmth/README.md`: the shots before the flash are done and as expected; now the flash (the author's go-ahead), then warmth, and Teal Orange and Bleach Bypass on a scene with many colours.
-  Later: live view, movies.
+- Image 0x34 (the same slots with the corrected model) was never flashed; 0x35 took its place.
+- **Warmth (Dec 24): works on the camera for every colour film mode** (task 7), by a change of code. Images up to 0x34 warm any look in Nostalgic with auto white balance.
+- **Toning (Dec 24):** as gains, on the camera (Velvia in Vibrant); the black and white tint is built, not tried (task 8).
+- **GF1 test 7 passed (Dec 24): image 0x35 is on the camera**, sha256 `f3561f37...cf16f5`, kept in `out/gf1/slots-0x35/`. The first changed code on it. Portra 400 in Nature and Velvia in Vibrant have their gains, Nostalgic (Bleach
+  Bypass) is neutral, and **Teal Orange and Bleach Bypass now match their looks** (12-warmth.md, README "GF1 test 7"). Photos and scripts: `flashtest/gf1/07-warmth/`.
+- **Next:** `gf1usb read` with this image on the camera. Then live view and movies, and the black and white tint (task 8).
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
 - Not started: task 6 below.
-- The camera now runs image 0x33 (above). The next image after 0x35 needs another build word (`gf1build` counts by itself). Nothing pushed.
+- The camera now runs image 0x35. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
 
 ## Open work (most useful first)
 
@@ -133,15 +132,13 @@ Task 6 needs a camera.
    has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER; done, they blink), a backup over USB (done), then a `GF1.AHX` of that unchanged backup, then a
    patched image.
 
-7. **A look's warmth: built for every colour film mode (Dec 24), not on a camera** ([12-warmth.md](12-warmth.md)). A change of code, 200 bytes in place (`lumixfw/gains.S`), right in the simulator. Nostalgic loses Panasonic's own warmth when it
-   holds a look.
-   - The check without a flash passed (Dec 24): Nostalgic has red +8.0 % and blue -10.1 % with auto white balance, in the RAW tags and in the JPEGs.
-   - Then image 0x35 (built, not flashed) on the camera, as that note and GF1 test 7's steps say.
+7. **A look's warmth: done (Dec 24, GF1 test 7)** ([12-warmth.md](12-warmth.md)). A change of code, 200 bytes in place (`lumixfw/gains.S`): a red and a blue gain for each film mode, right on the camera with the daylight preset and with auto
+   white balance. Not measured: live view, movies, My Film, flash photos.
 
-8. **A look's toning: built (Dec 24), not on a camera** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth (task 7). Black and white: one tint for all three
+8. **A look's toning: gains on the camera (Dec 24), black and white tint not tried** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth (task 7). Black and white: one tint for all three
    modes, `bw` in `looks/gf1.toml`. No way found to tint shadows and highlights apart.
    - First, no flash: a My Color Monochrome shot of a wall or grey scale, for the size of a tint step.
-   - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant and gets it with the next image.
+   - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant and has it since image 0x35.
 
 ## Not done / unknowns
 
