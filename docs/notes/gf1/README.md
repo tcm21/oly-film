@@ -127,7 +127,10 @@ The whole path fits one model. R', G', B' are the RAW values after white balance
 
   One saturation step is about +1.3%. One hue step is about 0.45 degrees, positive towards smaller angles (yellow towards red, red towards magenta). The hue names are from the angles, not checked one by one.
 - How good: each mode predicted from a fit to the other five misses the photo's Cb, Cr by 1.8 to 3.2 (median, 92 moderate patches) and 2.9 to 4.6 (all 152 patches, some very strong monitor colours).
-- Not measured: the tungsten tables and the blend between the two, other lights than a monitor, live view, movies.
+- **Test 4 (Dec 24): the tungsten tables mean the same.** New shots of a more muted chart, 182 patches in six modes with incandescent white balance: with the tungsten tables and test 2's scales the colour miss is 1.7 (median),
+  with the daylight tables 3.1, both with the 3x3 matrix fitted again; that matrix is nearly the daylight one. The scales fitted freely come out alike (gain 1.03, saturation 0.94, hue 1.10, start 19 degrees; cross terms 1.40 and 0.84,
+  less certain). New daylight shots, nothing fitted: 2.1.
+- Not measured: the blend between the two tables (about 3200 K to 5000 K), live view, movies.
 
 **Likely before test 2 (kept for the reasons)**
 
@@ -248,7 +251,10 @@ E-P2 model, and fits the 4 gains, 4 cross terms and 24 hue values for each contr
 - Muted colours count more than strong ones, and skin and wood hues double. Without that, the fit made strong colours right and brown shadows slightly worse.
 - Portra 400 in Dynamic, daylight, contrast 0: 2.7 of 255 from the look on average (12.8 with Dynamic's stock colour). Strong blues miss most (16). On the RAW of test 1's scene: median 0.3, 95 % within 2.0.
 - Left out: the look's warmth and toning, since no table tints a grey. The camera's white balance adjustment can stand in for the warmth.
-- The tungsten tables are made with the same model, which was measured in daylight only.
+- The tungsten tables are made with the same model, which holds for them (test 4).
+
+**GF1 test 4: Portra 400 in Nostalgic on a chart, both lights (Dec 24, passed).** Colour distance from the look, of 255, mean (stock Nostalgic by the model): daylight 3.3 (10.9) over 127 patches, warm light 2.7 (10.9) over 162.
+Near greys 1.5 and 0.6. Worst: red in daylight 6.8 (23.3), cyan in daylight 6.4 (7.7), blue in warm light 7.5 (19.9). Orange is 15 % too strong in both. No new fit is needed. Data and scripts: `flashtest/gf1/04-chart-two-lights/`.
 
 **GF1 test 3: Portra 400's tone and colour in Nostalgic (Dec 24, passed).** Daylight, against the look put on a Standard shot of the same minute (Cb, Cr distance, of 255):
 

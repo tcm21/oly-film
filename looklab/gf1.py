@@ -159,8 +159,7 @@ def make(image: bytes, t, mode: str, base: str = "standard") -> list[Made]:
 
 def notes(look: Look, mode: str, colour: bool = False) -> list[str]:
     """What the user should know about this look in this mode."""
-    out = ["colour: only the daylight tables' meaning was measured on a camera; the tungsten ones are taken to work alike" if colour
-           else "tone only: the look's colour is not here, and the film mode keeps its own colour"]
+    out = [] if colour else ["tone only: the look's colour is not here, and the film mode keeps its own colour"]
     left = [name for name, there in (
         ("toning", any(look.toning)), ("white balance", any(look.warmth) or any(look.wb_shift)),
         ("saturation", look.picture.get("saturation", 0) and not colour), ("sharpness", look.picture.get("sharpness", 0)),

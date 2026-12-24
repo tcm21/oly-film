@@ -97,8 +97,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **A look's colour: done in `looklab gf1`** (Dec 23, README "A look's colour"). Portra 400 for Dynamic is in `out/gf1/portra400-colour-dynamic/edits.txt` (not in git), not built into an image.
 - **GF1 test 3 passed (Dec 24): Portra 400's tone and colour in Nostalgic**, `out/gf1/portra400-nostalgic/GF1__122.bin`, sha256 `d7c58501...df88cb6`, build 0x32, from the update menu. Colour 2.6 of 255 from the look on average
   over the scene, as the model said (README, "A look's colour"). Dynamic is stock again. Photos: `flashtest/gf1/03-portra400-nostalgic/`.
-- **Next:** `gf1usb read` with this image on the camera. Then GF1 test 4 (no flash): a more muted chart on the monitor in two lights, to check the look on every hue and
-  to measure the tungsten tables (`flashtest/gf1/04-chart-two-lights/`, shots not taken yet). Reds going orange: the author keeps it for now (Dec 24). Later: more looks in one image, live view, movies.
+- **Next:** `gf1usb read` with this image on the camera. Reds going orange: the author keeps it for now (Dec 24).
+- **GF1 test 4 passed (Dec 24, no flash): the look holds on every hue in daylight and warm light, and the tungsten tables are decoded** (README). Later: more looks in one image, live view, movies.
 - Not started: task 6 below.
 - The camera now runs test 3's image (above). The next image needs `--build 0x33`. Nothing pushed.
 
@@ -129,7 +129,7 @@ Task 6 needs a camera.
 
 ## Not done / unknowns
 
-- Colour: the daylight tables are decoded (test 2); the tungsten ones are not measured. How close a look's colour can get is not known yet.
+- Colour: both sets of tables are decoded (tests 2 and 4); the blend between them is not measured.
 - Build word 0x31 (0x6A2) is on the camera since Dec 23 with nothing odd seen; five other functions copy it.
 - 0x760000 to 0x7DFFFF is very likely the face recognition data (traced Dec 22, 10-recovery). 0x7E0000 to 0x7EFFFF looks like a log of events (16-byte entries with a rising counter, all new after a few starts, Dec 23); Panasonic's file zeroes it, and `gf1ahx` says so.
 - The recovery keys blink the lamps on the camera (Dec 23), and a file of the unchanged backup was programmed with them. Whether the chip has its own boot ROM is unknown.

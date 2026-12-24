@@ -1,4 +1,4 @@
-"""A look's colour as a GF1 film mode's colour tables (firmware 1.22), with the model measured on Dec 23, 2026.
+"""A look's colour as a GF1 film mode's colour tables (firmware 1.22), with the model measured on Dec 23 and 24, 2026.
 
 A film mode's colour is, for each contrast level and for tungsten and daylight, 4 cross terms, 4 gains and 12 + 12
 signed bytes. From R', G', B' (each through the mode's curve, 0..255):
@@ -7,8 +7,8 @@ signed bytes. From R', G', B' (each through the mode's curve, 0..255):
     Cr = gain[0 or 1] / 128 (R'-G') - cross[0 or 1] / 512 (B'-G')     multiplies is positive, else the second
     then saturation x (1 + s / 80) and hue turned by -h / 128 rad, s and h blended between twelve hues
 
-Fitted to photos of a chart in six film modes (docs/notes/gf1/README.md, "Measured on the camera"). Only daylight was
-measured; the tungsten tables are taken to work the same way.
+Fitted to photos of a chart in six film modes in daylight, then checked on new ones in daylight and in warm light, where
+the tungsten tables work the same way (docs/notes/gf1/README.md, "Measured on the camera").
 
 What these tables cannot do: tint a grey (toning, warmth), or change how bright a colour is.
 """
