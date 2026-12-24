@@ -56,4 +56,4 @@ Prepared Dec 24, 2026. **Both parts passed the same day; the image is on the cam
 
 - Part A's photos on the same scale, whose levels the log gives: Low 0.10, High 0.50, Standard 0.24. So each photo has its own page's look and grain.
 - The movie: 100 frames, all decode, no jump in brightness or colour.
-- **Not reported by the author:** that these choices were still there after switching off and on with the flashed image (part A showed it for the same plugin from the card), and that the camera starts as fast as before.
+- The author: the choices were still there after switching off and on with the flashed image, and the camera seems to start as fast as before (not timed).
