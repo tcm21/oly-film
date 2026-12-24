@@ -1,13 +1,13 @@
 # XZ-1: next steps (open items only)
 
-Dec 24, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md), [07 (test 8, passed)](07-toning-test.md), [08 (test 9, passed)](08-grain-room-test.md), [09 (test 10, passed)](09-grain-test.md), [10 (test 11, passed)](10-grain-looks-test.md), [12 (test 12, passed)](12-menu-rows-test.md), [13 (test 13, passed)](13-kept-choices-test.md).
+Dec 24, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md), [07 (test 8, passed)](07-toning-test.md), [08 (test 9, passed)](08-grain-room-test.md), [09 (test 10, passed)](09-grain-test.md), [10 (test 11, passed)](10-grain-looks-test.md), [12 (test 12, passed)](12-menu-rows-test.md), [13 (test 13, passed)](13-kept-choices-test.md), [14 (test 14, passed)](14-grey-grain-test.md).
 
-**Where it stands:** the film looks with grain are flashed, now with Film Look and Grain rows on the Picture Mode pages of the menu, kept over power-off (test 13, image `10bb6a6a...`, plugin `xzlook` `ef44f96a...`).
+**Where it stands:** the film looks with grain are flashed, now with Film Look and Grain rows on the Picture Mode pages of the menu, kept over power-off, Grain grey while Film Look is Off (test 14, image `18b8fcdc...`, plugin `xzlook` `70fb1658...`).
 The picture mode picks the look: at first Vivid Teal Orange, Natural stock, Flat Portra 400, Portrait Reggie Portra, Monotone stock; the menu or `FILMFX.CFG` changes them. They are in the JPEG, live view, movies and RAW Data
 Edit. The loader still runs a `FILMDEV.BIN` from the card first. The first stage (one look, chosen in a card file) is done.
 
-**Next:** choosing a look on the camera (item 6.1) is done; one change is not flashed yet: Grain grey while Film Look is Off (test 14, [14](14-grey-grain-test.md), part A passed). Suggested: the two gaps in the grain (item 6.5), then the look's name in EXIF (item 6.2). Item 2 can be done at any time.
-The fallback of the next flash is `flashtest/xz1/13-kept-choices/DCOLYMP/E0719999.BIN`.
+**Next:** choosing a look on the camera (item 6.1) is done. Suggested: the two gaps in the grain (item 6.5), then the look's name in EXIF (item 6.2). Item 2 can be done at any time.
+The fallback of the next flash is `flashtest/xz1/14-grey-grain/DCOLYMP/E0719999.BIN`.
 Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.
 
 ## 1. Memory check (camera test 3, passed Dec 23)
@@ -80,7 +80,7 @@ In the order suggested; each is its own piece of work.
    - [x] Flashed: camera test 13, part B, passed (Dec 24), [13](13-kept-choices-test.md). Its hashes are in `cameras/xz1/camera.toml`.
    - [x] Grain is grey while Film Look is Off (the author, Dec 24): built, with a simulator test.
    - [x] Camera test 14, part A (card), passed (Dec 24).
-   - [ ] Part B, the flash (the author does it): `flashtest/xz1/14-grey-grain`. After B: `cameras/xz1/camera.toml`, the notes index, the fallback line above.
+   - [x] Flashed: camera test 14, part B, passed (Dec 24), [14](14-grey-grain-test.md). Its hashes are in `cameras/xz1/camera.toml`.
    - [ ] Not known: whether the camera's own Reset clears the film looks too.
    - [x] Camera test 12, from the card, passed (Dec 24), with the choice kept in memory only.
    - [x] A shorter name for Kodachrome 64 in the list ("Kodachrome", test 13).
