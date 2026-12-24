@@ -271,6 +271,16 @@ Near greys 1.5 and 0.6. Worst: red in daylight 6.8 (23.3), cyan in daylight 6.4 
 - Strong orange and yellow stay a little weaker than the look, pale warm walls a little stronger.
 - The look turns a red ball orange, on the camera and in the target alike: that is the look's own matrix on the GF1's red, not a fault of the tables (hue 20 degrees from the look, 3 from the change of light).
 
+### GF1 test 5: six looks in one image (Dec 24)
+
+Image 0x33 from the slots file runs, and every mode shows its own look. One scene in lamp light, model from the RAW files against the photos (Cb, Cr, of 255): Standard 1.0, Smooth 2.0, Velvia in Vibrant 2.0, Portra 400 in Nature
+2.2, but **Teal Orange in Dynamic 8.0 and Bleach Bypass in Nostalgic 11.4**. Against the look itself those two miss by 12.7 and 15.2.
+
+- **Likely cause: values Panasonic never uses at that place.** `gf1colour.RANGES` holds each kind of value (cross, gain, saturation, hue) to what the stock tables use anywhere, not at the same position. Both looks have hue values
+  of -26 to -49 at numbers 2 to 4, where the stock tables stop at -4 to -8, and Bleach has cross term 2 at -40, where they use 4 to 64. Velvia is inside the stock range nearly everywhere and fits.
+- Teal Orange's hue turn in orange was about 7 degrees, not 12. In Bleach the camera seems to drop the minus sign of cross term 2 (miss 6.3 with 40 or 6.8 with 88 instead of 11.4). Not settled: nearly all of the scene is one orange.
+- Standard and Standard B&W are 6 of 255 brighter than their curve says here (alike to the last step), the other modes are not. Not explained; it did not show in test 4. It makes the page's previews 6 to 10 too bright for this scene.
+
 ### Looks in slots (Dec 24)
 
 `looks/gf1.toml` says which look each of the eight film modes gets; `looklab gf1pick` (page) and hand edits both change that one file, and `looklab gf1build` makes the image from it. The page refuses to
