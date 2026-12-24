@@ -1,6 +1,6 @@
 # XZ-1 camera test 8: toning
 
-Prepared Dec 23, 2026. **Part A done up to step 6 (Dec 23), the toning is right; steps 7 and 8 and part B are open.** Steps: `flashtest/xz1/8-toning/README.txt`. Part A runs the plugin from the card, part B flashes it.
+Prepared Dec 23, 2026. **Part A passed (Dec 24); part B, the flash, is open.** Steps: `flashtest/xz1/8-toning/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |
 |---|---|
@@ -50,7 +50,7 @@ model's toning is in the photos (1: all).
 
 ## Result of part A, steps 1 to 6 (Dec 23)
 
-**Good so far; steps 7 and 8 (movie and burst, without the log) are not done**, so part A is not passed yet. `flashtest/xz1/8-toning/result/a/`: PC230201 to PC230214 and the log.
+**Good.** Steps 7 and 8 are below. `flashtest/xz1/8-toning/result/a/`: PC230201 to PC230214 and the log.
 
 - **Log:** hooks 0/0/0, five settings lines read, nothing refused. Velvia, Ektachrome and Kodachrome were toned in every build with the look, stills and live view (at ISO 200 and 1600);
   Natural never. The values read back from the tables are the tinted ones (Velvia 356 -> 371 345 371), so **the channel tables are at 0x9B610400 on the XZ-1 too**, and can be read.
@@ -71,3 +71,15 @@ model's toning is in the photos (1: all).
   were taken; not shown. If it happened in a movie it could cost a frame: the movie of step 8 is the check.
 - **The camera went to sleep** during step 4 (the author's report). The log has one start and goes on after it, with toned live view and photos, so the plugin was still working. The camera's own
   sleep setting is the likely reason; the log does not show sleep.
+
+## Result of part A, steps 7 and 8 (Dec 24): part A passed
+
+`result/a/`: movie PC240215.AVI, burst PC240216 to PC240218.
+
+- **Movie** (`tools/xz1/movie_check.py`): 618 frames at 30 a second, all there and decode, none repeated; sound and picture are both 20.60 s long. So the toning costs no frame here.
+  The largest step in brightness is 9.9 of 255 (test 7: 0.75), at frame 76: the camera was swung from a dark monitor to a white keyboard, and the frames around it show just that. No frame differs from
+  both its neighbours in colour by more than 1.2.
+- **Burst:** three photos in one to two seconds, all saved.
+- **The burst is Velvia, not the default Teal Orange** (`tools/xz1/raw_look.py`, from the RAW files): difference to the model 0.76 to 0.80 for Velvia, 1.53 for Teal Orange. The same
+  check names the right look for the six photos of step 5 with a known one. The movie, a minute earlier, has no RAW, so its look is taken to be the same.
+- The 53 ms of step 5 was not seen again, but without the log it would show only as a lost frame.
