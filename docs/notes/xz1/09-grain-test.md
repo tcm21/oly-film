@@ -20,6 +20,9 @@ Prepared Dec 24, 2026. **Not run yet.** Steps: `flashtest/xz1/10-grain/README.tx
 - The stills IMG_CTRL is on the task's stack, so a still is known by mode 0 or 1 and 3648 x 2736. The RAW's preview has the same modes and 3200 x 2400: it gets no grain.
 - 7 heap blocks, no raw frames borrowed. The larger room allows 6 curve passes of 456 rows, not 21 of 144. 38 mix passes of 72 rows.
 - The mix request has a flags word (+0x10), so all after it is 4 bytes further on.
+- **One more semaphore:** the XZ-1's stills code holds one (id at 0x6ECF7ACC) around the JPEG passes and nearly every other stills pass; the E-P2 has none there. Our steps run inside it, so it is held for
+  about a second, not 0.3 s. Read in the code, that cannot hang: it is taken before our heap blocks and given back after them, so nobody who holds it can be waiting for them, and those who hold the heap's or
+  the image's semaphore do not take it. The task at 0x6F08EBFA (priority 4, makes smaller pictures) waits longer. If the camera freezes in a sequence, look here first.
 - Stack: the stills task has 0x1700 bytes and is about 0x400 deep at `img_exec` (its top, 0x6076FE1C, from test 9's IMG_CTRL address and the frames of the six functions above it), so some 4.8 KB are left. On
   the E-P2 the same code runs in a task with the same 0x1700 bytes.
 
