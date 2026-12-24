@@ -1,0 +1,19 @@
+# Which look each film mode of the Panasonic GF1 gets. Edit it here, or with the page: uv run looklab gf1pick
+# Then build the update file: uv run looklab gf1build
+#
+# A slot holds a look's id (a file name in looks/ without .json), the path of a look file of your own such as
+# "out/edits/MyLook.json", or "" for Panasonic's original.
+
+[slots]
+standard = ""          # best left original, to compare with; Standard B&W changes with it
+dynamic = ""
+nature = ""
+smooth = ""
+nostalgic = "Portra400"
+vibrant = ""
+dynamic-bw = ""        # black and white looks only, tone only
+smooth-bw = ""
+
+[image]
+# The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
+last_build = 0x32

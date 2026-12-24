@@ -1,0 +1,171 @@
+"""The GF1 slots file, its builds and the page's server (looklab/gf1slots.py)."""
+
+import hashlib
+import json
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+from conftest import stock_image
+from test_gf1 import needs_stock, stock
+
+np = pytest.importorskip("numpy")
+pytest.importorskip("scipy")
+pytest.importorskip("PIL")
+
+from looklab import camera, gf1, gf1colour, gf1slots, looks  # noqa: E402
+from lumixfw import patch as patcher  # noqa: E402
+
+TEXT = gf1slots.SLOTS.read_text(encoding="utf-8")
+EMPTY = dict.fromkeys(gf1slots.NAMES, "")
+# Portra 400 in Nostalgic with build 0x32: the image of GF1 test 3 (docs/notes/gf1/README.md)
+ON_THE_CAMERA = "d7c58501b7c518eec73fe288f91ea1aa15d2d89c59bbe3f43606bfd9cdf88cb6"
+
+pytestmark = pytest.mark.xdist_group("gf1slots")  # one process: `maker` keeps what it has worked out
+
+
+@pytest.fixture(scope="module")
+def maker(tmp_path_factory):
+    return gf1slots.Maker(camera.Camera.from_stock(stock_image()), stock(), own=tmp_path_factory.mktemp("edits"))
+
+
+def file(tmp_path, last=0x31, **picks):
+    path = tmp_path / "gf1.toml"
+    path.write_text(gf1slots.rewrite(TEXT, gf1slots.Slots({**EMPTY, **picks}, last)), encoding="utf-8", newline="\n")
+    return path
+
+
+def test_the_kept_file_is_good_and_names_known_looks():
+    ids = {x.id for x in looks.load()}
+    for name in filter(None, gf1slots.parse(TEXT).picks.values()):
+        assert name in ids or name.endswith(".json")
+
+
+def test_rewriting_keeps_the_comments():
+    slots = gf1slots.Slots({**EMPTY, "smooth": "out/edits/My look.json", "dynamic-bw": "TriX"}, 0x41)
+    new = gf1slots.rewrite(TEXT, slots)
+    assert gf1slots.parse(new) == slots
+    assert [x.partition("#")[2] for x in new.splitlines()] == [x.partition("#")[2] for x in TEXT.splitlines()]
+
+
+@pytest.mark.parametrize("old, new", [
+    ("[slots]", "[slot]"), ('vibrant = ""', ""), ('vibrant = ""', "vibrant = 3"), ('vibrant = ""', 'vivid = ""'),
+    ("last_build", "first_build"), ("[slots]", "[slots"), ('vibrant = ""', 'vibrant = ""\nextra = ""')])
+def test_a_bad_file_is_refused(old, new):
+    text = gf1slots.rewrite(TEXT, gf1slots.Slots(EMPTY, 0x32))
+    assert old in text
+    with pytest.raises(gf1slots.SlotError):
+        gf1slots.parse(text.replace(old, new, 1))
+
+
+def test_a_name_cannot_break_out_of_the_file():
+    with pytest.raises(gf1slots.SlotError):
+        gf1slots.rewrite(TEXT, gf1slots.Slots({**EMPTY, "smooth": 'x"\nlast_build = 1'}, 0x32))
+
+
+@needs_stock
+def test_a_build_gives_the_image_that_ran_on_the_camera(maker, tmp_path):
+    path = file(tmp_path, nostalgic="Portra400")
+    got = maker.build(path, tmp_path / "out")
+    assert got["build"] == 0x32 and got["sha256"] == ON_THE_CAMERA
+    assert hashlib.sha256((tmp_path / "out" / "GF1__122.bin").read_bytes()).hexdigest() == ON_THE_CAMERA
+    assert gf1slots.parse(path.read_text(encoding="utf-8")).last_build == 0x32
+
+
+@needs_stock
+def test_every_slot_at_once(maker, tmp_path):
+    picks = dict(zip(EMPTY, ["Ektar100", "Kodachrome", "Gold200", "ClassicNeg", "Portra400", "Velvia", "TriX", "HP5"]))
+    maker.build(file(tmp_path, last=0x40, **picks), tmp_path / "out")
+    data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
+    assert patcher.header(data)["build"] == 0x41
+    for mode, name in picks.items():
+        curves, colours = maker.make(mode, maker.find(name))
+        assert all(gf1.decode(data[m.at:m.at + gf1.SIZE]) == m.new for m in curves)
+        assert all(gf1colour.read(data, c.at) == c.new for c in colours) and bool(colours) != mode.endswith("-bw")
+
+
+@needs_stock
+@pytest.mark.parametrize("picks", [{}, {"dynamic": "TriX"}, {"dynamic-bw": "Velvia"}, {"smooth": "NoSuchLook"}])
+def test_a_build_that_makes_no_sense_changes_nothing(maker, tmp_path, picks):
+    path = file(tmp_path, **picks)
+    before = path.read_bytes()
+    with pytest.raises(gf1slots.SlotError):
+        maker.build(path, tmp_path / "out")
+    assert path.read_bytes() == before and not (tmp_path / "out" / "GF1__122.bin").exists()
+
+
+@needs_stock
+def test_a_look_of_your_own(maker, tmp_path):
+    mine = maker.own / "Mine.json"
+    mine.write_text((looks.LOOKS_DIR / "Velvia.json").read_text(encoding="ascii"), encoding="ascii")
+    try:
+        key = mine.as_posix()
+        assert key in maker.choices()
+        assert maker.edits({"vibrant": key}).splitlines()[1:] == maker.edits({"vibrant": "Velvia"}).splitlines()[1:]
+    finally:
+        mine.unlink()
+
+
+@needs_stock
+@pytest.mark.parametrize("mode", ["standard", "vibrant"])
+def test_a_picture_can_be_undone(maker, mode):
+    tables = gf1colour.read(maker.image, gf1colour.places(mode, gf1slots.MIDDLE, 1))
+    q = gf1colour.samples()
+    shown = gf1colour.to_rgb(gf1colour.picture(q, tables))
+    keep = np.all((shown > 0) & (shown < 1), -1)
+    back = gf1slots.undo(shown[keep], tables)
+    assert np.quantile(np.abs(gf1colour.picture(back, tables) - gf1colour.picture(q[keep], tables)), 0.99) < 0.004
+
+
+def photo(maker, light=1):
+    rgb = np.random.default_rng(3).uniform(0.2, 0.7, (12, 16, 3))
+    return gf1slots.Photo("p.jpg", rgb, light, maker.image)
+
+
+@needs_stock
+def test_previews(maker, tmp_path):
+    session = gf1slots.Session(maker, file(tmp_path), tmp_path / "out")
+    session.photos.append(photo(maker))
+    assert np.abs(session.preview(0, "standard", "") - session.photos[0].rgb).max() < 0.02
+    grey = session.preview(0, "dynamic-bw", "TriX")
+    assert np.ptp(grey, -1).max() == 0
+    assert np.abs(session.preview(0, "nostalgic", "Portra400") - session.preview(0, "nostalgic", "")).mean() > 0.02
+    with pytest.raises(gf1slots.SlotError, match="not a GF1 JPEG"):
+        session.add_photo(b"no", "no.jpg")
+
+
+@needs_stock
+def test_the_page(maker, tmp_path):
+    path = file(tmp_path)
+    session = gf1slots.Session(maker, path, tmp_path / "out")
+    httpd = gf1slots.server(session, 0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+
+    def ask(where, body=None, headers=None):
+        data = None if body is None else json.dumps(body).encode()
+        request = urllib.request.Request(base + where, data, {"X-EP2": "1"} if headers is None else headers)
+        with urllib.request.urlopen(request, timeout=60) as r:
+            return r.read()
+
+    def refused(*args, **kw):
+        with pytest.raises(urllib.error.HTTPError) as e:
+            ask(*args, **kw)
+        return e.value.code, e.value.read().decode()
+    try:
+        assert b"GF1 look slots" in ask("/")
+        state = json.loads(ask("/state"))
+        picks = {**state["picks"], "vibrant": "Velvia"}
+        assert refused("/save", {"picks": picks, "version": state["version"]}, headers={})[0] == 403
+        assert refused("/state", headers={"Host": "elsewhere.example"})[0] == 403
+        assert "cannot go in" in refused("/save", {"picks": {**picks, "smooth": "TriX"}, "version": state["version"]})[1]
+        after = json.loads(ask("/save", {"picks": picks, "version": state["version"]}))
+        assert gf1slots.parse(path.read_text(encoding="utf-8")).picks["vibrant"] == "Velvia" == after["picks"]["vibrant"]
+        assert "changed outside" in refused("/save", {"picks": picks, "version": state["version"]})[1]
+        built = json.loads(ask("/build", {"version": after["version"]}))
+        assert built["built"]["build"] == 0x32 == built["state"]["last_build"]
+        assert json.loads(ask("/notes", {"mode": "vibrant", "look": "Aerochrome"}))["miss"] > 10
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

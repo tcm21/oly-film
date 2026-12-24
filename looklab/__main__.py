@@ -9,6 +9,8 @@
     uv run looklab fit FILE.cube|FILE.xmp|EXPORTED-CHART.jpg --stock <OLY_E_070_1302_0000_0000.BIN> [--id ID] [--out out/fits]
     uv run looklab card REPLACE=LOOKFILE ... [--out out/FILMFX.LKS]
     uv run looklab gf1 LOOK|FILE.json --mode MODE --stock <OLY_E_070_1302_0000_0000.BIN> --gf1 <GF1__122.bin>
+    uv run looklab gf1pick [PHOTO.JPG ...] [--port 8766]
+    uv run looklab gf1build
 
 `header` writes the plugin's look table. Run it after changing a file in looks/; the tests fail
 while the two differ.
@@ -38,6 +40,10 @@ look of looks/ and a look file to take its place, whose file name is the new loo
 `gf1` writes a look's tone and colour as the curves and colour tables of a Panasonic GF1 film mode, in a text
 file for `gf1fw patch --edits` (`--tone-only`: just the curves). It makes no firmware image. One look was tried
 on a camera.
+
+`gf1pick` serves a page on this computer that puts looks in the GF1's film modes and shows them on GF1 JPEGs (taken
+in Standard, contrast 0). It writes looks/gf1.toml, which can be edited by hand too. `gf1build` makes the update file
+of that slots file; so does the page's button.
 """
 
 import argparse
@@ -154,6 +160,35 @@ def edit(a: argparse.Namespace) -> None:
             OSError) as e:
         raise SystemExit(f"looklab: {e}")
     print(f"look editor: http://127.0.0.1:{server.server_address[1]}  (Ctrl+C to stop)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+def gf1_slots(a: argparse.Namespace) -> None:
+    from lumixfw.patch import Gf1Error
+
+    from . import camera, gf1, gf1slots
+
+    try:
+        maker = gf1slots.Maker(camera.Camera.from_stock(a.stock.read_bytes()), a.gf1.read_bytes())
+        if a.cmd == "gf1build":
+            got = maker.build(a.slots)
+            print("\n".join(got["slots"]))
+            print(f"{got['path']}  build {got['build']:#x}  sha256 {got['sha256']}")
+            print("Check the copy on the card with 'uv run gf1fw check'. An interrupted update can leave the camera unable to start.")
+            return
+        session = gf1slots.Session(maker, a.slots)
+        for path in a.photos:
+            session.add_photo(path.read_bytes(), path.name)
+        session.state()  # a bad slots file is better said here
+        server = gf1slots.server(session, a.port)
+    except (gf1slots.SlotError, looks.LookError, gf1.CurveError, Gf1Error, ValueError, OSError) as e:
+        raise SystemExit(f"looklab: {e}")
+    print(f"GF1 look slots: http://127.0.0.1:{server.server_address[1]}  (Ctrl+C to stop)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -335,8 +370,21 @@ def main() -> None:
     p.add_argument("--tone-only", action="store_true", help="leave the mode's colour tables alone")
     p.add_argument("--out", type=Path, help="default out/gf1/LOOK-MODE.txt")
     p.add_argument("--looks", type=Path, default=looks.LOOKS_DIR)
+    firmware = looks.LOOKS_DIR.parents[1] / "firmware"
+    for name, what in ("gf1pick", "a page that puts looks in the GF1's film modes"), ("gf1build", "the GF1 update file of the slots file"):
+        q = sub.add_parser(name, help=what)
+        if name == "gf1pick":
+            q.add_argument("photos", type=Path, nargs="*", metavar="PHOTO", help="GF1 JPEGs in Standard, contrast 0, to preview on")
+            q.add_argument("--port", type=int, default=8766)
+        q.add_argument("--slots", type=Path, default=looks.LOOKS_DIR / "gf1.toml", help="default looks/gf1.toml")
+        q.add_argument("--stock", type=Path, default=firmware / "ep2-1.3" / "OLY_E_070_1302_0000_0000.BIN",
+                       help="the stock E-P2 1.3 image (the looks are defined on it)")
+        q.add_argument("--gf1", type=Path, default=firmware / "gf1-1.22" / "GF1__122.bin", help="the stock GF1 1.22 update file")
     a = ap.parse_args()
 
+    if a.cmd in ("gf1pick", "gf1build"):
+        gf1_slots(a)
+        return
     if a.cmd == "edit":
         edit(a)
         return

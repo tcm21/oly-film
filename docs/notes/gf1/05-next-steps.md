@@ -98,9 +98,11 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **GF1 test 3 passed (Dec 24): Portra 400's tone and colour in Nostalgic**, `out/gf1/portra400-nostalgic/GF1__122.bin`, sha256 `d7c58501...df88cb6`, build 0x32, from the update menu. Colour 2.6 of 255 from the look on average
   over the scene, as the model said (README, "A look's colour"). Dynamic is stock again. Photos: `flashtest/gf1/03-portra400-nostalgic/`.
 - **Next:** `gf1usb read` with this image on the camera. Reds going orange: the author keeps it for now (Dec 24).
-- **GF1 test 4 passed (Dec 24, no flash): the look holds on every hue in daylight and warm light, and the tungsten tables are decoded** (README). Later: more looks in one image, live view, movies.
+- **GF1 test 4 passed (Dec 24, no flash): the look holds on every hue in daylight and warm light, and the tungsten tables are decoded** (README). 
+- **Looks in slots: done (Dec 24).** `looks/gf1.toml`, `looklab gf1pick` and `looklab gf1build` (README, "Looks in slots"). No image with several looks has been on the camera.
+- **Next:** the author fills the slots; one flash with several looks. Later: live view, movies.
 - Not started: task 6 below.
-- The camera now runs test 3's image (above). The next image needs `--build 0x33`. Nothing pushed.
+- The camera now runs test 3's image (above). The next image needs another build word (0x33; `gf1build` counts by itself). Nothing pushed.
 
 ## Open work (most useful first)
 

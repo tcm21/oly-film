@@ -271,4 +271,10 @@ Near greys 1.5 and 0.6. Worst: red in daylight 6.8 (23.3), cyan in daylight 6.4 
 - Strong orange and yellow stay a little weaker than the look, pale warm walls a little stronger.
 - The look turns a red ball orange, on the camera and in the target alike: that is the look's own matrix on the GF1's red, not a fault of the tables (hue 20 degrees from the look, 3 from the change of light).
 
+### Looks in slots (Dec 24)
+
+`looks/gf1.toml` says which look each of the eight film modes gets; `looklab gf1pick` (page) and hand edits both change that one file, and `looklab gf1build` makes the image from it. The page refuses to
+save over a change made elsewhere. `last_build` in the file goes up with each build, since the camera only takes an image with another build word than its own.
+The slots file of test 3 (Portra 400 in Nostalgic, 0x32) gives the image of that test byte for byte. The page's preview of Nostalgic differs from the camera's own photo of test 3 by 2.9 of 255 on average.
+
 Way back from a bad flash: [10-recovery.md](10-recovery.md).

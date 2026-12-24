@@ -41,6 +41,8 @@ An experiment, not an Olympus camera: the E-P2 and XZ-1 camera tests and hashes 
 - `looklab/gf1.py` and `gf1colour.py`, which stay in `looklab/` because they use the looks and the E-P2 camera model (`uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>`): a look's tone and
   colour as a GF1 film mode's curves and colour tables, in a text file for `gf1fw patch --edits`. Do not commit those files: they are computed from
   the cameras' own curves. Same limits.
+- `looks/gf1.toml`: which look each GF1 film mode gets. Edit it by hand, or with `uv run looklab gf1pick [GF1 JPEG ...]`, a page on this computer that also shows the looks on
+  photos taken in Standard, contrast 0. `uv run looklab gf1build` (or the page's button) makes `out/gf1/slots/GF1__122.bin`, each time with the next build number. Code: `looklab/gf1slots.py`.
 - `lumixfw/ahx.py` (`uv run gf1ahx`): GF1 recovery file from the stock file or a backup. Same limits.
 - `lumixfw/usbread.py` (`uv run --group usb gf1usb`): read-only backup of a GF1's flash over USB. Used on a GF1;
   see `docs/notes/gf1/10-recovery.md`.

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GF1 look slots</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #1b1b1b; color: #ddd; display: flex; min-height: 100vh; }
+aside { width: 400px; flex: none; padding: 16px; background: #252525; box-sizing: border-box; }
+main { flex: 1; padding: 16px; min-width: 0; }
+h1 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+select, button { font: inherit; color: inherit; background: #333; border: 1px solid #555; border-radius: 4px; padding: 5px 9px; }
+button { cursor: pointer; }
+button.main { background: #2f5d8a; border-color: #4a7fb5; }
+:focus-visible { outline: 2px solid #7ab4ee; outline-offset: 1px; }
+.slot { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 8px; border-left: 3px solid transparent; }
+.slot.on { border-color: #7ab4ee; background: #2e2e2e; }
+.slot button { text-align: left; background: none; border-color: transparent; padding: 5px 4px; }
+.slot button:hover { border-color: #555; }
+.slot select { width: 100%; min-width: 0; }
+.slot p { grid-column: 2; margin: 0; font-size: 12px; color: #aaa; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+.hint { color: #aaa; margin: 0 0 10px; font-size: 13px; overflow-wrap: anywhere; }
+.slot p.warn, .warn { color: #ffb347; }
+.ok { color: #8fd08f; }
+#views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 12px; align-items: start; }
+figure { margin: 0; min-width: 0; }
+figure img { width: 100%; display: block; min-height: 120px; background: #222; }
+figcaption { padding: 2px 0 4px; color: #bbb; }
+#said { overflow-wrap: anywhere; }
+#said ol { padding-left: 20px; }
+[hidden] { display: none !important; }
+@media (max-width: 900px) { body { display: block; } aside { width: auto; } }
+</style>
+<aside>
+  <h1>GF1 look slots</h1>
+  <p class="hint">Click a film mode to see it on the photo. Saved in <span id="file"></span></p>
+  <div id="slots"></div>
+  <div class="row">
+    <button id="save" class="main">Save</button>
+    <button id="build">Save and build update file</button>
+    <button id="undo">Undo changes</button>
+  </div>
+  <div id="said" aria-live="polite"></div>
+</aside>
+<main>
+  <div class="row">
+    <label>Photo <select id="photo"></select></label>
+    <button id="open">Open a GF1 JPEG…</button><input type="file" id="pick" accept=".jpg,.jpeg,image/jpeg" hidden>
+  </div>
+  <p class="hint">Photos must be taken in Standard with contrast 0. The previews are computed, not taken by the camera.</p>
+  <div id="views">
+    <figure><figcaption id="origcap"></figcaption><img id="original" alt="the photo in the original film mode"></figure>
+    <figure><figcaption id="lookcap"></figcaption><img id="look" alt="the photo with the chosen look"></figure>
+    <figure><figcaption>Standard, original</figcaption><img id="standard" alt="the photo in Panasonic's Standard"></figure>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let state, current = "nostalgic";
+const picks = () => Object.fromEntries(Object.keys(state.modes).map(m => [m, $("s-" + m).value]));
+const dirty = () => Object.entries(picks()).some(([m, v]) => v !== state.picks[m]);
+
+function say(text, kind = "", steps = []) {
+  const p = Object.assign(document.createElement("p"), { textContent: text, className: kind });
+  const ol = document.createElement("ol");
+  ol.append(...steps.map(s => Object.assign(document.createElement("li"), { textContent: s })));
+  $("said").replaceChildren(p, ...(steps.length ? [ol] : []));
+}
+async function post(path, body, headers = {}) {
+  const r = await fetch(path, { method: "POST", headers: { "X-EP2": "1", ...headers }, body });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+  return r;
+}
+async function note(mode) {
+  const p = $("n-" + mode), look = $("s-" + mode).value;
+  if (!look) { p.textContent = ""; p.className = ""; return; }
+  p.textContent = "…";
+  try {
+    const n = await (await post("/notes", JSON.stringify({ mode, look }))).json();
+    if ($("s-" + mode).value !== look) return;
+    p.textContent = n.text;
+    p.className = n.miss >= 5 ? "warn" : "";
+  } catch (e) { p.textContent = e.message; p.className = "warn"; }
+}
+const wanted = {};
+async function show(img, mode, look) {
+  const mark = wanted[img] = {};
+  if (!state.photos.length) return;
+  try {
+    const r = await post("/preview", JSON.stringify({ photo: +$("photo").value, mode, look }));
+    const url = URL.createObjectURL(await r.blob());
+    if (wanted[img] !== mark) return URL.revokeObjectURL(url);
+    if ($(img).src) URL.revokeObjectURL($(img).src);
+    $(img).src = url;
+  } catch (e) { if (wanted[img] === mark) say(e.message, "warn"); }
+}
+function select(mode) {
+  current = mode;
+  for (const m in state.modes) {
+    $("r-" + m).classList.toggle("on", m === mode);
+    $("b-" + m).setAttribute("aria-pressed", m === mode);
+  }
+  const s = $("s-" + mode), name = state.modes[mode];
+  $("origcap").textContent = `${name}, original`;
+  $("lookcap").textContent = s.value ? `${name} with ${s.selectedOptions[0].text}` : `${name}: no look chosen`;
+  show("original", mode, "");
+  show("look", mode, s.value);
+}
+function fill(keep = {}) {
+  $("file").textContent = state.file;
+  $("slots").replaceChildren(...Object.entries(state.modes).map(([mode, name]) => {
+    const row = Object.assign(document.createElement("div"), { className: "slot", id: "r-" + mode });
+    const b = Object.assign(document.createElement("button"), { type: "button", id: "b-" + mode, textContent: name });
+    const s = Object.assign(document.createElement("select"), { id: "s-" + mode });
+    s.setAttribute("aria-label", `Look for ${name}`);
+    const fits = state.looks.filter(l => l.bw === mode.endsWith("-bw")), own = fits.filter(l => l.own);
+    s.append(new Option("Original", ""), ...fits.filter(l => !l.own).map(l => new Option(l.label, l.name)));
+    if (own.length) {
+      const g = Object.assign(document.createElement("optgroup"), { label: "Your looks" });
+      g.append(...own.map(l => new Option(l.label, l.name)));
+      s.append(g);
+    }
+    s.value = keep[mode] ?? state.picks[mode];
+    b.addEventListener("click", () => select(mode));
+    s.addEventListener("change", () => { note(mode); select(mode); say(dirty() ? "Not saved yet." : ""); });
+    row.append(b, s, Object.assign(document.createElement("p"), { id: "n-" + mode }));
+    return row;
+  }));
+  Object.keys(state.modes).forEach(note);
+  select(current);
+}
+function photos(at) {
+  $("photo").replaceChildren(...state.photos.map((n, i) => new Option(n, i)));
+  if (at !== undefined) $("photo").value = at;
+  if (!state.photos.length) say("Open a GF1 JPEG to see previews.");
+  show("standard", "standard", "");
+}
+async function save() {
+  state = await (await post("/save", JSON.stringify({ picks: picks(), version: state.version }))).json();
+}
+$("save").addEventListener("click", async () => {
+  try { await save(); say("Saved.", "ok"); } catch (e) { say(e.message, "warn"); }
+});
+$("build").addEventListener("click", async () => {
+  $("build").disabled = true;
+  say("Building…");
+  try {
+    await save();
+    const got = await (await post("/build", JSON.stringify({ version: state.version }))).json(), b = got.built;
+    state = got.state;
+    say(`Built image 0x${b.build.toString(16)}: ${b.path}`, "ok", [
+      "Copy it to the top level of the card, eject, put the card back in, and check the copy: " +
+        "uv run gf1fw check J:/GF1__122.bin (J: is your card)",
+      `The file's sha256 is ${b.sha256}`,
+      "In the camera, with a full battery: switch on normally, press PLAYBACK, choose Yes.",
+      "Do not touch the camera until it restarts. An interrupted update can leave it unable to start."]);
+  } catch (e) { say(e.message, "warn"); }
+  $("build").disabled = false;
+});
+$("undo").addEventListener("click", async () => {
+  try { state = await (await fetch("/state")).json(); fill(); say("Back to what the file holds."); } catch (e) { say(e.message, "warn"); }
+});
+$("photo").addEventListener("change", () => { show("standard", "standard", ""); select(current); });
+$("open").addEventListener("click", () => $("pick").click());
+$("pick").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  say("Reading the photo…");
+  try {
+    const got = await (await post("/photo", f, { "X-Name": f.name.replace(/[^\x20-\x7e]/g, "_") })).json();
+    state.photos = got.photos;
+    say("");
+    photos(got.photo);
+    select(current);
+  } catch (err) { say(err.message, "warn"); }
+  e.target.value = "";
+});
+addEventListener("beforeunload", e => { if (state && dirty()) e.preventDefault(); });
+(async () => {
+  const r = await fetch("/state"), got = await r.json();
+  if (!r.ok) return say(got.error, "warn");
+  state = got;
+  fill();
+  photos();
+})();
+</script>
+</html>
