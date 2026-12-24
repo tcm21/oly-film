@@ -1,12 +1,12 @@
 # XZ-1 camera test 11: the looks with grain
 
-Prepared Dec 24, 2026. **Part A passed the same day; part B, the flash, not done.** Steps: `flashtest/xz1/11-grain-looks/README.txt`. Part A runs the plugin from the card, part B flashes it.
+Prepared Dec 24, 2026. **Both parts passed the same day: it is flashed.** Steps: `flashtest/xz1/11-grain-looks/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |
 |---|---|
 | Plugin `FILMDEV.BIN` (15,536 bytes) | `316b38e81f31a18a37578a028f6890fa9d3eeab65adeb460be5d9dc18edbdbcb` |
 | New image `DCOLYMP/E0719999.BIN` | `4c70304848606da11de426b1c08b9f693cf565783d19af0a57a1ca81d7b00f45` |
-| Fallback (on the camera now, test 8) | `36565fb8254c51893dea40a8bcd0eb98235400376f4a6031d63cfbbcb34fef71` |
+| Fallback (test 8, on the camera before) | `36565fb8254c51893dea40a8bcd0eb98235400376f4a6031d63cfbbcb34fef71` |
 
 ## What is new in `plugin/xzlook`
 
@@ -52,3 +52,13 @@ Prepared Dec 24, 2026. **Part A passed the same day; part B, the flash, not done
    A photo already holds a frame of its own among these 8, and a sequence takes all 8, so the camera has to cope with that when it goes to an art filter or a movie; ours are held only while the photo holds its own.
 2. **A photo without grain in a sequence after one with it is compressed too hard** (290: 1.7 MB, quality number 51 taken over from the photo before). Fix: for such a photo, ask the camera's loop for a measuring pass
    first (mode 1, +0x8E = 3, as for the first photo).
+
+## Result of part B, the flash (Dec 24)
+
+**Passed.** `flashtest/xz1/11-grain-looks/result/b/`: PC240309 to PC240316, all ISO 200, no `FILMFX.CFG` on the card.
+
+- Vivid (309), Flat (311, 313 to 316) and Portrait (312) have the grain; Natural (310) has none. So the flashed plugin runs, with HIGH as its default.
+- There is no log and so no seed. `tools/xz1/grain_find.py` finds the texture without one: a grain row is one run of 3648 texture bytes. In the seven photos all 20 rows tried match (peak 23 or more standard
+  deviations), in Natural none does (5). The strength is that of test 10's HIGH photos (gain 0.29 to 0.35; HIGH there 0.30 to 0.36, STANDARD 0.14 to 0.16).
+- All four fast photos (313 to 316, over about 4 seconds) have grain, and none is over-compressed (4.2 MB each). Only the JPEGs were copied, so whether these were RAW + JPEG is not known; the two gaps above stay open.
+- Not reported either way: how fast the camera starts.

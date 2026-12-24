@@ -1,13 +1,13 @@
 # XZ-1: next steps (open items only)
 
-Dec 24, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md), [07 (test 8, passed)](07-toning-test.md), [08 (test 9, passed)](08-grain-room-test.md), [09 (test 10, passed)](09-grain-test.md).
+Dec 24, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md), [07 (test 8, passed)](07-toning-test.md), [08 (test 9, passed)](08-grain-room-test.md), [09 (test 10, passed)](09-grain-test.md), [10 (test 11, passed)](10-grain-looks-test.md).
 
-**Where it stands:** the film looks are flashed, now with toning too (test 8, image `36565fb8...`, plugin `xzlook` `52777caa...`). The picture mode picks the look: Vivid Teal Orange,
+**Where it stands:** the film looks are flashed, now with grain too (test 11, image `4c703048...`, plugin `xzlook` `316b38e8...`). The picture mode picks the look: Vivid Teal Orange,
 Natural stock, Flat Portra 400, Portrait Reggie Portra, Monotone stock; `FILMFX.CFG` changes them. They are in the JPEG, live view, movies and RAW Data
 Edit. The loader still runs a `FILMDEV.BIN` from the card first. The first stage (one look, chosen in a card file) is done.
 
-**Next: choosing a look on the camera** (item 6.1), first a search on the PC for the menu tables and the button queue. Item 2 can be done at any time. The looks with grain (item 6.5) passed from the card (test 11, part A), not flashed yet.
-The fallback of the next flash is `flashtest/xz1/8-toning/DCOLYMP/E0719999.BIN`.
+**Next: choosing a look on the camera** (item 6.1), first a search on the PC for the menu tables and the button queue. Item 2 can be done at any time. Two gaps in the grain are left for later (item 6.5).
+The fallback of the next flash is `flashtest/xz1/11-grain-looks/DCOLYMP/E0719999.BIN`.
 Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.
 
 ## 1. Memory check (camera test 3, passed Dec 23)
@@ -87,7 +87,7 @@ In the order suggested; each is its own piece of work.
    - [x] Run: camera test 10, passed (Dec 24), [09](09-grain-test.md): the exact grain at all three strengths, same colours, about 0.7 s longer. RAW Data Edit has it too.
    - [x] In `xzlook`, with `xzlook.grain` in `FILMFX.CFG`, HIGH by default (the author, Dec 24), and two borrowed raw frames when the heap has no room: built, with simulator tests (Dec 24).
    - [x] Camera test 11, part A, passed (Dec 24), [10](10-grain-looks-test.md): the looks with grain, borrowed raw frames, RAW Data Edit, movie.
-   - [ ] **Part B, the flash: the author's go-ahead for this version is given (Dec 24).** To be done on the camera. After it: `cameras/xz1/camera.toml`, the notes index and the fallback line above.
+   - [x] Flashed: camera test 11, part B, passed (Dec 24). Its hashes are in `cameras/xz1/camera.toml`.
    - [ ] **Later (the author, Dec 24): two gaps**, details in [10](10-grain-looks-test.md). A changed plugin has to run from the card again.
          1. RAW + JPEG taken fast: the second, sometimes the third photo has no grain. Let `gr_take_frames` borrow raw frames 5 to 8 too, after 1 to 4 (`GR_FRAMES_OURS`).
          2. In a sequence, a photo without grain after one with it is compressed too hard (it takes over the quality number): let it measure first (mode 1, +0x8E = 3).
