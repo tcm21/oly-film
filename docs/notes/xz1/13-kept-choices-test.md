@@ -1,6 +1,6 @@
 # XZ-1 camera test 13: the menu's choices are kept over power-off
 
-Prepared Dec 24, 2026, **not run yet.** Steps: `flashtest/xz1/13-kept-choices/README.txt`. Part A runs the plugin from the card, part B flashes it (needs the author's go-ahead after A).
+Prepared Dec 24, 2026. **Part A passed the same day; part B, the flash, not done.** Steps: `flashtest/xz1/13-kept-choices/README.txt`. Part A runs the plugin from the card, part B flashes it (needs the author's go-ahead after A).
 
 | File | sha256 |
 |---|---|
@@ -23,6 +23,22 @@ Prepared Dec 24, 2026, **not run yet.** Steps: `flashtest/xz1/13-kept-choices/RE
   with the camera's Picture Mode; no change, no write; a damaged record or block gives the file's looks; a block that is not as expected is left alone. Only the flash task, the interrupt switch and debug text are stand-ins.
 - In the stock image: the camera's values end at +0xCA82 of 0x10000, and no address behind them is anywhere in the main code.
 - Faults put in on purpose: 8 of 10 found; the other two change nothing that can be seen (another free place in the tail; a look that is the file's anyway).
-- **Not covered:** that the camera has loaded its settings when the plugin starts (the log says so: "choices kept", 3 = no place), and that a normal power-off saves this block even when none of the camera's own settings changed (step 6 of part A). If step 6 fails and step 4 passes, the place is right and only
+- **Not covered on the PC (part A did):** that the camera has loaded its settings when the plugin starts (the log says so: "choices kept", 3 = no place), and that a normal power-off saves this block even when none of the camera's own settings changed (step 6 of part A). If step 6 fails and step 4 passes, the place is right and only
   the trigger is missing: look for a "settings changed" mark near the callers of `FUN_6edde8e1`.
 - In the log, "choices kept" should be 0 at the first start, 1 in steps 4 to 6 and 8, 2 in step 7.
+
+## Result of part A (Dec 24)
+
+**Passed.** `flashtest/xz1/13-kept-choices/result/a/`: PC240321 to PC240323 with their RAWs, and the log of six starts. The author: nothing unusual.
+
+| Start | "Choices kept" | Looks (Vivid, Natural, Flat, Portrait) | Grain |
+|---|---|---|---|
+| first | 0 none | Teal Orange, Off, Portra 400, Reggie Portra | 3 3 3 3 |
+| step 4 | 1 found | Velvia, Tri-X, Portra 400, Reggie Portra | 1 3 3 0 |
+| step 5, battery out | 1 | the same | the same |
+| step 6, only Vivid's grain changed | 1 | the same | **2** 3 3 0 |
+| step 7, the other file | 2 | Teal Orange, Off, Gold 200, Reggie Portra | 3 3 3 3 |
+| step 8, the first file again | 1 | Velvia, Tri-X, Portra 400, Reggie Portra | 2 3 3 0 |
+
+- **A change of ours alone is saved at a normal power-off** (step 6), and the camera has its settings when the plugin starts (never 3).
+- The photos have the look and the grain of their page (Velvia with Low, Tri-X with High, Velvia with Standard). No step, hook or table failed.

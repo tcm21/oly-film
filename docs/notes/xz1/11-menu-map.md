@@ -65,7 +65,7 @@ Open:
 
 - More than 13 values in one list: not possible in one pop-up. Two lists, or a kind 10 screen as for the language, if the 11 looks are too few.
 
-## Where the choice is kept (static; camera test 13 is prepared, [13](13-kept-choices-test.md))
+## Where the choice is kept (camera test 13, part A, passed: [13](13-kept-choices-test.md))
 
 - The camera's settings are values with a 16-bit tag (`{u16 tag, u16 count, values}`, tag & 3 = the size of one, 0 = 4) in blocks in RAM. `FUN_6ec9ebe2` sets them up at the start; the index by tag is at 0x606482A4.
   A setting's number becomes a tag by the table at 0x6EEBC710 (0xD6 Picture Mode: tag 0x9481).
