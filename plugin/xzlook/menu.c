@@ -15,7 +15,7 @@
  * A pop-up holds 15 values, unchecked: Off, 11 looks for all pages and one of the page's own, the look FILMFX.CFG gave it if
  * that is not among the 11. The present value must always be in the list, or MENU could not bring it back.
  *
- * Nothing is saved: after a restart the looks are FILMFX.CFG's again.
+ * main.c keeps the choices over power-off (saved.c).
  */
 #include <oly.h>
 
@@ -198,7 +198,7 @@ static bool mn_as_expected(void)
 	return true;
 }
 
-static void mn_build(const int32_t *slots, unsigned int looks)
+static void mn_build(const int32_t *slots, const uint8_t *own, unsigned int looks)
 {
 	static const char *const levels[MN_LEVELS] = { "Low", "Standard", "High" };
 	uint32_t *item = mn_room, *to;
@@ -228,11 +228,9 @@ static void mn_build(const int32_t *slots, unsigned int looks)
 		item[7] = mn_entry[m][1];
 	}
 	for (unsigned int m = 0; m < MENU_MODES; m++) {
-		unsigned int own = menu_look(m);
-
 		to = mn_pair(mn_looks[m], MN_ID_OFF, 0);
 		for (unsigned int i = 0; i <= MENU_SLOTS; i++) {
-			unsigned int look = i < MENU_SLOTS ? (uint32_t)slots[i] : own;
+			unsigned int look = i < MENU_SLOTS ? (uint32_t)slots[i] : own[m];
 			bool there = !look || look >= looks;
 
 			for (const uint32_t *p = mn_looks[m]; p < to; p += 2)
@@ -253,13 +251,13 @@ static void mn_build(const int32_t *slots, unsigned int looks)
 	}
 }
 
-int menu_start(const int32_t *slots, unsigned int looks)
+int menu_start(const int32_t *slots, const uint8_t *own, unsigned int looks)
 {
 	int err;
 
 	if (!mn_as_expected())
 		return MENU_ETABLE;
-	mn_build(slots, looks);
+	mn_build(slots, own, looks);
 	/* first what our ids need, then the pages that name them */
 	err = oly_hook_install(&oly_hook_gui_label_text);
 	if (!err)

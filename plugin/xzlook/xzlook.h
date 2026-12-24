@@ -5,6 +5,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "saved.h"
+
 #define XL_PICMODES 5u	/* Vivid, Natural, Flat, Portrait, Monotone (camera test 4) */
 
 /* The last build of one picture mode, [0] stills, [1] live view. */
@@ -35,6 +37,7 @@ extern uint8_t xl_grain_of[];	/* the same for each mode: Vivid, Natural, Flat, P
 
 bool xl_compose(int16_t *out, const int16_t *l, const int16_t *m);
 const int16_t *xl_matrix(unsigned int look);
+enum saved_state xl_restore(const int32_t *slots);	/* the menu's choices from before the last power-off */
 bool xl_quiet(void);
 bool xl_report(void);
 

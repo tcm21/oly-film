@@ -63,6 +63,14 @@ Film Look and Grain below Gradation on the pages of Vivid, Natural, Muted and Po
 
 Open:
 
-- **Where the choice is kept.** Now it is lost at power-off. The E-P2 has unused settings; here 384 settings have storage and no user was found, but the search only sees ids given as constants, so this does not show that any is free.
-  The other way is the plugin's own `FILMFX.CFG` on the card, which ties the choice to the card.
 - More than 13 values in one list: not possible in one pop-up. Two lists, or a kind 10 screen as for the language, if the 11 looks are too few.
+
+## Where the choice is kept (static; camera test 13 is prepared, [13](13-kept-choices-test.md))
+
+- The camera's settings are values with a 16-bit tag (`{u16 tag, u16 count, values}`, tag & 3 = the size of one, 0 = 4) in blocks in RAM. `FUN_6ec9ebe2` sets them up at the start; the index by tag is at 0x606482A4.
+  A setting's number becomes a tag by the table at 0x6EEBC710 (0xD6 Picture Mode: tag 0x9481).
+- **The block with the Picture Mode** is 0x10000 bytes at 0x6068BAE0 (described at `*0x6069BAF4`), its copy in flash is seen at 0xAFFDA000, its defaults are at 0x6ECD9460: 632 tags, **used up to +0xCA82**.
+- **Saving** (`FUN_6ec9dc4c`, through `FUN_6ec9f58c`; `FUN_6edde8e1` asks for it): compares the whole block from +8 with the copy, and if anything differs counts up, sums and writes all of it. **Loading** (`FUN_6ec9dbb2`): takes the whole
+  block if version and sum are right; else the defaults are put in place and the rest is left as it is.
+- So the tail is saved with the settings. Ours: 16 bytes at +0xFF00 (`plugin/xzlook/saved.c`).
+- **Not taken: unused settings.** The E-P2's three (tags 0x9A21, 0x9B11, 0x8C31) are here as settings 319, 334 and 95, but the last two tags are read by the image code, and that a setting has no user cannot be shown from constants alone.

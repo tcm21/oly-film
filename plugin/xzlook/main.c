@@ -11,7 +11,7 @@
  *   Natural -> xzlook.natural (Off: the camera's own picture). Monotone is never touched.
  *
  * FILMFX.CFG in the card root changes them, for example xzlook.flat=Gold200, and so do the Film Look and Grain rows in the
- * Picture Mode pages of the menu (menu.c), until the camera is switched off. With a look the build sees Natural, gradation
+ * Picture Mode pages of the menu (menu.c); those are kept over power-off (saved.c) until the file says something else. With a look the build sees Natural, gradation
  * Normal, instead of the mode that picked it: the look was made for Natural, and the curve, the 6-colour stage and the
  * sharpening all follow that one byte of the work block. The byte goes back after the build. The builder compares the work
  * block with what it used last, and that is what it is given here, so nothing goes stale.
@@ -32,6 +32,7 @@
 #include "../filmlook/toning.h"
 #include "grain.h"
 #include "menu.h"
+#include "saved.h"
 #include "xzlook.h"
 
 #pragma GCC diagnostic push
@@ -51,6 +52,7 @@
 #define XL_OFF 0
 #define XL_NATURAL 1u
 #define XL_MONOTONE 4u
+#define XL_KODACHROME 5u
 #define XL_CONTRAST (OLY_WORK_SHARP + 1u)
 #define XL_GRADATION (OLY_WORK_SHARP + 2u)
 #define XL_EXPOSE (OLY_WORK_SHARP + 3u)
@@ -194,10 +196,29 @@ unsigned int menu_look(unsigned int mode)
 	return xl_mode_look(mode);
 }
 
+/* What FILMFX.CFG gave, and what is chosen now, as saved.c keeps them */
+_Static_assert(MAIN_FILM_N <= 32 && MENU_MODES == SAVED_MODES, "a byte a mode");
+static uint8_t xl_base[MENU_MODES];
+
+static void xl_choices(uint8_t *to)
+{
+	for (unsigned int i = 0; i < MENU_MODES; i++)
+		to[i] = SAVED_BYTE(xl_mode_look(i), xl_grain_of[i]);
+}
+
+static void xl_keep(void)
+{
+	uint8_t now[MENU_MODES];
+
+	xl_choices(now);
+	saved_store(xl_base, now);
+}
+
 void menu_look_set(unsigned int mode, unsigned int look)
 {
 	if (look < MAIN_FILM_N)
 		*xl_looks[mode] = (int32_t)look;
+	xl_keep();
 }
 
 unsigned int menu_grain(unsigned int mode)
@@ -209,11 +230,37 @@ void menu_grain_set(unsigned int mode, unsigned int level)
 {
 	if (level <= GRAIN_LEVELS)
 		xl_grain_of[mode] = (uint8_t)level;
+	xl_keep();
+}
+
+/* The kept choices in place of the file's. A look the menu does not offer (its slots changed) stays the file's: the menu has
+   to know the look of every page. */
+enum saved_state xl_restore(const int32_t *slots)
+{
+	uint8_t kept[MENU_MODES];
+	enum saved_state found;
+
+	xl_choices(xl_base);
+	found = saved_load(xl_base, kept);
+	if (found != SAVED_FOUND)
+		return found;
+	for (unsigned int i = 0; i < MENU_MODES; i++) {
+		unsigned int look = SAVED_LOOK(kept[i]);
+		bool offered = !look || look == SAVED_LOOK(xl_base[i]);
+
+		for (unsigned int k = 0; k < MENU_SLOTS; k++)
+			offered |= look == (uint32_t)slots[k];
+		if (offered && look < MAIN_FILM_N)
+			*xl_looks[i] = (int32_t)look;
+		if (SAVED_GRAIN(kept[i]) <= GRAIN_LEVELS)
+			xl_grain_of[i] = SAVED_GRAIN(kept[i]);
+	}
+	return found;
 }
 
 const char *menu_label(unsigned int look)
 {
-	return main_film_labels[look];
+	return look == XL_KODACHROME ? "Kodachrome" : main_film_labels[look];	/* "Kodachrome 64" touches the edge (test 12) */
 }
 
 /* For grain.c, before the still is built: does its picture mode pick a look? */
@@ -498,6 +545,8 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	struct oly_cfg_stats cfg;
 	int read = oly_cfg_init(), upload, still, live, grain, menu = 1;
 	uint32_t changes = 0;
+	int kept = SAVED_NONE;
+	uint8_t own[MENU_MODES];
 	const int32_t slots[MENU_SLOTS] = { xl_slot1, xl_slot2, xl_slot3, xl_slot4, xl_slot5, xl_slot6, xl_slot7, xl_slot8,
 					    xl_slot9, xl_slot10, xl_slot11 };
 
@@ -509,8 +558,12 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	live = oly_hook_install(&oly_hook_img_curve_build89);
 	still = oly_hook_install(&oly_hook_img_curve_build);
 	grain = still ? -1 : grain_start();	/* no grain on a photo without its look */
-	if (xl_menu && !still && !live)
-		menu = menu_start(slots, MAIN_FILM_N);
+	if (xl_menu && !still && !live) {
+		kept = xl_restore(slots);
+		for (unsigned int i = 0; i < MENU_MODES; i++)
+			own[i] = SAVED_LOOK(xl_base[i]);
+		menu = menu_start(slots, own, MAIN_FILM_N);
+	}
 	if (!xl_logging)
 		return;
 	oly_log_start();
@@ -519,6 +572,8 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	oly_log("hooks: still %d, live %d, upload %d (0 = in place)", still, live, upload);
 	oly_log("grain: hooks %d, %s; menu rows %d (0 = in place)", grain, xl_grains[xl_grain], menu);
 	oly_log("settings: file %d, lines set %u, bad %u, unknown %u", read, cfg.applied, cfg.invalid, cfg.unknown);
+	oly_log("choices kept over power-off: %d (0 none, 1 found, 2 for another file, 3 no place)", kept);
+	oly_log("grain by mode: %u %u %u %u", xl_grain_of[0], xl_grain_of[1], xl_grain_of[2], xl_grain_of[3]);
 	oly_log("looks: vivid %s, natural %s, flat %s, portrait %s", main_film_ids[xl_vivid], main_film_ids[xl_natural],
 		  main_film_ids[xl_flat], main_film_ids[xl_portrait]);
 	oly_log_flush();

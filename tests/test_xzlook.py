@@ -37,6 +37,7 @@ def test_the_picture_mode_picks_the_look(tmp_path):
     run = subprocess.run([TOOLCHAIN.tool("run"), "--memory-region", "0x6ec00000,0xb00000",
                           "--memory-region", "0x99200000,0x100",
                           "--memory-region", "0x60621000,0x1000",
+                          "--memory-region", "0x60640000,0x60000",
                           "--memory-region", "0x60871000,0x1000",
                           "--memory-region", "0x9b610000,0x3000", str(elf)],
                          check=False, capture_output=True, text=True, timeout=60)

@@ -380,6 +380,71 @@ static void grain(void)
 	gr_st.any = gr_st.active = 0;
 }
 
+/* The choices of the menu after power-off: the file's, then what saved.c has for them */
+static void started(int32_t vivid, int32_t natural, int32_t flat, int32_t portrait)
+{
+	xl_vivid = vivid;
+	xl_natural = natural;
+	xl_flat = flat;
+	xl_portrait = portrait;
+	for (int i = 0; i < 4; i++)
+		xl_grain_of[i] = 3;
+}
+
+static void kept(void)
+{
+	static const int32_t slots[MENU_SLOTS] = { PORTRA, REGGIE, VELVIA, TEAL, TRIX, 0, 0, 0, 0, 0, 0 };
+	static const int32_t fewer[MENU_SLOTS] = { PORTRA, REGGIE, TEAL, 0, 0, 0, 0, 0, 0, 0, 0 };
+	uint32_t entry = SV_INDEX + (SV_PICTURE_MODE >> 4) * 8;
+
+	started(TEAL, OFF, PORTRA, VISION);
+	check(xl_restore(slots) == SAVED_NO_BLOCK && xl_vivid == TEAL && xl_grain_of[0] == 3, 200);
+	*(volatile uint32_t *)SV_DEVICE = 0x606481F8;		/* the camera has its settings now */
+	*(volatile uint32_t *)0x60648208 = SV_BLOCK;
+	*(volatile uint32_t *)0x6064820C = SV_SIZE;
+	*(volatile uint16_t *)SV_BLOCK = SV_VERSION;
+	*(volatile uint16_t *)entry = SV_PICTURE_MODE;
+	*(volatile uint32_t *)(entry + 4) = SV_BLOCK + 0x100;
+	check(xl_restore(slots) == SAVED_NONE && xl_vivid == TEAL, 201);
+
+	menu_look_set(0, VELVIA);
+	menu_grain_set(0, 1);
+	menu_look_set(1, TRIX);
+	menu_look_set(3, OFF);
+	menu_grain_set(3, 0);
+	started(TEAL, OFF, PORTRA, VISION);
+	check(xl_restore(slots) == SAVED_FOUND, 202);
+	check(xl_vivid == VELVIA && xl_natural == TRIX && xl_flat == PORTRA && xl_portrait == OFF, 203);
+	check(xl_grain_of[0] == 1 && xl_grain_of[1] == 3 && xl_grain_of[2] == 3 && !xl_grain_of[3], 204);
+
+	/* back to the page's own look, which no slot has */
+	menu_look_set(3, VISION);
+	menu_look_set(2, REGGIE);
+	started(TEAL, OFF, PORTRA, VISION);
+	check(xl_restore(slots) == SAVED_FOUND && xl_portrait == VISION && xl_flat == REGGIE && xl_vivid == VELVIA, 205);
+
+	/* the menu no longer offers Velvia and Tri-X: those pages have the file's look, and the kept grain */
+	started(TEAL, OFF, PORTRA, VISION);
+	check(xl_restore(fewer) == SAVED_FOUND && xl_vivid == TEAL && xl_natural == OFF && xl_flat == REGGIE && xl_grain_of[0] == 1, 206);
+
+	/* another file: its looks, until the next choice, which is then kept for it */
+	started(TEAL, OFF, VELVIA, VISION);
+	check(xl_restore(slots) == SAVED_OTHER_FILE && xl_vivid == TEAL && xl_flat == VELVIA && xl_grain_of[0] == 3, 207);
+	menu_look_set(1, PORTRA);
+	started(TEAL, OFF, VELVIA, VISION);
+	check(xl_restore(slots) == SAVED_FOUND && xl_vivid == TEAL && xl_natural == PORTRA && xl_flat == VELVIA, 208);
+	started(TEAL, OFF, VELVIA, VISION);
+	xl_grain_of[2] = 2;					/* xzlook.grain counts too */
+	check(xl_restore(slots) == SAVED_OTHER_FILE, 209);
+	for (unsigned int look = 0; look < 26; look++)		/* names fit the pop-up's box */
+		for (unsigned int n = 0; ; n++) {
+			if (!menu_label(look)[n])
+				break;
+			check(n < 14, 210);
+		}
+	started(TEAL, OFF, PORTRA, REGGIE);
+}
+
 static void print(const int16_t *m, bool ok)
 {
 	char out[9 * 7 + 1];
@@ -536,6 +601,7 @@ void harness_main(void)
 
 	toning();
 	grain();
+	kept();
 
 	for (int k = 0; k < 2; k++)
 		for (unsigned int look = 0; look < 26; look++) {

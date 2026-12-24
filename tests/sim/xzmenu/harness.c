@@ -17,6 +17,7 @@ void stub_load(void), stub_store(void), stub_string(void), object_get(void), obj
 
 static unsigned int looks[MENU_MODES] = { TEAL, 0, PORTRA, ORTHO }, grains[MENU_MODES] = { 3, 3, 3, 3 };
 static const int32_t slots[MENU_SLOTS] = { 1, 2, 3, 7, 5, 8, 12, 13, 19, 22, 24 };
+static const uint8_t own[MENU_MODES] = { TEAL, 0, PORTRA, ORTHO };
 static const char *const names[LOOKS] = {
 	"Off", "Portra", "Reggie", "Gold", "L4", "Kodachrome", "L6", "Ektar", "Velvia", "L9", "L10", "L11", "Classic", "Cinestill",
 	"L14", "L15", "L16", "L17", "L18", "Teal", "L20", "L21", "TriX", "L23", "Acros", "Ortho",
@@ -220,13 +221,13 @@ void harness_main(void)
 
 	/* a table that is not as expected, or a hook that does not go in: nothing changes */
 	*(volatile uint32_t *)0x6F431D18 = 0xDF;
-	check(menu_start(slots, LOOKS) == MENU_ETABLE && untouched(), 8);
+	check(menu_start(slots, own, LOOKS) == MENU_ETABLE && untouched(), 8);
 	*(volatile uint32_t *)0x6F431D18 = 0xDE;
 	refuse = true;
-	check(menu_start(slots, LOOKS) == OLY_HOOK_EBYTES && untouched(), 9);
+	check(menu_start(slots, own, LOOKS) == OLY_HOOK_EBYTES && untouched(), 9);
 	refuse = false;
 	memcpy(copy, (const void *)0x6F43498C, 40);
-	check(!menu_start(slots, LOOKS), 10);
+	check(!menu_start(slots, own, LOOKS), 10);
 	check(!memcmp(copy, (const void *)0x6F43498C, 40) && *(uint32_t *)0x6F434A54 == 0, 11);	/* the items behind the names */
 
 	/* the camera's own items and names are found as before */

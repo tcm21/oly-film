@@ -16,9 +16,10 @@ unsigned int menu_grain(unsigned int mode);
 void menu_grain_set(unsigned int mode, unsigned int level);
 const char *menu_label(unsigned int look);
 
-/* Adds the rows. slots: MENU_SLOTS looks; looks: how many there are, 0 being off. 0, or why nothing was changed. */
+/* Adds the rows. slots: MENU_SLOTS looks for every page; own: one more for each page; looks: how many there are, 0 being off.
+   What a page has now must be among its looks. 0, or why nothing was changed. */
 #define MENU_ETABLE (-10)	/* a table of the camera's is not as expected */
-int menu_start(const int32_t *slots, unsigned int looks);
+int menu_start(const int32_t *slots, const uint8_t *own, unsigned int looks);
 
 extern volatile uint32_t menu_changes;	/* choices made on the camera since start */
 
