@@ -1,12 +1,12 @@
 # XZ-1 camera test 8: toning
 
-Prepared Dec 23, 2026. **Part A passed (Dec 24); part B, the flash, is open.** Steps: `flashtest/xz1/8-toning/README.txt`. Part A runs the plugin from the card, part B flashes it.
+Prepared Dec 23, 2026. **Both parts passed (Dec 24): it is flashed.** Steps: `flashtest/xz1/8-toning/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |
 |---|---|
 | Plugin `FILMDEV.BIN` (10,168 bytes) | `52777caaaad69f180fa73c0918cad5fa70e2489aa31a61bafe9913f7127a157b` |
 | New image `DCOLYMP/E0719999.BIN` | `36565fb8254c51893dea40a8bcd0eb98235400376f4a6031d63cfbbcb34fef71` |
-| Fallback (on the camera now, test 7) | `c7a447072e5a30ec41fbd6af1c992c30c5d4ef79b1f719a5856ddcccbc3583e2` |
+| Fallback (on the camera before, test 7) | `c7a447072e5a30ec41fbd6af1c992c30c5d4ef79b1f719a5856ddcccbc3583e2` |
 
 ## What is new in `plugin/xzlook`
 
@@ -83,3 +83,21 @@ model's toning is in the photos (1: all).
 - **The burst is Velvia, not the default Teal Orange** (`tools/xz1/raw_look.py`, from the RAW files): difference to the model 0.76 to 0.80 for Velvia, 1.53 for Teal Orange. The same
   check names the right look for the six photos of step 5 with a known one. The movie, a minute earlier, has no RAW, so its look is taken to be the same.
 - The 53 ms of step 5 was not seen again, but without the log it would show only as a lost frame.
+
+## Result of part B (Dec 24)
+
+**Flashed, passed** (the author's report and the photos). `result/b/`: PC240219 to PC240224, no log. Differences to the model from the RAW files (`tools/xz1/raw_look.py 219 220 221 222 223 224`):
+
+| Photo | Settings | Look it should have | Difference | Without its toning |
+|---|---|---|---|---|
+| 219 | no file on the card, Vivid | Teal Orange | 0.80 (the closest look) | |
+| 220 | Natural | the camera's own | 0.47 (the closest) | |
+| 221 | Flat | Portra 400 | 0.57 (Reggie Portra 0.56) | |
+| 222 | Portrait | Reggie Portra | 0.53 (Reggie Superia 0.51, Portra 400 0.64) | |
+| 223 | `looks/FILMFX.CFG`, Vivid | Velvia | 0.48 (the closest) | 0.89 |
+| 224 | Portrait | Kodachrome | 0.49 (the closest) | 0.69 |
+
+- **The toning is in the flashed plugin:** 223 and 224 are as close to the model as photos 208 and 211 of part A (0.50 and 0.52).
+- For 221 and 222 the check only narrows it to the soft negative looks: they are too alike here (exposure is left free) to tell apart.
+
+The image on the camera is now `36565fb8...`: use it as the fallback of the next flash (`flashtest/xz1/8-toning/DCOLYMP/E0719999.BIN`).

@@ -1,4 +1,4 @@
-# Olympus XZ-1, firmware 1.5. The film looks are flashed (test 7, Dec 23, 2026). A missing key
+# Olympus XZ-1, firmware 1.5. The film looks are flashed (test 8, Dec 24, 2026). A missing key
 # means "not found yet" (the plugin address and room need a free RAM area, see README.md).
 id = "xz1"
 name = "Olympus XZ-1"
@@ -20,9 +20,9 @@ plugin_load = 0x6F4C0000
 plugin_region = 0x3E000
 
 [known.plugin]
-sha256 = "6559ef8f94ba53d3f31079261d92c96d508f6f8908ea94701f7165317a5fc10f"
-test = "XZ-1 test 7"
+sha256 = "52777caaaad69f180fa73c0918cad5fa70e2489aa31a61bafe9913f7127a157b"
+test = "XZ-1 test 8"
 
 [known.image]
-sha256 = "c7a447072e5a30ec41fbd6af1c992c30c5d4ef79b1f719a5856ddcccbc3583e2"
-test = "XZ-1 test 7"
+sha256 = "36565fb8254c51893dea40a8bcd0eb98235400376f4a6031d63cfbbcb34fef71"
+test = "XZ-1 test 8"

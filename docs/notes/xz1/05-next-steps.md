@@ -1,13 +1,13 @@
 # XZ-1: next steps (open items only)
 
-Dec 23, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md), [07 (test 8, part A passed)](07-toning-test.md).
+Dec 24, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md), [07 (test 8, passed)](07-toning-test.md).
 
-**Where it stands:** the film looks are flashed, now with Highlight and Shadow (test 7, image `c7a44707...`, plugin `xzlook` `6559ef8f...`). The picture mode picks the look: Vivid Teal Orange,
+**Where it stands:** the film looks are flashed, now with toning too (test 8, image `36565fb8...`, plugin `xzlook` `52777caa...`). The picture mode picks the look: Vivid Teal Orange,
 Natural stock, Flat Portra 400, Portrait Reggie Portra, Monotone stock; `FILMFX.CFG` changes them. They are in the JPEG, live view, movies and RAW Data
 Edit. The loader still runs a `FILMDEV.BIN` from the card first. The first stage (one look, chosen in a card file) is done.
 
-**Next: camera test 8, toning** ([07](07-toning-test.md)): part A passed (Dec 24), the flash (part B) is open. Then choosing a look on the camera (item 6.1), first a search on the PC for the menu tables and the button queue. Item 2 can be done at any time.
-The fallback of the next flash is `flashtest/xz1/7-highlight-shadow/DCOLYMP/E0719999.BIN`.
+**Next: choosing a look on the camera** (item 6.1), first a search on the PC for the menu tables and the button queue. Item 2 can be done at any time.
+The fallback of the next flash is `flashtest/xz1/8-toning/DCOLYMP/E0719999.BIN`.
 Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.
 
 ## 1. Memory check (camera test 3, passed Dec 23)
@@ -61,7 +61,8 @@ The XZ-1 has another sensor (10 MP CCD), so its stock matrices and curves are no
 - [x] From the card: camera test 7 part A, passed (Dec 23), [06](06-highlight-shadow-test.md).
 - [x] Flashed: camera test 7 part B, passed (Dec 23). Its hashes are in `cameras/xz1/camera.toml`.
 - [x] Toning, for Ektachrome, Kodachrome and Velvia, with a hook on the curve upload: built Dec 23.
-- [ ] From the card, then flashed: camera test 8, `flashtest/xz1/8-toning`, [07](07-toning-test.md). Part A passed (Dec 24): the channel tables are at the E-P2's address, the three looks match the model, the movie lost no frame. Open: the flash. One toning took 53 ms while photos were taken, reason not known.
+- [x] From the card, then flashed: camera test 8, passed (Dec 24), [07](07-toning-test.md): the channel tables are at the E-P2's address, the three looks match the model, the movie lost no frame. Its hashes are in `cameras/xz1/camera.toml`.
+- [ ] One toning took 53 ms while photos were taken, usually 2 (test 8). The reason is not known; no effect was seen.
 - [ ] Looks from `FILMFX.LKS`.
 - [x] The image is built, checked and laid out with its fallback (Dec 23).
 - [x] Flashed: camera test 6 passed (Dec 23).
@@ -83,7 +84,7 @@ In the order suggested; each is its own piece of work.
    - [ ] From the card: the texture in colour stills at the E-P2's three weights with its curves, at ISO 100 to 800, full size.
    - [ ] In `xzlook`, with a strength in `FILMFX.CFG` (there is no menu row yet); after toning is committed. Then the flash, with the author's go-ahead.
    - Open: whether other sizes and ISO above 800 get the noise filter grain or none.
-6. **Toning** (item 5): built, passed from the card, not flashed.
+6. **Toning** (item 5): done, flashed (test 8).
 
 ## 7. Tools
 
