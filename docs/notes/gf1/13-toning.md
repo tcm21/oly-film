@@ -98,15 +98,15 @@ pixels) mind, and the look at high ISO.
   saved registers are always the same; red and blue move by the table's step. A version with red and blue swapped fails.
 - It runs when a photo is taken, not at start, so a fault should show at the shutter with the camera still starting. Then the update menu and the recovery keys work. Likely, not proved.
 
-**First camera test (needs a build and a flash, the author's decision)**
+**First camera test: GF1 test 8, image 0x36 built (Dec 24, the author said to), not flashed**
 
-A calibration image: image 0x35's looks plus small levels in several film modes, so that neither reading clips (black is only 16).
+sha256 `465ea22a...68e628`, `out/gf1/levels-0x36/` (not in git); steps and the measuring script are in `flashtest/gf1/08-black-levels/`. A calibration image: image 0x35's looks plus small levels in several film modes, so that neither reading clips (black is only 16).
 
 ```
 uv run gf1fw patch --stock ../firmware/gf1-1.22/GF1__122.bin --edits out/gf1/slots-0x35/edits.txt --levels nature=32,0 --levels smooth=-32,0 --levels dynamic=0,32 --build 0x36
 ```
 
-- `--levels` alone would start from Panasonic's file and drop the looks. Set `last_build` in `looks/gf1.toml` to 0x36 afterwards, or the next build takes the same number and the camera refuses it.
+- `--levels` alone would start from Panasonic's file and drop the looks. `last_build` in `looks/gf1.toml` is 0x36 now, so the next build takes another number.
 - Shots with the lens cap on, RAW, same ISO and time, in Nature, Smooth, Dynamic and Standard. Average each channel: a step up of 32 moves its channel by +1 (first reading) or -8 (second), the other channels not at all.
 - Then set `LEVEL_RAW` and `LEVEL_MEASURED` in `looklab/gf1colour.py`, build a look, and check long exposure and high ISO.
 

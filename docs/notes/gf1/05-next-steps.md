@@ -111,7 +111,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   Bypass) is neutral, and **Teal Orange and Bleach Bypass now match their looks** (12-warmth.md, README "GF1 test 7"). Photos and scripts: `flashtest/gf1/07-warmth/`.
 - **Read back after test 7 (Dec 24, `out/gf1/flash-test7.bin`): clean.** Firmware with the new code and the film tables equal image 0x35; the adjustment data, 0x760000 to 0x7DFFFF and 0x7FC000 and up equal the first backup. Only the settings
   and the log differ from it (27,643 bytes), and the font block is empty, as before. Script: `flashtest/gf1/07-warmth/readback.py`.
-- **Next:** the My Color Monochrome shot for the black and white tint (task 8), live view and movies, the nine grain shots ([11-grain.md](11-grain.md)). None needs a flash.
+- **Next:** GF1 test 8, image 0x36 with small black levels in three film modes (task 8; needs a flash). Without a flash: the My Color Monochrome shot for the black and white tint (task 8), live view and movies, the nine grain shots ([11-grain.md](11-grain.md)).
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
 - Not started: task 6 below.
 - The camera now runs image 0x35. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
@@ -139,7 +139,7 @@ Task 6 needs a camera.
 
 8. **A look's toning: gains on the camera (Dec 24), black and white tint not tried** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth (task 7). Black and white: one tint for all three
    modes, `bw` in `looks/gf1.toml`. Shadows apart from highlights: the code for a black level per channel is written and passes in the simulator, but which
-   way a level moves the shadows is not known. A calibration image (13-toning.md) waits for the author's go-ahead; until then `gf1build` refuses `shadows = true`.
+   way a level moves the shadows is not known. The calibration image 0x36 is built, not flashed (GF1 test 8, `flashtest/gf1/08-black-levels/`); until it is measured `gf1build` refuses `shadows = true`.
    - First, no flash: a My Color Monochrome shot of a wall or grey scale, for the size of a tint step.
    - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant and has it since image 0x35.
 

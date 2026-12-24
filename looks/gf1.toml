@@ -27,4 +27,4 @@ shadows = false
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
-last_build = 0x35
+last_build = 0x36
