@@ -106,6 +106,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **GF1 test 6 (Dec 24, no flash): the colour model corrected** (README): a hue turn is added to the plain colour. The converter also stays inside values seen to work, place by place. Image 0x33 on the camera is from before this.
 - **Image 0x34 built (Dec 24, the author said to), not flashed:** the same six slots as 0x33 with the corrected model. sha256 `48faf5b9...48bb7f`, kept in `out/gf1/slots-0x34/` (not in git). All checks pass.
 - **Next:** flash it, and check Teal Orange and Bleach Bypass on a scene with many colours (GF1 test 7). Later: live view, movies.
+- **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
 - Not started: task 6 below.
 - The camera now runs image 0x33 (above). The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
 
