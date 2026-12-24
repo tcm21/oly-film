@@ -11,7 +11,7 @@ signed bytes. From R', G', B' (each through the mode's curve, 0..255):
 Fitted to photos of a chart in six film modes in daylight, then checked on new ones in daylight and in warm light, where
 the tungsten tables work the same way (docs/notes/gf1/README.md, "Measured on the camera").
 
-What these tables cannot do: tint a grey (toning, warmth: gf1.warmth_edit), or change how bright a colour is.
+What these tables cannot do: tint a grey (toning, warmth: `gains`), or change how bright a colour is.
 """
 
 import struct
@@ -182,6 +182,71 @@ def make(image: bytes, camera: Camera, look: Look, curves, mode: str, base: str 
             out.append(Colour(places(mode, level, light), level, name, old, new, float(far[0].mean()), float(far[1].mean()),
                               float(np.quantile(far[1], 0.95)), float(255 * np.abs(here @ Y601 - y).mean())))
     return out
+
+
+# RAW after white balance to R, G, B before the curve, rows to 1 (fitted to the chart in daylight; warm light is nearly alike)
+SENSOR = np.array([[0.996, -0.048, 0.052], [-0.020, 0.951, 0.069], [-0.022, -0.017, 1.039]])
+GAIN_MOST = 15  # per cent. Panasonic's own go to 108 and 90 in Nostalgic
+WORTH = 0.8  # gains that leave more than this of the toning are not used
+
+
+@dataclass(frozen=True)
+class Toning:
+    gains: tuple[int, int]  # red and blue, per cent to add; (0, 0) when no gain brings the greys nearer
+    asked: float  # how far the look's toning moves the greys: mean of Cb, Cr distance, of 255
+    left: float  # how far they are from it with the gains
+
+
+def _grey_tint(camera: Camera, look: Look):
+    """Greys 0..1 of the look without its toning, and the Cb, Cr its toning gives them."""
+    def jpeg(tint):
+        return ycc(camera.look(greys, Look(**{**look.__dict__, "warmth": (0, 0), "toning": tint})))
+    greys = np.repeat(np.linspace(0.03, 0.97, 48)[:, None], 3, 1)
+    plain, toned = jpeg((0,) * 6), jpeg(look.toning)
+    return plain[0], np.stack(toned[1:], -1) - np.stack(plain[1:], -1)
+
+
+def toning(camera: Camera, look: Look, curves, colours: list[Colour]) -> Toning:
+    """The red and blue gain that come nearest to a colour look's toning, with its made curves and tables at contrast 0.
+    A gain before the curve tints the middle tones most and black and white not at all, so shadows and highlights with
+    the same or only one tint come near; opposite tints do not."""
+    if not any(look.toning):
+        return Toning((0, 0), 0.0, 0.0)
+    curve = curves[len(curves) // 2].new
+    tables = [c.new for c in colours if c.level == len(curves) // 2]
+    grey, want = _grey_tint(camera, look)
+    x = np.linspace(0, 16384, 4097)
+    linear = np.interp(grey * gf1.FULL, curve.at(x) + x * 1e-9, x)[:, None]
+
+    def off(p):
+        rgb = np.clip(curve.at(np.clip(linear * (SENSOR @ (1 + np.array([p[0], 0, p[1]]) / 100)), 0, 16384)) / gf1.FULL, 0, 1)
+        return np.stack([np.stack(chroma(rgb, t), -1) - want for t in tables])
+    def far(d):
+        return float(255 * np.hypot(d[..., 0], d[..., 1]).mean())
+    most = np.full(2, float(GAIN_MOST))
+    best = np.rint(_solve(lambda p: off(p).ravel(), np.zeros(2), -most, most))
+    asked, left = far(want), far(off(best))
+    if not best.any() or left > WORTH * asked:
+        return Toning((0, 0), asked, asked)
+    return Toning((int(best[0]), int(best[1])), asked, left)
+
+
+def gains(look: Look, tone: Toning) -> tuple[int, int]:
+    """Red and blue gain of the look's warmth and toning together, per mille to add."""
+    return tuple(round((1000 + w) * (100 + t) / 100) - 1000 for w, t in zip(look.warmth, tone.gains))
+
+
+def gains_name(look: Look, tone: Toning) -> str:
+    """What `gains` stands for, for gf1.warmth_note."""
+    if not any(tone.gains):
+        return "its warmth or coolness"
+    return "its warmth or coolness, with part of its toning," if any(look.warmth) else "part of its toning"
+
+
+def flat_tint(camera: Camera, look: Look) -> tuple[int, int]:
+    """One Cr, Cb of 255 for all greys, nearest to a black and white look's toning: what gf1fw's --bw-tint takes."""
+    cb, cr = 255 * _grey_tint(camera, look)[1].mean(0)
+    return round(cr), round(cb)
 
 
 def edits(made: list[Colour]) -> str:

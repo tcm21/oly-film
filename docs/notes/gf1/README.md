@@ -145,7 +145,7 @@ The whole path fits one model. R', G', B' are the RAW values after white balance
 
 - No 3x3 matrix for a film mode. The other blocks of 9 to 12 registers next to these were checked: two are read back from the hardware, one depends on ISO (noise),
   and the six values at registers 0x24 to 0x2E are zero and not set by mode. Blocks outside the film mode path were only listed, not read.
-- No curve per colour channel, so no different tint in shadows and highlights.
+- No curve per colour channel, so no different tint in shadows and highlights (what comes near: [13-toning.md](13-toning.md)).
 
 ## Firmware updater (Ghidra trace, Dec 19)
 
@@ -253,7 +253,7 @@ E-P2 model, and fits the 4 gains, 4 cross terms and 24 hue values for each contr
 - Values stay inside the ranges the stock tables use. "Off" gives the base mode's tables back exactly.
 - Muted colours count more than strong ones, and skin and wood hues double. Without that, the fit made strong colours right and brown shadows slightly worse.
 - Portra 400 in Dynamic, daylight, contrast 0: 2.7 of 255 from the look on average (12.8 with Dynamic's stock colour). Strong blues miss most (16). On the RAW of test 1's scene: median 0.3, 95 % within 2.0.
-- Left out: the look's toning, since no table tints a grey. Warmth: in Nostalgic with auto white balance, else by the camera's white balance adjustment ([12-warmth.md](12-warmth.md)).
+- No table tints a grey. Warmth ([12-warmth.md](12-warmth.md)) and part of the toning ([13-toning.md](13-toning.md)): in Nostalgic with auto white balance, else by the camera's white balance adjustment.
 - The tungsten tables are made with the same model, which holds for them (test 4).
 
 **GF1 test 4: Portra 400 in Nostalgic on a chart, both lights (Dec 24, passed).** Colour distance from the look, of 255, mean (stock Nostalgic by the model): daylight 3.3 (10.9) over 127 patches, warm light 2.7 (10.9) over 162.

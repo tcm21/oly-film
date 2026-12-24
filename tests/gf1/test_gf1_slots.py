@@ -107,6 +107,61 @@ def test_what_the_page_says_about_warmth(maker):
 
 
 @needs_stock
+def test_what_the_page_says_about_toning(maker):
+    def text(mode, name):
+        return maker.notes(mode, maker.find(name))["text"]
+    assert "part of its toning is in it with auto white balance only" in text("nostalgic", "Velvia")
+    assert "; its toning is not in it: set" in text("vibrant", "Velvia")
+    assert "with part of its toning, is in it" in text("nostalgic", "Kodachrome")
+    assert "toning" not in text("nostalgic", "Portra400") + text("dynamic-bw", "TriX")
+
+
+def tinted(tmp_path, tint, **picks):
+    path = file(tmp_path, **picks)
+    path.write_text(path.read_text(encoding="utf-8").replace('\nbw = ""', f'\nbw = "{tint}"'), encoding="utf-8", newline="\n")
+    return path
+
+
+@needs_stock
+@pytest.mark.parametrize("tint, raw", [("sepia", "1300f000"), ("8,-6", "0800fa00")])
+def test_a_black_and_white_tint_is_built_and_kept(maker, tmp_path, tint, raw):
+    path = tinted(tmp_path, tint, **{"dynamic-bw": "TriX"})
+    maker.build(path, tmp_path / "out")
+    data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
+    assert data[patcher.BW_TINT:][:4].hex() == raw
+    slots = gf1slots.parse(path.read_text(encoding="utf-8"))
+    assert (slots.bw_tint, slots.last_build) == (tint, 0x32)
+
+
+@needs_stock
+def test_a_file_without_a_tint_section_builds_the_same(maker, tmp_path):
+    path = file(tmp_path, **{"dynamic-bw": "TriX"})
+    text = path.read_text(encoding="utf-8")
+    old = tmp_path / "old.toml"
+    old.write_text(text[:text.index("[tint]")] + text[text.index("[image]"):], encoding="utf-8", newline="\n")
+    assert gf1slots.parse(old.read_text(encoding="utf-8")) == gf1slots.parse(text)
+    assert maker.build(old, tmp_path / "a")["sha256"] == maker.build(path, tmp_path / "b")["sha256"]
+
+
+@pytest.mark.parametrize("bad", ["blue", "40,0", "1", "1,2,3"])
+def test_a_bad_tint_is_refused(tmp_path, bad):
+    with pytest.raises(gf1slots.SlotError, match="tint"):
+        gf1slots.parse(tinted(tmp_path, bad).read_text(encoding="utf-8"))
+
+
+@needs_stock
+def test_a_tint_in_the_preview_and_after_a_save(maker, tmp_path):
+    path = tinted(tmp_path, "sepia")
+    session = gf1slots.Session(maker, path, tmp_path / "out")
+    session.photos.append(photo(maker))
+    shown = session.preview(0, "dynamic-bw", "TriX")
+    assert (shown[..., 0] > shown[..., 2]).all()
+    assert np.ptp(session.preview(0, "dynamic-bw", ""), -1).max() == 0
+    session.save({**EMPTY, "smooth-bw": "HP5"}, session.state()["version"])
+    assert gf1slots.parse(path.read_text(encoding="utf-8")).bw_tint == "sepia"
+
+
+@needs_stock
 def test_the_nearest_white_balance_adjustment(maker):
     assert gf1.adjust(maker.image, (0, 0)) == ""
     near = {name: gf1.adjust(maker.image, w) for name, w in

@@ -14,6 +14,11 @@ vibrant = "Velvia"
 dynamic-bw = "TriX"        # black and white looks only, tone only
 smooth-bw = "HP5"
 
+[tint]
+# One tint for the three black and white film modes together, Standard B&W too: "sepia", "monochrome" (as in the camera's
+# My Color), "RED,BLUE" such as "8,-6" (each -32 to 32), or "" for none. Not tried on a camera yet.
+bw = ""
+
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
 last_build = 0x34

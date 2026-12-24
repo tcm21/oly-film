@@ -291,10 +291,14 @@ def gf1_curves(a: argparse.Namespace) -> None:
         image = gf1.body(a.gf1.read_bytes())
         made = gf1.make(image, t, a.mode, base)
         colours = [] if a.tone_only or not gf1colour.fits(look, a.mode) else gf1colour.make(image, e_p2, look, made, a.mode, base)
-        warm = gf1.warmth_edit(look, a.mode) if colours else None
+        toned = gf1colour.toning(e_p2, look, made, colours) if colours else gf1colour.Toning((0, 0), 0.0, 0.0)
+        gains = gf1colour.gains(look, toned)
+        warm = gf1.warmth_edit(gains, a.mode) if colours else None
         notes = gf1.notes(look, a.mode, bool(colours))
-        if text := gf1.warmth_note(image, look, a.mode, warm is not None):
+        if text := gf1.warmth_note(image, gains, a.mode, warm is not None, gf1colour.gains_name(look, toned)):
             notes.append(text)
+        if colours and any(look.toning) and not any(toned.gains):
+            notes.append("its toning is not in it: no red and blue gain comes near it")
         out = a.out or looks.LOOKS_DIR.parent / "out" / "gf1" / f"{look.id}-{a.mode}.txt"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(gf1.edits(made, [f"{look.label} on the GF1's {a.mode} film mode, over its {base} curves", *notes])

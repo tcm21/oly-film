@@ -106,6 +106,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **GF1 test 6 (Dec 24, no flash): the colour model corrected** (README): a hue turn is added to the plain colour. The converter also stays inside values seen to work, place by place. Image 0x33 on the camera is from before this.
 - **Image 0x34 built (Dec 24, the author said to), not flashed:** the same six slots as 0x33 with the corrected model. sha256 `48faf5b9...48bb7f`, kept in `out/gf1/slots-0x34/` (not in git). All checks pass.
 - **Warmth (Dec 24): traced, and built for Nostalgic** (task 7). Images up to 0x34 warm any look in Nostalgic with auto white balance; `gf1build` now corrects that.
+- **Toning (Dec 24): built** (task 8), not on a camera.
 - **Next:** flash it, or an image built again with the warmth corrected, and check Teal Orange and Bleach Bypass on a scene with many colours (GF1 test 7). Later: live view, movies.
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
 - Not started: task 6 below.
@@ -133,6 +134,11 @@ Task 6 needs a camera.
    - First, no flash: the camera check in that note (three pairs, Standard and Nostalgic, auto white balance).
    - Then it needs a new image: 0x34 still has Panasonic's warmth in Nostalgic, which Bleach Bypass should not have. Portra 400 is in Nature now; to get its warmth it has to go in Nostalgic.
    - The other film modes: the camera's white balance adjustment by hand (`gf1pick` says which step), or a code change, which waits for the author's decision.
+
+8. **A look's toning: built (Dec 24), not on a camera** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth in Nostalgic's two bytes. Black and white: one tint for all three
+   modes, `bw` in `looks/gf1.toml`. No way found to tint shadows and highlights apart.
+   - First, no flash: a My Color Monochrome shot of a wall or grey scale, for the size of a tint step.
+   - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant, where it takes the adjustment M2 by hand.
 
 ## Not done / unknowns
 

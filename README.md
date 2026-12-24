@@ -190,19 +190,20 @@ change to what a camera applies.
 | Highlight (`curve`) | Yes | Yes | Yes |
 | Shadow (`curve`) | Yes | Yes | Yes |
 | Warmth (`warmth`) | Yes | Yes | Partly: in Nostalgic, with auto white balance |
-| Shadow toning (`toning`) | Yes | Yes | No |
-| Highlight toning (`toning`) | Yes | Yes | No |
+| Shadow toning (`toning`) | Yes | Yes | Partly: as for warmth, one tint for both, roughly |
+| Highlight toning (`toning`) | Yes | Yes | Partly: the same |
 | R, G, B and Y maps (`maps`) | No | No | Partly: merged into one brightness curve |
 | Grain level (`grain`) | No: set on the camera | No: set on the camera | No |
 | Grain size (`grain`) | No | No | No |
 | Halation (`halation`) | No | No | No |
 | Color Chrome effect (`color_chrome`) | No | No | No |
 | Color Chrome FX Blue (`color_chrome`) | No | No | No |
-| **Applied** | **9** | **9** | **7** |
+| **Applied** | **9** | **9** | **9** |
 | Looks from a card file (`FILMFX.LKS`) | Yes, the same 9 | No | No |
 
 - The Olympus cameras add grain at the level set in the menu (on the XZ-1 also in `FILMFX.CFG`), not the look's own.
-- The GF1's black and white film modes take the tone only, not the matrix or saturation.
+- The GF1's black and white film modes take the tone only, not the matrix or saturation. One tint for all of them can be set by hand (`bw` in `looks/gf1.toml`).
+- The GF1's warmth and toning are built but not tried on a camera.
 - `wb_shift` is not counted: it only records the recipe's value.
 
 ## Your own looks from the card

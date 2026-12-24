@@ -123,6 +123,45 @@ def test_the_patcher_takes_the_edits(tmp_path):
         assert gf1colour.read(out, m.at) == m.new
 
 
+def toned(offsets, name="Portra400"):
+    look = looks.Look(**{**LOOKS[name].__dict__, "toning": offsets})
+    curves = gf1.make(image(), gf1.tone(e_p2(), look), "nostalgic")
+    return look, gf1colour.toning(e_p2(), look, curves, gf1colour.make(image(), e_p2(), look, curves, "nostalgic"))
+
+
+@needs_stock
+@pytest.mark.parametrize("name", ["Kodachrome", "Ektachrome", "Velvia"])
+def test_toning_as_gains_comes_nearer(name):
+    look, t = toned(LOOKS[name].toning, name)
+    assert any(t.gains) and t.left < gf1colour.WORTH * t.asked
+    side = np.sign(np.array(look.toning[:3]) + look.toning[3:])
+    assert np.sign(t.gains[0]) == side[0] and np.sign(t.gains[1]) == side[2]
+    assert gf1colour.gains(look, t) == tuple(
+        round((1 + w / 1000) * (1 + g / 100) * 1000) - 1000 for w, g in zip(look.warmth, t.gains))
+
+
+@needs_stock
+def test_opposite_tints_get_no_gains():
+    look, t = toned((-30, 0, 30, 30, 0, -30))
+    assert t.gains == (0, 0) and t.left == t.asked > 1
+    assert gf1colour.gains(look, t) == look.warmth
+
+
+@needs_stock
+def test_no_toning_and_strong_toning():
+    assert toned((0,) * 6)[1] == gf1colour.Toning((0, 0), 0.0, 0.0)
+    assert max(map(abs, toned((100, 0, -100, 100, 0, -100))[1].gains)) <= gf1colour.GAIN_MOST
+
+
+@needs_stock
+def test_the_flat_tint_of_a_black_and_white_look():
+    def flat(*offsets):
+        return gf1colour.flat_tint(e_p2(), looks.Look(**{**LOOKS["TriX"].__dict__, "toning": offsets}))
+    assert flat(0, 0, 0, 0, 0, 0) == (0, 0)
+    red, blue = flat(20, 0, -20, 20, 0, -20)
+    assert red > 0 > blue
+
+
 def test_black_and_white_has_no_colour():
     assert not gf1colour.fits(LOOKS["TriX"], "dynamic") and not gf1colour.fits(LOOKS["Portra400"], "dynamic-bw")
     assert gf1colour.fits(LOOKS["Portra400"], "dynamic")
