@@ -57,6 +57,19 @@ def test_hue_numbers():
     assert np.arctan2(r2, b2)[0] < np.arctan2(cr, cb)[0] - 0.1
 
 
+def test_a_hue_turn_does_not_grow_with_the_gains_but_saturation_does():
+    """Seen on the camera (GF1 test 6): the turn is taken from the plain colour, the saturation from the adjusted one."""
+    rgb = np.array([[0.7, 0.4, 0.3], [0.2, 0.5, 0.6]])
+
+    def added(gain, at):
+        v = [0, 0, 0, 0] + [gain] * 4 + [0] * 24
+        w = list(v)
+        w[at:at + 12] = [20] * 12
+        return np.array(gf1colour.chroma(rgb, w)) - np.array(gf1colour.chroma(rgb, v))
+    assert np.allclose(added(56, 20), added(112, 20))
+    assert np.allclose(2 * added(56, 8), added(112, 8))
+
+
 @needs_stock
 def test_the_places_are_the_patchers_tables():
     known = {(s, e) for s, e, what in patcher.FILM_TABLES if what == "colour"}
@@ -91,6 +104,14 @@ def test_a_look_comes_nearer_and_stays_in_the_limits(look):
     for m in made(look, "dynamic"):
         assert m.after < 0.6 * m.before, (look, m.level, m.light)
         assert np.all(m.new >= gf1colour.LOW) and np.all(m.new <= gf1colour.HIGH)
+
+
+@needs_stock
+def test_strong_saturation_and_a_strong_turn_do_not_meet():
+    """Teal Orange went wrong where they did (GF1 tests 5 and 6)."""
+    for m in made("TealOrange", "dynamic"):
+        v = np.array(m.new, float)
+        assert np.all(v[8:20] * np.abs(v[20:]) <= gf1colour.BOTH + 150), (m.level, m.light)
 
 
 @needs_stock

@@ -19,8 +19,6 @@ from lumixfw import patch as patcher  # noqa: E402
 
 TEXT = gf1slots.SLOTS.read_text(encoding="utf-8")
 EMPTY = dict.fromkeys(gf1slots.NAMES, "")
-# Portra 400 in Nostalgic with build 0x32: the image of GF1 test 3 (docs/notes/gf1/README.md)
-ON_THE_CAMERA = "d7c58501b7c518eec73fe288f91ea1aa15d2d89c59bbe3f43606bfd9cdf88cb6"
 
 pytestmark = pytest.mark.xdist_group("gf1slots")  # one process: `maker` keeps what it has worked out
 
@@ -65,12 +63,15 @@ def test_a_name_cannot_break_out_of_the_file():
 
 
 @needs_stock
-def test_a_build_gives_the_image_that_ran_on_the_camera(maker, tmp_path):
+def test_a_build_counts_and_repeats(maker, tmp_path):
     path = file(tmp_path, nostalgic="Portra400")
     got = maker.build(path, tmp_path / "out")
-    assert got["build"] == 0x32 and got["sha256"] == ON_THE_CAMERA
-    assert hashlib.sha256((tmp_path / "out" / "GF1__122.bin").read_bytes()).hexdigest() == ON_THE_CAMERA
+    image = (tmp_path / "out" / "GF1__122.bin").read_bytes()
+    assert got["build"] == 0x32 and got["sha256"] == hashlib.sha256(image).hexdigest()
     assert gf1slots.parse(path.read_text(encoding="utf-8")).last_build == 0x32
+    assert image == patcher.patch(stock(), patcher.read_edits(tmp_path / "out" / "edits.txt"), 0x32)
+    maker.build(file(tmp_path, nostalgic="Portra400"), tmp_path / "again")
+    assert (tmp_path / "again" / "GF1__122.bin").read_bytes() == image
 
 
 @needs_stock

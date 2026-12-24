@@ -119,13 +119,14 @@ The whole path fits one model. R', G', B' are the RAW values after white balance
 - **Cr = gain/128 x (R'-G') - cross/512 x (B'-G')**, with gain 0 when R' > G', else gain 1, and cross 0 when B' > G', else cross 1.
 - **Cb = gain/128 x (B'-G') - cross/512 x (R'-G')**, with gain 2 when B' > G', else gain 3, and cross 2 when R' > G', else cross 3.
   The firmware's "colour off" values (gains 64; cross terms 40, 40, 84, 84) are then the standard YCbCr formula. The fit gives 0.98, 1.09 and 0.98 of these units.
+- **Corrected by test 6 (Dec 24), see there: the hue turn is added to the picture's plain colour; it is not a turn of the adjusted one.**
 - **The 12 + 12 values: saturation, then hue, for twelve hues 30 degrees apart**, blended linearly between neighbours. Angle in the CbCr plane from +Cb towards +Cr; number k sits at about 30k + 20 degrees:
 
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
   |---|---|---|---|---|---|---|---|---|---|---|---|
   | violet | magenta | pink | red | orange | yellow | yellow-green | green | green-cyan | cyan | azure | blue |
 
-  One saturation step is about +1.3%. One hue step is about 0.45 degrees, positive towards smaller angles (yellow towards red, red towards magenta). The hue names are from the angles, not checked one by one.
+  One saturation step is about +1.3%. One hue step is about 0.45 degrees at the stock modes' strength, positive towards smaller angles (yellow towards red, red towards magenta). The hue names are from the angles, not checked one by one.
 - How good: each mode predicted from a fit to the other five misses the photo's Cb, Cr by 1.8 to 3.2 (median, 92 moderate patches) and 2.9 to 4.6 (all 152 patches, some very strong monitor colours).
 - **Test 4 (Dec 24): the tungsten tables mean the same.** New shots of a more muted chart, 182 patches in six modes with incandescent white balance: with the tungsten tables and test 2's scales the colour miss is 1.7 (median),
   with the daylight tables 3.1, both with the 3x3 matrix fitted again; that matrix is nearly the daylight one. The scales fitted freely come out alike (gain 1.03, saturation 0.94, hue 1.10, start 19 degrees; cross terms 1.40 and 0.84,
@@ -281,10 +282,23 @@ Image 0x33 from the slots file runs, and every mode shows its own look. One scen
 - Teal Orange's hue turn in orange was about 7 degrees, not 12. In Bleach the camera seems to drop the minus sign of cross term 2 (miss 6.3 with 40 or 6.8 with 88 instead of 11.4). Not settled: nearly all of the scene is one orange.
 - Standard and Standard B&W are 6 of 255 brighter than their curve says here (alike to the last step), the other modes are not. Not explained; it did not show in test 4. It makes the page's previews 6 to 10 too bright for this scene.
 
+### GF1 test 6: how saturation and hue really combine (Dec 24)
+
+Test 4's charts again with image 0x33 on the camera, ten shots (no Vibrant). All 24 chart shots of tests 2, 4 and 6 fit one form, better than before:
+
+    Cb = (gain, cross part) x (1 + s / 80) + h / 70 x Cr0
+    Cr = (gain, cross part) x (1 + s / 80) - h / 70 x Cb0        Cb0, Cr0: plain YCbCr of R', G', B'
+
+- Before, the turn was taken from the adjusted colour. The stock modes all have gains of about 80, where the two are alike; Bleach Bypass (gains 56) showed the difference: turns twice as large as expected.
+- With this form, fitted without them, Bleach Bypass goes from 4.7 and 4.4 to 2.6 and 1.7 (daylight, warm); Portra 400, Standard and Smooth stay at 1.9 to 3.1. The minus sign of its cross term 2 was not the matter.
+- **Teal Orange still misses by 5.6 and 4.8**, nearly all of it in orange (hue 3), where it has strong saturation and a strong turn at once. Not explained.
+- So the converter now holds every value to what the model was seen to work for at that same place (`LOW`, `HIGH`), and saturation times turn at each hue as well (`BOTH`). `flashtest/gf1/06-chart-six-looks/ranges.py` makes the numbers.
+  New predictions, daylight and warm: Teal Orange 4.2 and 3.6, Bleach Bypass 3.3 and 3.6, Portra 400 2.7 and 2.7, Velvia 2.9 and 2.8. Aerochrome (18) is out of reach.
+
 ### Looks in slots (Dec 24)
 
 `looks/gf1.toml` says which look each of the eight film modes gets; `looklab gf1pick` (page) and hand edits both change that one file, and `looklab gf1build` makes the image from it. The page refuses to
 save over a change made elsewhere. `last_build` in the file goes up with each build, since the camera only takes an image with another build word than its own.
-The slots file of test 3 (Portra 400 in Nostalgic, 0x32) gives the image of that test byte for byte. The page's preview of Nostalgic differs from the camera's own photo of test 3 by 2.9 of 255 on average.
+Until the correction of test 6, the slots file of test 3 gave the image of that test byte for byte. The page's preview then of Nostalgic differs from the camera's own photo of test 3 by 2.9 of 255 on average.
 
 Way back from a bad flash: [10-recovery.md](10-recovery.md).

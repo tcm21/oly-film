@@ -5,7 +5,8 @@ signed bytes. From R', G', B' (each through the mode's curve, 0..255):
 
     Cb = gain[2 or 3] / 128 (B'-G') - cross[2 or 3] / 512 (R'-G')     first of each pair when the difference it
     Cr = gain[0 or 1] / 128 (R'-G') - cross[0 or 1] / 512 (B'-G')     multiplies is positive, else the second
-    then saturation x (1 + s / 80) and hue turned by -h / 128 rad, s and h blended between twelve hues
+    then both x (1 + s / 80), and a turn is added: Cb += h / 70 Cr0, Cr -= h / 70 Cb0,
+    where Cb0 and Cr0 are the usual YCbCr of R', G', B', and s and h are blended between twelve hues
 
 Fitted to photos of a chart in six film modes in daylight, then checked on new ones in daylight and in warm light, where
 the tungsten tables work the same way (docs/notes/gf1/README.md, "Measured on the camera").
@@ -23,7 +24,7 @@ from .camera import Y601, Camera, ycc
 from .looks import Look
 
 LIGHTS = ("tungsten", "daylight")
-SAT, HUE, START = 1 / 80, -1 / 128, 20 / 30  # one step of s and h; hue number 0 is at 20 degrees
+SAT, HUE, START = 1 / 80, 1 / 70, 20 / 30  # one step of s and h; hue number 0 is at 20 degrees
 # (first 16-byte table, first 24-byte table, step between the 24-byte ones): five levels, tungsten then daylight
 TABLES = {
     "standard": (0x7FA200, 0x7FA2C0, 32),
@@ -33,10 +34,18 @@ TABLES = {
     "nostalgic": (0x4A3ABE, 0x4A3B5E, 24),
     "vibrant": (0x4A392E, 0x4A39CE, 24),
 }
-# The stock tables of all modes stay inside these: cross terms, gains, saturation, hue. Nothing past them has been on a camera.
-RANGES = ((-80, 92), (56, 120), (0, 72), (-80, 24))
-LOW = np.repeat([r[0] for r in RANGES], (4, 4, 12, 12)).astype(float)
-HIGH = np.repeat([r[1] for r in RANGES], (4, 4, 12, 12)).astype(float)
+# The lowest and highest value at each place (cross 4, gain 4, saturation 12, hue 12) that the model was seen to hold for: in
+# Panasonic's tables and in made ones photographed on a camera. BOTH: the same for saturation times hue at each of the twelve hues.
+# Teal Orange went past them in one place, orange, and came out wrong there (GF1 tests 5 and 6).
+LOW = np.array([-80, 1, -44, -2,
+                 56, 56, 56, 56,
+                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                 -48, -32, -51, -55, -26, -12, -48, -80, -68, -8, -24, -32], float)
+HIGH = np.array([92, 92, 92, 88,
+                 96, 112, 120, 116,
+                 48, 64, 36, 54, 34, 69, 40, 72, 56, 64, 56, 48,
+                 24, 23, 8, 11, 12, 17, 19, 24, 24, 24, 24, 24], float)
+BOTH = np.array([2304, 2048, 231, 819, 264, 896, 768, 2304, 3264, 800, 1080, 768], float)
 STEP = np.repeat([8.0, 2.0, 4.0, 4.0], (4, 4, 12, 12))  # how far a value moves for the same small change of the picture
 
 
@@ -87,7 +96,7 @@ def chroma(rgb, tables):
     def blend(w):
         return w[i] * (1 - f) + w[(i + 1) % 12] * f
     s, h = 1 + SAT * blend(v[8:20]), HUE * blend(v[20:])
-    return s * (cb * np.cos(h) - cr * np.sin(h)), s * (cb * np.sin(h) + cr * np.cos(h))
+    return s * cb + h * y, s * cr - h * x
 
 
 def picture(rgb, tables):
@@ -165,7 +174,8 @@ def make(image: bytes, camera: Camera, look: Look, curves, mode: str, base: str 
 
             def residual(p):  # and a slight pull to the base's tables, for what the colours do not settle
                 v = start + p * STEP
-                return np.concatenate([*(count * d for d in off(v)), p * 0.004])
+                past = np.maximum(v[8:20] * np.abs(v[20:]) - BOTH, 0) / 100
+                return np.concatenate([*(count * d for d in off(v)), p * 0.004, past])
             p = _solve(residual, np.zeros(32), (LOW - start) / STEP, (HIGH - start) / STEP)
             new = tuple(int(v) for v in np.clip(np.rint(start + p * STEP), LOW, HIGH))
             far = [255 * np.hypot(*off(np.array(v, float))) for v in (old, new)]
