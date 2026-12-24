@@ -291,11 +291,15 @@ def gf1_curves(a: argparse.Namespace) -> None:
         image = gf1.body(a.gf1.read_bytes())
         made = gf1.make(image, t, a.mode, base)
         colours = [] if a.tone_only or not gf1colour.fits(look, a.mode) else gf1colour.make(image, e_p2, look, made, a.mode, base)
+        warm = gf1.warmth_edit(look, a.mode) if colours else None
         notes = gf1.notes(look, a.mode, bool(colours))
+        if text := gf1.warmth_note(image, look, a.mode, warm is not None):
+            notes.append(text)
         out = a.out or looks.LOOKS_DIR.parent / "out" / "gf1" / f"{look.id}-{a.mode}.txt"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(gf1.edits(made, [f"{look.label} on the GF1's {a.mode} film mode, over its {base} curves", *notes])
-                       + gf1colour.edits(colours),
+                       + gf1colour.edits(colours)
+                       + (f"# red and blue gains with auto white balance, per cent\n{warm[0]:#08x}={warm[1].hex()}\n" if warm else ""),
                        encoding="utf-8", newline="\n")
     except (looks.LookError, gf1.CurveError, Gf1Error, ValueError, OSError) as e:
         raise SystemExit(f"looklab: {e}")

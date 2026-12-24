@@ -189,7 +189,7 @@ change to what a camera applies.
 | Noise filter (`picture`) | No | No | No |
 | Highlight (`curve`) | Yes | Yes | Yes |
 | Shadow (`curve`) | Yes | Yes | Yes |
-| Warmth (`warmth`) | Yes | Yes | No |
+| Warmth (`warmth`) | Yes | Yes | Partly: in Nostalgic, with auto white balance |
 | Shadow toning (`toning`) | Yes | Yes | No |
 | Highlight toning (`toning`) | Yes | Yes | No |
 | R, G, B and Y maps (`maps`) | No | No | Partly: merged into one brightness curve |
@@ -198,7 +198,7 @@ change to what a camera applies.
 | Halation (`halation`) | No | No | No |
 | Color Chrome effect (`color_chrome`) | No | No | No |
 | Color Chrome FX Blue (`color_chrome`) | No | No | No |
-| **Applied** | **9** | **9** | **6** |
+| **Applied** | **9** | **9** | **7** |
 | Looks from a card file (`FILMFX.LKS`) | Yes, the same 9 | No | No |
 
 - The Olympus cameras add grain at the level set in the menu (on the XZ-1 also in `FILMFX.CFG`), not the look's own.

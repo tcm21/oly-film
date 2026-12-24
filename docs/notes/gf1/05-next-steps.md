@@ -105,7 +105,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   positions (README, "GF1 test 5").
 - **GF1 test 6 (Dec 24, no flash): the colour model corrected** (README): a hue turn is added to the plain colour. The converter also stays inside values seen to work, place by place. Image 0x33 on the camera is from before this.
 - **Image 0x34 built (Dec 24, the author said to), not flashed:** the same six slots as 0x33 with the corrected model. sha256 `48faf5b9...48bb7f`, kept in `out/gf1/slots-0x34/` (not in git). All checks pass.
-- **Next:** flash it, and check Teal Orange and Bleach Bypass on a scene with many colours (GF1 test 7). Later: live view, movies.
+- **Warmth (Dec 24): traced, and built for Nostalgic** (task 7). Images up to 0x34 warm any look in Nostalgic with auto white balance; `gf1build` now corrects that.
+- **Next:** flash it, or an image built again with the warmth corrected, and check Teal Orange and Bleach Bypass on a scene with many colours (GF1 test 7). Later: live view, movies.
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
 - Not started: task 6 below.
 - The camera now runs image 0x33 (above). The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
@@ -115,7 +116,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 Task 6 needs a camera.
 
 1. **Recovery file writer: done** (`gf1ahx make|check`; [10-recovery.md](10-recovery.md)).
-2. **Tighten the patcher: done.** `gf1fw patch` edits only the 162 film mode tables and the black and white tint (`gf1fw tables` lists them).
+2. **Tighten the patcher: done.** `gf1fw patch` edits only the 162 film mode tables, the black and white tint and Nostalgic's two white balance bytes (`gf1fw tables` lists them).
 3. **Colour tables to registers: done.** Traced to the registers (README). Still open: which pair or sector is which colour, and the
    units. That needs test shots from a camera.
    Black and white tint (file 0x7F94AC), also done: `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE`.
@@ -128,12 +129,10 @@ Task 6 needs a camera.
    has no `.AHX` (DISPLAY + AF/AE LOCK, lever on SELF-TIMER; done, they blink), a backup over USB (done), then a `GF1.AHX` of that unchanged backup, then a
    patched image.
 
-7. **A look's warmth (white balance shift): not started.** After test 3. No film mode table found so far holds a white balance value, and the colour tables leave greys neutral.
-   Portra 400's warmth is `[20, -40]`: red gain +2 %, blue gain -4 %.
-   - First, no flash: the camera's own white balance adjustment, a little towards amber. Shoot a grey at several steps, RAW + JPEG, to measure one step and pick the nearest. It is not tied to the film
-     mode, so check on the camera whether a custom set (C1 / C2) keeps the film mode and the adjustment together.
-   - Only if that is not enough: code that changes the red and blue gains when one film mode is selected, as the E-P2 plugin does for a look. Needs, all on the PC first: where the gains are set (photos and
-     live view), free space for code, and a safe place to hook. A code change is riskier than a table: the recovery keys help only while the camera still starts. `gf1fw` edits tables only.
+7. **A look's warmth: built for Nostalgic (Dec 24), not on a camera** ([12-warmth.md](12-warmth.md)). Panasonic warms Nostalgic by itself with auto white balance, through two bytes at 0x7F96F8 that the image can set.
+   - First, no flash: the camera check in that note (three pairs, Standard and Nostalgic, auto white balance).
+   - Then it needs a new image: 0x34 still has Panasonic's warmth in Nostalgic, which Bleach Bypass should not have. Portra 400 is in Nature now; to get its warmth it has to go in Nostalgic.
+   - The other film modes: the camera's white balance adjustment by hand (`gf1pick` says which step), or a code change, which waits for the author's decision.
 
 ## Not done / unknowns
 

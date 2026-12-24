@@ -146,12 +146,26 @@ def test_the_tables_are_the_ones_the_code_points_at():
                 seen.add(v - 0x74009CB4 + 0x7FA000)
             elif 0x404A3640 <= v < 0x404A3C4E:
                 seen.add(v - 0x40000000)
-    assert seen == {s for s, _, _ in gf1.FILM_TABLES} - {gf1.BW_TINT}
+    assert seen == {s for s, _, _ in gf1.FILM_TABLES} - {gf1.BW_TINT, gf1.NOSTALGIC_WB}
     # the tint's two words: the only place in the image that names them is FUN_7bc78bc3's load of each
     image = gf1.deframe(stock())
     for word, code in (gf1.BW_TINT, 0x588C35), (gf1.BW_TINT + 2, 0x588C41):
         ram = (word - 0x7FA000 + 0x74009CB4).to_bytes(4, "little")
         assert image.count(ram) == 1 and image.find(ram) == code
+
+
+@needs_stock
+def test_nostalgics_white_balance_bytes():
+    """FUN_7bc7c50f: `cmp 4, film mode; bne`, then each byte once, and nothing else in the image names them."""
+    image = gf1.deframe(stock())
+    assert image[0x58C954:0x58C95B] == bytes.fromhex("f8411e a004 c91f")
+    for at, code in (gf1.NOSTALGIC_WB, 0x58C960), (gf1.NOSTALGIC_WB + 1, 0x58C972):
+        ram = (at - 0x7FA000 + 0x74009CB4).to_bytes(4, "little")
+        assert image.count(ram) == 1 and image.find(ram) == code
+    assert image[gf1.NOSTALGIC_WB:gf1.NOSTALGIC_WB + 2] == bytes([108, 90])
+    for at in gf1.NOSTALGIC_WB - 1, gf1.NOSTALGIC_WB + 2:  # the neighbours belong to other things
+        with pytest.raises(gf1.Gf1Error, match="not in a film mode table"):
+            gf1.patch(stock(), [(at, b"\x64")])
 
 
 @needs_stock

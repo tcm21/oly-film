@@ -13,6 +13,9 @@ T is the look's change of a grey of the stock E-P2 JPEG, in the E-P2's own terms
 Highlight and Shadow, and the order, are fovea's (`sdk/projects/main/main_curve_px.c` and
 `main_curve.c`, MIT, Josef Gajdusek; see NOTICE.md). The E-P2 plugin applies Highlight and Shadow, not the maps.
 
+A look's warmth: Nostalgic has two bytes for it, which work with auto white balance only. For any other mode or white
+balance setting, `adjust` finds the nearest step of the camera's own white balance adjustment.
+
 Colour is in gf1colour.py. The GF1 applies its curve to R, G and B each, so a harder curve also makes colours
 stronger; the colour tables are fitted with that in mind.
 """
@@ -161,7 +164,7 @@ def notes(look: Look, mode: str, colour: bool = False) -> list[str]:
     """What the user should know about this look in this mode."""
     out = [] if colour else ["tone only: the look's colour is not here, and the film mode keeps its own colour"]
     left = [name for name, there in (
-        ("toning", any(look.toning)), ("white balance", any(look.warmth) or any(look.wb_shift)),
+        ("toning", any(look.toning)),
         ("saturation", look.picture.get("saturation", 0) and not colour), ("sharpness", look.picture.get("sharpness", 0)),
         ("grain", look.grain_level), ("halation", look.halation), ("Color Chrome", look.cce)) if there]
     if left:
@@ -170,11 +173,44 @@ def notes(look: Look, mode: str, colour: bool = False) -> list[str]:
         out.append("R, G and B maps are merged into one brightness curve")
     if look.matrix[:3] == look.matrix[3:6] == look.matrix[6:] and not mode.endswith("-bw"):
         out.append("this look is black and white: use --mode dynamic-bw or smooth-bw")
-    if colour and any(look.warmth):
-        out.append("greys stay neutral: for the look's warmth set the camera's white balance adjustment by eye")
     if mode == "standard":
         out.append("Standard B&W shares these curves and changes too")
     return out
+
+
+# The camera's white balance adjustment: 19 x 19 words each for red and blue, 256 is 1 (FUN_7bc7a056). Columns go from 9
+# steps amber to 9 blue, rows from 9 magenta to 9 green.
+ADJUST_R, ADJUST_B, ADJUST_N = 0x61C234, 0x61C506, 19
+
+
+def adjust(image: bytes, warmth: tuple[int, int]) -> str:
+    """The white balance adjustment nearest to a look's warmth, such as "A2 G1"; "" if no step is nearer than none."""
+    r, b = (np.frombuffer(image, "<u2", ADJUST_N ** 2, at).reshape(ADJUST_N, ADJUST_N) / 256 for at in (ADJUST_R, ADJUST_B))
+    red, blue = (1 + v / 1000 for v in warmth)
+    row, col = np.unravel_index(np.argmin(np.log(r / red) ** 2 + np.log(b / blue) ** 2), r.shape)
+    across, up = int(col) - 9, int(row) - 9
+    return " ".join(f"{name[v > 0]}{abs(v)}" for name, v in (("AB", across), ("MG", up)) if v)
+
+
+def warmth_edit(look: Look, mode: str) -> tuple[int, bytes] | None:
+    """Nostalgic's two white balance bytes for this look; None in the other modes, which have none. A look without
+    warmth needs them too: Panasonic's own values would warm it."""
+    if mode != "nostalgic":
+        return None
+    return gf1.NOSTALGIC_WB, bytes(round(100 + v / 10) for v in look.warmth)
+
+
+def warmth_note(image: bytes, look: Look, mode: str, built_in: bool = True) -> str:
+    """What to do for the look's warmth, or "". `built_in`: warmth_edit is in the image."""
+    if not any(look.warmth) or mode.endswith("-bw"):
+        return ""
+    step = adjust(image, look.warmth)
+    by_hand = f"set the camera's white balance adjustment to {step}" if step else "too small for the camera's white balance adjustment"
+    if mode == "nostalgic" and built_in:
+        return f"its warmth or coolness is in it with auto white balance only (leave the adjustment at 0); with another setting, {by_hand}"
+    if mode == "nostalgic":
+        by_hand += "; with auto white balance the mode still adds Panasonic's own warmth, red +8 %, blue -10 %"
+    return f"its warmth or coolness is not in it: {by_hand}"
 
 
 def edits(made: list[Made], comments: list[str]) -> str:

@@ -127,4 +127,3 @@ def test_black_and_white_has_no_colour():
     assert not gf1colour.fits(LOOKS["TriX"], "dynamic") and not gf1colour.fits(LOOKS["Portra400"], "dynamic-bw")
     assert gf1colour.fits(LOOKS["Portra400"], "dynamic")
     assert not any("tone only" in n for n in gf1.notes(LOOKS["Portra400"], "dynamic", True))
-    assert any("white balance adjustment" in n for n in gf1.notes(LOOKS["Portra400"], "dynamic", True))

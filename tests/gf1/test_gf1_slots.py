@@ -87,6 +87,35 @@ def test_every_slot_at_once(maker, tmp_path):
 
 
 @needs_stock
+@pytest.mark.parametrize("picks, gains", [
+    ({"nostalgic": "Portra400"}, (102, 96)),
+    ({"nostalgic": "Bleach"}, (100, 100)),  # a look without warmth must not get Panasonic's
+    ({"vibrant": "Portra400"}, (108, 90))])  # Nostalgic original: untouched
+def test_warmth_goes_into_nostalgic(maker, tmp_path, picks, gains):
+    maker.build(file(tmp_path, **picks), tmp_path / "out")
+    data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
+    assert tuple(data[patcher.NOSTALGIC_WB:][:2]) == gains
+
+
+@needs_stock
+def test_what_the_page_says_about_warmth(maker):
+    def text(mode, name):
+        return maker.notes(mode, maker.find(name))["text"]
+    assert "auto white balance only" in text("nostalgic", "Portra400")
+    assert "is not in it: set" in text("dynamic", "Portra400")
+    assert "warmth" not in text("nostalgic", "Bleach")
+
+
+@needs_stock
+def test_the_nearest_white_balance_adjustment(maker):
+    assert gf1.adjust(maker.image, (0, 0)) == ""
+    near = {name: gf1.adjust(maker.image, w) for name, w in
+            {"warm": (100, -80), "cool": (-80, 100), "magenta": (80, 80), "green": (-60, -60)}.items()}
+    assert near["warm"][0] == "A" and near["cool"][0] == "B"
+    assert "M" in near["magenta"] and "G" in near["green"]
+
+
+@needs_stock
 @pytest.mark.parametrize("picks", [{}, {"dynamic": "TriX"}, {"dynamic-bw": "Velvia"}, {"smooth": "NoSuchLook"}])
 def test_a_build_that_makes_no_sense_changes_nothing(maker, tmp_path, picks):
     path = file(tmp_path, **picks)

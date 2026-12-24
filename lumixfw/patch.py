@@ -6,7 +6,7 @@
     uv run gf1fw check FILE [--camera STOCK_OR_PATCHED_FILE]
     uv run gf1fw deframe FILE OUT
 
-`patch` changes the film mode tables and the black and white tint, and nothing else. Offsets are in the deframed image (as in docs/notes/gf1 and
+`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and nothing else. Offsets are in the deframed image (as in docs/notes/gf1 and
 Ghidra: file 0 runs at 0x40000000). The format is unrelated to the Olympus one, so this shares nothing with the
 rest of olyfw.
 
@@ -42,6 +42,10 @@ BW_TINT = 0x7F94AC
 TINT_MAX = 32
 TINTS = {"sepia": (19, -16), "monochrome": (6, -16)}
 
+# Nostalgic's own warmth: with auto white balance, FUN_7bc7c50f multiplies the red and then the blue gain by these two bytes
+# and divides by 100 when the film mode is 4. Stock 108, 90. No other film mode has such a pair (docs/notes/gf1/12-warmth.md).
+NOSTALGIC_WB = 0x7F96F8
+
 # Standard's gains and cross terms: the usual ten tables, and the pair some cameras use instead in P, A, S and M, at
 # every contrast level (FUN_7bc7d896; docs/notes/gf1/README.md). Curves and the 24-byte tables have no second set, but
 # those cameras then take the 24-byte pair of the middle contrast level at every level.
@@ -69,6 +73,7 @@ def _film_tables() -> list[tuple[int, int, str]]:
         run(at + 0xC0, 10, 24, 32, "colour")
     run(STANDARD_PASM[0], 2, 16, 16, "colour, Standard in P/A/S/M on some cameras")
     out.append((BW_TINT, BW_TINT + 4, "black and white tint"))
+    out.append((NOSTALGIC_WB, NOSTALGIC_WB + 2, "Nostalgic's red and blue gains, per cent, auto white balance"))
     return sorted(out)
 
 

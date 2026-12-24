@@ -132,8 +132,8 @@ class Maker:
         miss = max(c.after for c in colours if c.level == MIDDLE)
         text = "Poor match on the GF1" if miss > POOR else "Rough match" if miss >= ROUGH else "Close match"
         more = []
-        if any(look.warmth):
-            more.append("its warmth or coolness is not in it (use white balance)")
+        if warm := gf1.warmth_note(self.image, look, mode):
+            more.append(warm)
         if any(look.toning):
             more.append("its tint of shadows and highlights is not in it")
         if gf1.tone(self.camera, look)(0.0) > 0.002:
@@ -149,6 +149,8 @@ class Maker:
                 look = self.find(name, choices)
                 curves, colours = self.make(mode, look)
                 out.append(gf1.edits(curves, [f"{look.label} in {NAMES[mode]}"]) + gf1colour.edits(colours))
+                if warm := gf1.warmth_edit(look, mode):
+                    out.append(f"# red and blue gains with auto white balance, per cent\n{warm[0]:#08x}={warm[1].hex()}\n")
         return "\n".join(out)
 
     def build(self, path: Path, out: Path = OUT) -> dict:
