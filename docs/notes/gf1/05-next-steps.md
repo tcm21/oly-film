@@ -97,7 +97,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **A look's colour: done in `looklab gf1`** (Dec 23, README "A look's colour"). Portra 400 for Dynamic is in `out/gf1/portra400-colour-dynamic/edits.txt` (not in git), not built into an image.
 - **GF1 test 3 passed (Dec 24): Portra 400's tone and colour in Nostalgic**, `out/gf1/portra400-nostalgic/GF1__122.bin`, sha256 `d7c58501...df88cb6`, build 0x32, from the update menu. Colour 2.6 of 255 from the look on average
   over the scene, as the model said (README, "A look's colour"). Dynamic is stock again. Photos: `flashtest/gf1/03-portra400-nostalgic/`.
-- **Next:** `gf1usb read` with this image on the camera. Reds going orange: the author keeps it for now (Dec 24).
+- Reds going orange: the author keeps it for now (Dec 24).
 - **GF1 test 4 passed (Dec 24, no flash): the look holds on every hue in daylight and warm light, and the tungsten tables are decoded** (README). 
 - **Looks in slots: done (Dec 24).** `looks/gf1.toml`, `looklab gf1pick` and `looklab gf1build` (README, "Looks in slots"). No image with several looks has been on the camera.
 - **GF1 test 5 (Dec 24): image 0x33 with six looks runs** (the author's slots: Dynamic Teal Orange, Nature Portra 400, Nostalgic Bleach Bypass, Vibrant Velvia 50, Dynamic B&W Tri-X 400, Smooth B&W HP5 Plus; Standard and Smooth
@@ -109,7 +109,9 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **Toning (Dec 24):** as gains, on the camera (Velvia in Vibrant); the black and white tint is built, not tried (task 8).
 - **GF1 test 7 passed (Dec 24): image 0x35 is on the camera**, sha256 `f3561f37...cf16f5`, kept in `out/gf1/slots-0x35/`. The first changed code on it. Portra 400 in Nature and Velvia in Vibrant have their gains, Nostalgic (Bleach
   Bypass) is neutral, and **Teal Orange and Bleach Bypass now match their looks** (12-warmth.md, README "GF1 test 7"). Photos and scripts: `flashtest/gf1/07-warmth/`.
-- **Next:** `gf1usb read` with this image on the camera. Then live view and movies, and the black and white tint (task 8).
+- **Read back after test 7 (Dec 24, `out/gf1/flash-test7.bin`): clean.** Firmware with the new code and the film tables equal image 0x35; the adjustment data, 0x760000 to 0x7DFFFF and 0x7FC000 and up equal the first backup. Only the settings
+  and the log differ from it (27,643 bytes), and the font block is empty, as before. Script: `flashtest/gf1/07-warmth/readback.py`.
+- **Next:** the My Color Monochrome shot for the black and white tint (task 8), live view and movies, the nine grain shots ([11-grain.md](11-grain.md)). None needs a flash.
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
 - Not started: task 6 below.
 - The camera now runs image 0x35. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
