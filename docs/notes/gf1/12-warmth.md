@@ -1,6 +1,6 @@
 # GF1: warmth
 
-Dec 24, 2026. How to give a look its warmth (`warmth`, red and blue gain) on the GF1. Read from the 1.22 firmware; the built-in part has not been tried on a camera.
+Dec 24, 2026. How to give a look its warmth (`warmth`, red and blue gain) on the GF1. Read from the 1.22 firmware. Nostalgic's own warmth is confirmed on the camera; the change of code has not been on one.
 
 ## Answer
 
@@ -50,16 +50,25 @@ the simulator. Image 0x35 (Dec 24) has it and is not flashed.
 - Left as Panasonic has it: My Color, which leaves the function earlier, and film mode numbers 9 and 10 (probably My Film; if they are not turned into a real mode first, they get no warmth). Movies: not looked at.
 - The page's preview shows the gains, by the RAW-to-RGB matrix of the chart tests.
 
-## Camera check, no flash
+## Camera check, no flash: passed (Dec 24, image 0x33)
 
-One scene with a grey or white in it, steady light, **auto white balance**, adjustment 0, RAW + JPEG: Standard and Nostalgic in turn, three pairs. With an image up to 0x34 on the camera Nostalgic should have about 8 % more red and 10 % less
-blue than Standard. Read the gains in the RAW files (tags 0x24 to 0x26); if they do not differ, compare the grey in the JPEGs, as the tags may be stored before this step. Auto white balance wanders by about 1 % by itself (test 1).
+One scene with a white wall, auto white balance, adjustment 0, fixed exposure, RAW + JPEG, three pairs (P1050046 to 51, `flashtest/gf1/07-warmth/before/`; `tags.py`, `greys.py`).
+
+| | Red, green, blue gain (RAW tags 0x24 to 0x26) | Against Standard | Greys in the JPEG: Cb, Cr |
+|---|---|---|---|
+| Standard, all three | 497, 263, 379 | | 0.1, -2.3 |
+| Nostalgic (Bleach Bypass) | 539, 263, 340 and twice 536, 263, 341 | red +8.0 %, blue -10.1 % (mean) | -4.0, 1.8 |
+
+- So the two bytes do what the code says, and a look without warmth was warmed by them: the fault is real.
+- The JPEGs have the same gains as the tags: predicted from the RAW files with the tag's gains, about 3600 grey patches miss by 0.2 to 0.3 of 255 (median); Nostalgic with Standard's gains misses by 5. That also checks how `gf1colour` turns
+  a gain into a tint, which the preview and the toning use.
+- **The RAW tags will probably not show section 3's gains:** by the code they come after the values the tags seem to be taken from. Then RAW files stay without the warmth, and the JPEGs have to be measured (`greys.py` predicts them).
 
 ## First flash with the change of code
 
 Image 0x35 is built; the flash needs the author's go-ahead. Before it: a full battery, the checked `GF1.AHX` of the unchanged backup on a second card (it was used once with success), and the check above.
 
 1. Switch on in play mode, then in camera mode. If the camera hangs, use the recovery keys ([10-recovery.md](10-recovery.md)).
-2. Standard (no look, so 128) and a slot with warmth, both with the daylight preset and then with auto white balance, on a grey: the difference should be the look's gains, the same in both settings. Compare the JPEGs too: the RAW tags may
-   be stored before this step.
+2. Standard (no look, so 128) and a slot with warmth, both with the daylight preset and then with auto white balance, on a grey: the difference should be the look's gains, the same in both settings. Measure the JPEGs: the RAW tags
+   probably do not show it.
 3. Live view shows it as well. The white balance adjustment and the white balance bracket still work.

@@ -109,7 +109,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **Toning (Dec 24): built** (task 8), not on a camera.
 - **Image 0x35 built (Dec 24, the author said to), not flashed; it takes the place of 0x34.** The same slots with their warmth: Portra 400 in Nature, Velvia's toning in Vibrant, Nostalgic (Bleach Bypass) neutral. The first image with changed
   code. sha256 `f3561f37...cf16f5`, kept in `out/gf1/slots-0x35/` (not in git). Against 0x34 only the build word, the 200 bytes of code and Nostalgic's two bytes differ. All checks pass.
-- **Next:** GF1 test 7 with image 0x35, steps in `flashtest/gf1/07-warmth/README.md`: the shots before the flash first, then the flash (the author's go-ahead), then warmth, and Teal Orange and Bleach Bypass on a scene with many colours.
+- **Next:** GF1 test 7 with image 0x35, steps in `flashtest/gf1/07-warmth/README.md`: the shots before the flash are done and as expected; now the flash (the author's go-ahead), then warmth, and Teal Orange and Bleach Bypass on a scene with many colours.
   Later: live view, movies.
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
 - Not started: task 6 below.
@@ -135,7 +135,7 @@ Task 6 needs a camera.
 
 7. **A look's warmth: built for every colour film mode (Dec 24), not on a camera** ([12-warmth.md](12-warmth.md)). A change of code, 200 bytes in place (`lumixfw/gains.S`), right in the simulator. Nostalgic loses Panasonic's own warmth when it
    holds a look.
-   - First, no flash: the camera check in that note (three pairs, Standard and Nostalgic, auto white balance).
+   - The check without a flash passed (Dec 24): Nostalgic has red +8.0 % and blue -10.1 % with auto white balance, in the RAW tags and in the JPEGs.
    - Then image 0x35 (built, not flashed) on the camera, as that note and GF1 test 7's steps say.
 
 8. **A look's toning: built (Dec 24), not on a camera** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth (task 7). Black and white: one tint for all three
