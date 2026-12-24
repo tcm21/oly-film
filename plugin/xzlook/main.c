@@ -5,12 +5,13 @@
  * Shadow move the tone curve the camera chose. After the camera has uploaded the pass's curves, the look's toning
  * (Ektachrome, Kodachrome, Velvia) goes on top of the gamma curve, into the three channel tables.
  *
- * The XZ-1 has no menu row for looks yet, so the picture mode picks the look:
+ * The picture mode picks the look:
  *
  *   Vivid -> xzlook.vivid (TealOrange), Flat -> xzlook.flat (Portra400), Portrait -> xzlook.portrait (ReggiePortra),
  *   Natural -> xzlook.natural (Off: the camera's own picture). Monotone is never touched.
  *
- * FILMFX.CFG in the card root changes them, for example xzlook.flat=Gold200. With a look the build sees Natural, gradation
+ * FILMFX.CFG in the card root changes them, for example xzlook.flat=Gold200, and so do the Film Look and Grain rows in the
+ * Picture Mode pages of the menu (menu.c), until the camera is switched off. With a look the build sees Natural, gradation
  * Normal, instead of the mode that picked it: the look was made for Natural, and the curve, the 6-colour stage and the
  * sharpening all follow that one byte of the work block. The byte goes back after the build. The builder compares the work
  * block with what it used last, and that is what it is given here, so nothing goes stale.
@@ -30,6 +31,7 @@
 #include "../filmlook/tonecurve.h"
 #include "../filmlook/toning.h"
 #include "grain.h"
+#include "menu.h"
 #include "xzlook.h"
 
 #pragma GCC diagnostic push
@@ -74,6 +76,21 @@ OLY_CFG_ENUM(xl_flat, "xzlook.flat", 1, main_film_ids);		/* Portra400 */
 OLY_CFG_ENUM(xl_portrait, "xzlook.portrait", 2, main_film_ids);	/* ReggiePortra */
 static const char *const xl_grains[] = { "off", "low", "standard", "high" };
 OLY_CFG_ENUM(xl_grain, "xzlook.grain", 3, xl_grains);
+static OLY_CFG_BOOL(xl_menu, "xzlook.menu", 1);
+/* the looks the menu offers: xzlook.menu1 to xzlook.menu11, off leaves one out */
+#define XL_SLOT(n, def) static OLY_CFG_ENUM(xl_slot##n, "xzlook.menu" #n, def, main_film_ids)
+XL_SLOT(1, 1);		/* Portra400 */
+XL_SLOT(2, 2);		/* ReggiePortra */
+XL_SLOT(3, 3);		/* Gold200 */
+XL_SLOT(4, 7);		/* Ektar100 */
+XL_SLOT(5, 5);		/* Kodachrome */
+XL_SLOT(6, 8);		/* Velvia */
+XL_SLOT(7, 12);		/* ClassicNeg */
+XL_SLOT(8, 13);		/* Cinestill */
+XL_SLOT(9, 19);		/* TealOrange */
+XL_SLOT(10, 22);	/* TriX */
+XL_SLOT(11, 24);	/* AcrosR */
+uint8_t xl_grain_of[MENU_MODES];	/* each mode's grain: xzlook.grain, then the menu's */
 static OLY_CFG_BOOL(xl_logging, "xzlook.log", 0);
 
 const int16_t *xl_matrix(unsigned int look)
@@ -169,6 +186,36 @@ static unsigned int xl_pick(uint32_t ctrl, const volatile uint8_t *work)
 	return xl_mode_look(work[OLY_WORK_PICMODE]);
 }
 
+/* The menu's rows: page 0 Vivid, 1 Natural, 2 Flat (Muted there), 3 Portrait, as the work block counts them. */
+static int32_t *const xl_looks[MENU_MODES] = { &xl_vivid, &xl_natural, &xl_flat, &xl_portrait };
+
+unsigned int menu_look(unsigned int mode)
+{
+	return xl_mode_look(mode);
+}
+
+void menu_look_set(unsigned int mode, unsigned int look)
+{
+	if (look < MAIN_FILM_N)
+		*xl_looks[mode] = (int32_t)look;
+}
+
+unsigned int menu_grain(unsigned int mode)
+{
+	return xl_grain_of[mode];
+}
+
+void menu_grain_set(unsigned int mode, unsigned int level)
+{
+	if (level <= GRAIN_LEVELS)
+		xl_grain_of[mode] = (uint8_t)level;
+}
+
+const char *menu_label(unsigned int look)
+{
+	return main_film_labels[look];
+}
+
 /* For grain.c, before the still is built: does its picture mode pick a look? */
 unsigned int grain_level(const uint32_t *ctrl)
 {
@@ -180,7 +227,8 @@ unsigned int grain_level(const uint32_t *ctrl)
 	pm = oly_rd8(param + XL_PARAM_PICMODE);
 	if (pm > XL_PICMODES || xl_art((uint32_t)ctrl, oly_rd8(param + XL_PARAM_EXPOSE)))
 		return 0;
-	return xl_mode_look(pm ? pm - 1 : 0) == XL_OFF ? 0 : (unsigned int)xl_grain;
+	pm = pm ? pm - 1 : 0;
+	return xl_mode_look(pm) == XL_OFF ? 0 : xl_grain_of[pm];
 }
 
 /* One gain and the look's per mille of it. */
@@ -448,20 +496,28 @@ bool xl_report(void)
 void plugin_main(uint32_t load_base, uint32_t image_size)
 {
 	struct oly_cfg_stats cfg;
-	int read = oly_cfg_init(), upload, still, live, grain;
+	int read = oly_cfg_init(), upload, still, live, grain, menu = 1;
+	uint32_t changes = 0;
+	const int32_t slots[MENU_SLOTS] = { xl_slot1, xl_slot2, xl_slot3, xl_slot4, xl_slot5, xl_slot6, xl_slot7, xl_slot8,
+					    xl_slot9, xl_slot10, xl_slot11 };
+
+	for (unsigned int i = 0; i < MENU_MODES; i++)
+		xl_grain_of[i] = (uint8_t)xl_grain;
 
 	/* the upload does nothing without a build of ours; live view first: a still between the two is stock, not half a look */
 	upload = oly_hook_install(&oly_hook_img_curve_upload);
 	live = oly_hook_install(&oly_hook_img_curve_build89);
 	still = oly_hook_install(&oly_hook_img_curve_build);
 	grain = still ? -1 : grain_start();	/* no grain on a photo without its look */
+	if (xl_menu && !still && !live)
+		menu = menu_start(slots, MAIN_FILM_N);
 	if (!xl_logging)
 		return;
 	oly_log_start();
 	oly_cfg_get_stats(&cfg);
 	oly_log("xzlook: loaded at %08x, %u bytes", load_base, image_size);
 	oly_log("hooks: still %d, live %d, upload %d (0 = in place)", still, live, upload);
-	oly_log("grain: hooks %d, %s", grain, xl_grains[xl_grain]);
+	oly_log("grain: hooks %d, %s; menu rows %d (0 = in place)", grain, xl_grains[xl_grain], menu);
 	oly_log("settings: file %d, lines set %u, bad %u, unknown %u", read, cfg.applied, cfg.invalid, cfg.unknown);
 	oly_log("looks: vivid %s, natural %s, flat %s, portrait %s", main_film_ids[xl_vivid], main_film_ids[xl_natural],
 		  main_film_ids[xl_flat], main_film_ids[xl_portrait]);
@@ -472,6 +528,12 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 		if (!xl_quiet() || !xl_st.fresh)
 			continue;
 		xl_st.fresh = 0;	/* one write for the stills so far, none while there is only live view */
+		if (changes != menu_changes) {
+			changes = menu_changes;
+			oly_log("menu: %u steps; now, with the grain:", changes);
+			for (unsigned int i = 0; i < MENU_MODES; i++)
+				oly_log("  %s %s", main_film_ids[xl_mode_look(i)], xl_grains[xl_grain_of[i]]);
+		}
 		if (xl_report())
 			oly_log("slowest %u us", xl_st.slowest_us);
 		oly_log_flush();

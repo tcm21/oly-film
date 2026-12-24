@@ -314,6 +314,54 @@ returns = "void"
 args = ["d unsigned address"]
 note = "frees every JPEG heap block handed out under this address; takes the heap's semaphore itself. The E-P2's 0x6F204784; all 13 CALLs use [d2],8 [static only]"
 
+[menu_item_find]
+address = 0x6F12C6A2
+saves = ["d2"]
+frame = 0x4
+evidence = "medium"
+returns = "unsigned"
+args = ["a void *menu", "d unsigned id"]
+note = "the index of a menu item, by its id (low 16 bits), in the table at 0x6F43281C, 40 bytes an item; 0x7FFF: none. The callers take table + 40 * index (docs/notes/xz1/11-menu-map.md). It does not read A0. All 81 CALLs use [d2],4 [static only]"
+
+[menu_item_find.hook]
+relocate = "fc a5 1c 28 43 6f"
+note = "mov (0x6f43281c),d1: an absolute address"
+
+[menu_name_find]
+address = 0x6F0EE799
+saves = ["d2", "d3"]
+frame = 0x8
+evidence = "medium"
+returns = "unsigned"
+args = ["d unsigned id"]
+note = "the index of an id's {u16 id, u16 text} in the table at 0x6F42C910, for the sub-pages of the menu; 0x1000: none. The callers read the text at table + 4 * (u16)index + 2. All 4 CALLs use [d2,d3],8 [static only]"
+
+[menu_name_find.hook]
+relocate = "82 00 fc dd 10 c9 42 6f"
+note = "mov d0,d2; clr d0; mov 0x6f42c910,a1"
+
+[gui_label_text]
+address = 0x6F0CBED8
+saves = ["d2", "a2", "a3"]
+frame = 0x10
+evidence = "medium"
+returns = "void"
+args = ["a void *label", "d unsigned text"]
+note = "shows a text of the camera's, by its number, on a label. All 313 CALLs use [d2,a2,a3],0x10 [static only]"
+
+[gui_label_text.hook]
+relocate = "93 95 82 f1 7d"
+note = "mov a0,a3; mov 0x82,a1; add a3,a1"
+
+[gui_label_string]
+address = 0x6F0CC5E4
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x18
+evidence = "medium"
+returns = "int"
+args = ["a void *label", "a const uint16_t *string"]
+note = "shows a string (UTF-16, ended by 0) on a label, from a copy it makes; gui_label_text takes it away again. The camera's bracketing rows use it. All 295 CALLs use [d2,d3,a2,a3],0x18 [static only]"
+
 [data.main_code_start]
 address = 0x6EC81420
 type = "bound"

@@ -12,12 +12,13 @@ for _name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_name, "1")
 
 import subprocess
+import tomllib
 from functools import cache
 from pathlib import Path
 
 import pytest
 
-from olyfw import image, toolchain
+from olyfw import fwapi, image, plugin, toolchain
 
 ROOT = Path(__file__).resolve().parents[1]
 SIM = Path(__file__).resolve().parent / "sim"
@@ -30,7 +31,7 @@ STOCK = Path(os.environ.get("EP2_STOCK") or ROOT.parent / "firmware" / "ep2-1.3"
 PARTS = {
     "looks": "camera chart cube editor fit looks xmp",
     "plugin": "card_files colourprobe ep2_sim filmgrain grain grainmix grainyprobe lookfile memcheck memshot nrskip "
-              "osdtext poolprobe preview tonecurve toneprobe toning xzgrain xzlook",
+              "osdtext poolprobe preview tonecurve toneprobe toning xzgrain xzlook xzmenu",
     "firmware": "align container flashboot fwapi image irqoff isa payload plugin_build xz1_image xz1_loader",
 }
 PART_OF = {f"test_{name}.py": part for part, names in PARTS.items() for name in names.split()}
@@ -54,6 +55,16 @@ def stock_image() -> bytes:
     if hashlib.sha256(data).hexdigest() != image.STOCK_SHA256:
         pytest.fail(f"{STOCK} is not the stock E-P2 1.3 image")
     return data
+
+
+def plugin_arch(name: str) -> Path:
+    """The camera a plugin is checked on: the E-P2, or the XZ-1 if it hooks what only that has."""
+    hooks = set(tomllib.loads((ROOT / "plugin" / name / "plugin.toml").read_text())["hooks"])
+    for cam in ("ep2", "xz1"):
+        arch = plugin.arch_dir(cam)
+        if hooks <= {f.name for f in fwapi.load(arch / "firmware.toml").functions if f.hook}:
+            return arch
+    raise AssertionError(f"no camera has all the hooks of {name}")
 
 
 def run_tool(cmd: list[str]) -> str:

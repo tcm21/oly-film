@@ -7,6 +7,7 @@
 #include "../filmlook/tonecurve.h"
 #include "../filmlook/toning.h"
 #include "grain.h"
+#include "menu.h"
 #include "xzlook.h"
 
 #define OFF 0
@@ -323,7 +324,7 @@ static void toning(void)
 static void grain(void)
 {
 	const uint32_t *c = (const uint32_t *)ctrl;
-	int32_t natural = xl_natural;
+	int32_t natural = xl_natural, vivid = xl_vivid, flat = xl_flat, portrait = xl_portrait;
 
 	xl_natural = OFF;
 	param[0x63] = 3;
@@ -331,16 +332,31 @@ static void grain(void)
 	for (int g = 0; g < 4; g++) {
 		static const uint8_t look[8] = { 1, 1, 0, 1, 1, 0, 0, 0 };
 
-		xl_grain = g;
+		for (unsigned int m = 0; m < MENU_MODES; m++)
+			menu_grain_set(m, g);
 		for (int pm = 0; pm < 8; pm++) {
 			param[0x67] = pm;
 			check(grain_level(c) == (look[pm] ? (unsigned int)g : 0), 171);
 		}
 	}
+	for (unsigned int m = 0; m < MENU_MODES; m++) {		/* the menu's: each mode its own, Vivid by 0 and 1 */
+		menu_grain_set(m, m);
+		menu_look_set(m, KODACHROME + m);
+	}
+	menu_grain_set(3, 4);				/* no such grain or look: left alone */
+	menu_look_set(3, 26);
+	for (int pm = 0; pm < 5; pm++) {
+		param[0x67] = pm;
+		check(grain_level(c) == (unsigned int)(pm ? pm - 1 : 0), 178);
+	}
+	check(xl_vivid == KODACHROME && xl_natural == EKTACHROME && xl_flat == EKTACHROME + 1 && xl_portrait == VELVIA, 179);
+	check(menu_look(3) == VELVIA && menu_grain(3) == 3, 180);
+	menu_grain_set(1, 3);
 	param[0x67] = 2;
 	xl_natural = PORTRA;
 	check(grain_level(c) == 3, 172);
 	param[0x67] = 3;
+	menu_grain_set(2, 3);
 	uint32_t art = xl_st.art;
 	w32(ctrl, 0x34, 0x20800000);			/* art filters and scene modes: none */
 	check(!grain_level(c), 173);
@@ -352,6 +368,9 @@ static void grain(void)
 	check(!grain_level(c), 175);
 	w32(ctrl, 0x3C, (uint32_t)param);
 	xl_natural = natural;
+	xl_vivid = vivid;
+	xl_flat = flat;
+	xl_portrait = portrait;
 
 	/* a still being made or written keeps the log off the card */
 	*(volatile uint32_t *)FW_TIMER_NOW -= 61000000u;

@@ -1,6 +1,6 @@
 # XZ-1: the menu and the buttons (static, Dec 24, 2026)
 
-Read on the PC from firmware 1.5; **nothing here has run on the camera.** `tools/xz1/menu_map.py` prints the pages, settings, values and names from the image. Names of functions are ours.
+Read on the PC from firmware 1.5; **nothing here has run on the camera** (test 12 is prepared: [12](12-menu-rows-test.md)). `tools/xz1/menu_map.py` prints the pages, settings, values and names from the image. Names of functions are ours.
 
 **In short:** the XZ-1's menu is not the E-P2's (no screen descriptors, no 52-byte states). One table holds every row, with a pointer to the function that reads its value and one to the function that
 stores it. The table is data in RAM, so a plugin can add a row while the camera runs: no change to the menu data in the image, as the E-P2 needed.
@@ -28,17 +28,20 @@ stores it. The table is data in RAM, so a plugin can add a row while the camera 
 - Movie Menu (0x10), Playback Menu (0x11), Setup Menu (0x12 and 0x13).
 - **Picture Mode has a sub-page for each mode:** Vivid 0x2A, Natural 0x2B, Muted 0x2C (value 2; "Flat" in our notes), Portrait 0x2D, Monotone 0x2E. Four rows each: Contrast, Sharpness, Saturation, Gradation;
   Monotone has five. `0x60629BBC` holds the mode whose sub-page is open (`FUN_6f12d002` sets it).
-- A page is read into arrays of 30 rows and drawn 8 at a time.
+- A main page is read into arrays of 30 rows and drawn 8 at a time; a sub-page has 8 places. Which ones its rows take is in the table at **0x6F3E58F8**, `{u16 page, u16 place[8]}`: Vivid has places 3 to 6,
+  Monotone 2 to 6, WB all 8.
 
 ## The names
 
 - `FUN_6f0b7d97(n)` gives the address of text n: table (`0x60629A40`, the language in use) + 4 n. A text is plain UTF-16 with a zero at the end, so a new name can have any length that fits the screen.
 - Item and value ids become text numbers in `{u16 id, u16 text}` tables: rows 0x6F42B64E (`FUN_6f0e664b`), their values 0x6F42B6FA (`FUN_6f0e6670`), pop-ups 0x6F42B8CA (`FUN_6f0e6695`). The sub-pages have
   their own from 0x6F42C910 (`FUN_6f0ee799`).
+- A label takes a text number (`FUN_6f0cbed8`) or a string of its own, which it copies (`FUN_6f0cc5e4`).
 
 ## The pop-up
 
-8 lines on the screen, 39 values in its array; the code has a branch for more than 8, by eights. The longest list seen in a kind 5 item has 9 values (Slide Interval). More than 8 on the pages we want is untested.
+8 lines on the screen, more by eights. **At most 15 values:** `FUN_6f12f823` copies the ids to 0x6062B17A and flags to 0x6062B198 without a check (an earlier version of this note said 39). The longest list seen in a kind 5
+item has 9 values (Slide Interval). The value is set at each step of the cursor (`FUN_6f130015`); `FUN_6f12c783` keeps the value id from before and `FUN_6f12c7bf` sets it again when MENU leaves the list (if +0xC is 0).
 
 ## The buttons
 
@@ -47,15 +50,19 @@ stores it. The table is data in RAM, so a plugin can add a row while the camera 
 - The menu code gets named events: `OLY_PUSH_UP_KEY` 0x28 and `OLY_RELEASE_UP_KEY` 0x29, then down, left, right, OK 0x30, MENU 0x32, PLAY 0x34, MOVIE 0x36. The names are in the table at 0x6F3B7DF0.
 - A menu row needs none of this. It matters only for a shortcut outside the menu.
 
-## Proposed: a Film Look row in each Picture Mode sub-page
+## Our rows (`plugin/xzlook/menu.c`, not run on the camera yet)
 
-The plugin already picks the look by picture mode, so the row goes where Contrast and Sharpness are: five rows, as Monotone has. One new item (kind 5, setting none) can serve all the sub-pages, as its functions
-know the open mode from 0x60629BBC. The plugin puts its own lists in its memory, points the sub-pages at them, and hooks the name functions for its new ids.
+Film Look and Grain below Gradation on the pages of Vivid, Natural, Muted and Portrait, six rows a page at places 2 to 7.
+
+- **Items** (0x1300 to 0x1303 the looks, 0x1310 to 0x1313 the grain) are in the plugin's memory, at an address that is a whole number of items past the table: `FUN_6f12c6a2`, hooked, returns that index, and every caller
+  takes table + 40 * index.
+- **Names:** `FUN_6f0ee799`, hooked, returns an index for our ids. That index is 16 bits and does not reach the plugin, so the 20 entries it leads to are written over the two items that cannot be found (above). Their text
+  numbers start at 0x2000, and `FUN_6f0cbed8`, hooked, shows our string for them.
+- **The pages** get a list of ours (+0x14 of their items) and new places in the layout table.
+- All tables are compared with what is expected first; if one differs, nothing is changed.
 
 Open:
 
-- **Where the choice is kept.** The E-P2 has unused settings. Here 384 settings have storage and no user was found, but the search only sees ids given as constants, so this does not show that any is free. The other way
-  is the plugin's own `FILMFX.CFG` on the card (its file code has been tested), which ties the choice to the card.
-- Whether the sub-page's drawing code takes a fifth row in the colour modes and a pop-up of more than 8 values; which hook of its names is the best one.
-- Whether the menu keeps copies of the lists, so when the plugin may change them.
-- A look chosen in the menu has to reach live view at once.
+- **Where the choice is kept.** Now it is lost at power-off. The E-P2 has unused settings; here 384 settings have storage and no user was found, but the search only sees ids given as constants, so this does not show that any is free.
+  The other way is the plugin's own `FILMFX.CFG` on the card, which ties the choice to the card.
+- More than 13 values in one list: not possible in one pop-up. Two lists, or a kind 10 screen as for the language, if the 11 looks are too few.

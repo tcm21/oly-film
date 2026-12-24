@@ -6,7 +6,7 @@ Dec 24, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-refl
 Natural stock, Flat Portra 400, Portrait Reggie Portra, Monotone stock; `FILMFX.CFG` changes them. They are in the JPEG, live view, movies and RAW Data
 Edit. The loader still runs a `FILMDEV.BIN` from the card first. The first stage (one look, chosen in a card file) is done.
 
-**Next: choosing a look on the camera** (item 6.1). The menu is mapped ([11](11-menu-map.md)); next is a test row, run from the card. Item 2 can be done at any time. Two gaps in the grain are left for later (item 6.5).
+**Next: choosing a look on the camera** (item 6.1). The rows are built; **next: camera test 12** ([12](12-menu-rows-test.md)), from the card, nothing flashed. Item 2 can be done at any time. Two gaps in the grain are left for later (item 6.5).
 The fallback of the next flash is `flashtest/xz1/11-grain-looks/DCOLYMP/E0719999.BIN`.
 Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.
 
@@ -74,9 +74,9 @@ In the order suggested; each is its own piece of work.
 1. **Choosing a look on the camera.** The E-P2's rows sit in its Shooting Menu and use its Fn button. The XZ-1's menu
    is another design, mapped on the PC on Dec 24 ([11](11-menu-map.md), static): one table of rows in RAM, each with its own get and set function, so a plugin can add a row by itself.
    - [x] The menu table, the names, the pop-up, and the likely button queue.
-   - [ ] Proposed: a Film Look row in each Picture Mode sub-page (Vivid, Natural, Muted, Portrait). First read the sub-page's drawing code (a fifth row, more than 8 values).
+   - [x] Film Look and Grain rows on the pages of Vivid, Natural, Muted and Portrait (the author, Dec 24): built, with a simulator test in the camera's own menu code (Dec 24).
    - [ ] Where the choice is kept: an unused setting (none shown to be free yet) or `FILMFX.CFG` on the card.
-   - [ ] A test plugin from the card: one row, with the choice kept in memory only.
+   - [ ] Camera test 12, from the card: `flashtest/xz1/12-menu-rows`. The choice is kept in memory only.
 2. **The look's name in EXIF.** `exif_serialize` has a strong lead.
 3. **The look's name on the screen.** Needs the display layers and their pixel format.
 4. **Looks on RAW Data Edit.** Works: it takes the look of the picture mode set at the time (test 5). Choosing one there is open.

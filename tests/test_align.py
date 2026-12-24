@@ -4,7 +4,7 @@ simulator cannot tell: it runs one that the camera's CPU may trap on."""
 import re
 
 import pytest
-from conftest import ROOT, TOOLCHAIN, needs_toolchain, run_tool
+from conftest import ROOT, TOOLCHAIN, needs_toolchain, plugin_arch, run_tool
 
 from olyfw import align, isa, plugin
 
@@ -59,7 +59,8 @@ def test_an_odd_offset_from_an_unknown_base_is_a_note():
 @needs_toolchain
 @pytest.mark.parametrize("name", PLUGINS)
 def test_every_plugin_is_aligned(name, tmp_path):
-    elf = plugin.link(ROOT / "plugin" / name, tmp_path, TOOLCHAIN, plugin.target())
+    arch = plugin_arch(name)
+    elf = plugin.link(ROOT / "plugin" / name, tmp_path, TOOLCHAIN, plugin.target(arch), arch=arch)
     assert align.check(isa.of_elf(elf, TOOLCHAIN)) == ([], [])
 
 

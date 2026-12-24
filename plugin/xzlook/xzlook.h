@@ -31,6 +31,7 @@ struct xl_state {
 extern struct xl_state xl_st;
 extern int32_t xl_vivid, xl_natural, xl_flat, xl_portrait;	/* the options: a look's number */
 extern int32_t xl_grain;	/* 0 off to 3 high */
+extern uint8_t xl_grain_of[];	/* the same for each mode: Vivid, Natural, Flat, Portrait */
 
 bool xl_compose(int16_t *out, const int16_t *l, const int16_t *m);
 const int16_t *xl_matrix(unsigned int look);
