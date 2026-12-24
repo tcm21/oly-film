@@ -145,7 +145,7 @@ The whole path fits one model. R', G', B' are the RAW values after white balance
 
 - No 3x3 matrix for a film mode. The other blocks of 9 to 12 registers next to these were checked: two are read back from the hardware, one depends on ISO (noise),
   and the six values at registers 0x24 to 0x2E are zero and not set by mode. Blocks outside the film mode path were only listed, not read.
-- No curve per colour channel, so no different tint in shadows and highlights (what comes near: [13-toning.md](13-toning.md)).
+- No curve per colour channel, so no different tint in shadows and highlights (what comes near, and a black level per channel in the sensor stage: [13-toning.md](13-toning.md)).
 
 ## Firmware updater (Ghidra trace, Dec 19)
 

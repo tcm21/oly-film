@@ -138,7 +138,7 @@ Task 6 needs a camera.
    white balance. Not measured: live view, movies, My Film, flash photos.
 
 8. **A look's toning: gains on the camera (Dec 24), black and white tint not tried** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth (task 7). Black and white: one tint for all three
-   modes, `bw` in `looks/gf1.toml`. No way found to tint shadows and highlights apart.
+   modes, `bw` in `looks/gf1.toml`. Shadows apart from highlights: a black level per channel is traced, not built; it needs a second change of code and waits for the author's decision.
    - First, no flash: a My Color Monochrome shot of a wall or grey scale, for the size of a tint step.
    - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant and has it since image 0x35.
 
