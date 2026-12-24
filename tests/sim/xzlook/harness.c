@@ -6,6 +6,7 @@
 
 #include "../filmlook/tonecurve.h"
 #include "../filmlook/toning.h"
+#include "grain.h"
 #include "xzlook.h"
 
 #define OFF 0
@@ -318,6 +319,48 @@ static void toning(void)
 	check(tables(GAMMA, 0), 164);
 }
 
+/* The grain a still gets: the setting's, when its picture mode picks a look (IMG_PARAM: 0 and 1 Vivid to 5 Monotone). */
+static void grain(void)
+{
+	const uint32_t *c = (const uint32_t *)ctrl;
+	int32_t natural = xl_natural;
+
+	xl_natural = OFF;
+	param[0x63] = 3;
+	check(xl_grain == 3, 170);			/* HIGH unless the file says otherwise */
+	for (int g = 0; g < 4; g++) {
+		static const uint8_t look[8] = { 1, 1, 0, 1, 1, 0, 0, 0 };
+
+		xl_grain = g;
+		for (int pm = 0; pm < 8; pm++) {
+			param[0x67] = pm;
+			check(grain_level(c) == (look[pm] ? (unsigned int)g : 0), 171);
+		}
+	}
+	param[0x67] = 2;
+	xl_natural = PORTRA;
+	check(grain_level(c) == 3, 172);
+	param[0x67] = 3;
+	uint32_t art = xl_st.art;
+	w32(ctrl, 0x34, 0x20800000);			/* art filters and scene modes: none */
+	check(!grain_level(c), 173);
+	w32(ctrl, 0x34, 0x00800000);
+	param[0x63] = 0x0B;
+	check(!grain_level(c) && xl_st.art == art, 174);
+	param[0x63] = 3;
+	w32(ctrl, 0x3C, 0x12345678);			/* no IMG_PARAM: not followed */
+	check(!grain_level(c), 175);
+	w32(ctrl, 0x3C, (uint32_t)param);
+	xl_natural = natural;
+
+	/* a still being made or written keeps the log off the card */
+	*(volatile uint32_t *)FW_TIMER_NOW -= 61000000u;
+	check(xl_quiet(), 176);
+	gr_st.any = gr_st.active = 1;
+	check(!xl_quiet(), 177);
+	gr_st.any = gr_st.active = 0;
+}
+
 static void print(const int16_t *m, bool ok)
 {
 	char out[9 * 7 + 1];
@@ -473,6 +516,7 @@ void harness_main(void)
 	check(!xl_quiet() && xl_report(), 76);
 
 	toning();
+	grain();
 
 	for (int k = 0; k < 2; k++)
 		for (unsigned int look = 0; look < 26; look++) {

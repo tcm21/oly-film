@@ -8,7 +8,7 @@ Prepared Dec 24, 2026. **Passed the same day: the grain is exactly the one compu
 
 ## What it does
 
-- `plugin/xzgrain/grain.c` is the E-P2's flashed grain code (`plugin/filmlook/grain.c`) with the XZ-1's sizes and addresses: develop to memory, a strip of Grainy Film's texture from flash, mix,
+- `plugin/xzgrain/grain.c` (since test 11 `plugin/xzlook/grain.c`) is the E-P2's flashed grain code (`plugin/filmlook/grain.c`) with the XZ-1's sizes and addresses: develop to memory, a strip of Grainy Film's texture from flash, mix,
   a curve that takes the texture's mean brightness off, encode. The weights (0x20, 0x40, 0x80) and curves are the same file, `plugin/filmlook/grain_curves.h`; the E-P2's plugin still builds
   byte for byte as flashed.
 - The camera's own colours, no looks: so the photos without grain are the reference, and only one thing is new.

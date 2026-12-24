@@ -1,14 +1,14 @@
 /* The camera's grain texture on the XZ-1's stills (grain.c). */
-#ifndef XZGRAIN_H
-#define XZGRAIN_H
+#ifndef XZLOOK_GRAIN_H
+#define XZLOOK_GRAIN_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
 #define GRAIN_LEVELS 3u		/* LOW, STANDARD, HIGH */
 
-/* main.c: the grain the still made now gets, 0 none to GRAIN_LEVELS; asked once for each */
-unsigned int xg_level(void);
+/* main.c: the grain of the still whose IMG_CTRL this is, 0 none to GRAIN_LEVELS; asked once for each */
+unsigned int grain_level(const uint32_t *ctrl);
 
 int grain_start(void);		/* installs both hooks, or neither: 0, or the hook's error */
 bool grain_own(const void *ctrl);	/* ctrl is the IMG_CTRL of a pass of ours */
@@ -64,6 +64,9 @@ struct grain_state {
 	uint32_t image;				/* the finished picture in it */
 	uint32_t bands;				/* our curve passes the block hook saw */
 	uint32_t began, heap;
+	uint8_t frame;				/* the picture is in raw frames frame - 1 and frame; 0: heap */
+	uint8_t frames, frames_held;		/* the raw frames taken before us, and with ours */
+	uint8_t others;				/* other buffer classes in the raw frames' memory in use */
 	uint32_t us[GR_STEPS];
 	volatile uint32_t last;			/* timer at the end of the last JPEG pass */
 	volatile uint8_t active;		/* between a still's first and last pass */

@@ -1,10 +1,10 @@
-/* plugin/xzgrain/grain.c in the GDB simulator, run by tests/test_xzgrain.py with the XZ-1's addresses: the E-P2's test
+/* plugin/xzlook/grain.c in the GDB simulator, run by tests/test_xzgrain.py with the XZ-1's addresses: the E-P2's test
    (tests/sim/filmgrain) with the XZ-1's sizes. img_exec at its real address with its real relocate span, then a stand-in
    that lists each pass; stand-ins for the heap and its semaphore, the flash read (a made-up texture) and the mix; and
    retry() as the camera's FUN_6ed3657e calls the pass until the JPEG fits. Exit status 0, or the check's number. */
 #include <oly.h>
 
-#include "grain.h"
+#include "../xzlook/grain.h"
 
 #define CTRL_AT 0x6076FA58u	/* on the stills task's stack (camera test 9) */
 #define CTRL ((uint32_t *)CTRL_AT)
@@ -16,7 +16,12 @@
 #define TIMER (*(volatile uint32_t *)FW_TIMER_NOW)
 #define WH (2736u << 16 | 3648u)
 #define BLOCK 0x3310C0u
-#define BLOCKS (0xA8D1DD00u + 8 * BLOCK)	/* what RAW + JPEG leaves */
+#define HEAP (0xA8D1DD00u + 8 * BLOCK)	/* what RAW + JPEG leaves */
+#define BLOCKS base		/* where the picture's room is: there, or in the raw frames */
+#define FRAME(k) (0xA1121D00u + (k) * 0xF7F800u)
+#define FRAME_SEM_ID (*(volatile int16_t *)0x6ECF7AD2u)
+#define FRAME_USED ((volatile uint8_t *)0x60874608u)
+#define FRAME_FREE (*(volatile uint8_t *)0x60874610u)
 #define PICTURE (BLOCKS + 0x34DD00u)
 #define STRIP BLOCKS
 #define SOURCE (STRIP + 84u * 7296u)
@@ -32,6 +37,7 @@ struct pass {
 	uint32_t w[40], at;
 };
 static struct pass pass[24];
+static uint32_t take_one, base = HEAP, fheld, fwaits, fsem_result, fmap, fpair;
 static uint32_t passes, held, waits, finds, frees, give, sem_result, fail_mode, fail_status, too_big;
 static uint32_t freed, other[40];
 static uint32_t engine, engine_since, holds, longest_hold, img_sem_result, want, cancel_word, in_mix;
@@ -46,13 +52,37 @@ void harness_block(void *b, void *c);
 static void check(int ok, int n);
 
 /* main.c: the setting. It moves on as soon as it was read: only the first read may count. */
-unsigned int xg_level(void)
+unsigned int grain_level(const uint32_t *c)
 {
 	unsigned int l = level;
 
+	check(c == CTRL || c == PREVIEW, 140);
 	asked++;
 	level = 1 + level % 3;
 	return l;
+}
+
+static uint32_t frames(void)
+{
+	uint32_t map = 0, n = 0;
+
+	for (int i = 0; i < 8; i++)
+		if (FRAME_USED[i]) {
+			map |= 1u << i;
+			n++;
+		}
+	check(8 - n == FRAME_FREE, 122);
+	return map;
+}
+
+static void set_frames(uint32_t map)
+{
+	FRAME_FREE = 8;
+	for (int i = 0; i < 8; i++) {
+		FRAME_USED[i] = map >> i & 1;
+		FRAME_FREE -= map >> i & 1;
+	}
+	fmap = map;
 }
 
 static void check(int ok, int n)
@@ -117,7 +147,8 @@ unsigned int stock_exec(uint32_t *c)
 		check(grain_own(c), 7);
 	else
 		check(!grain_own(c), 8);
-	check(!held, 2);	/* never in the heap's semaphore */
+	check(!held && !fheld, 2);	/* never in the pools' semaphores */
+	check(frames() == (c == gr_st.sub ? fmap | fpair : fmap), 123);	/* ours are marked while we use them */
 	if ((uint32_t)c == (uint32_t)CTRL)
 		check(!gr_st.picture, 56);	/* the blocks go back before the camera's own pass */
 	for (int i = 0; i < 40; i++)
@@ -152,7 +183,7 @@ unsigned int mock_img_pass(uint32_t *c)
 {
 	uint8_t mode = ((const uint8_t *)c)[0x9B];
 
-	check(engine, 105);
+	check(engine && !fheld && frames() == (fmap | fpair), 105);
 	if (mode == 24) {
 		in_mix++;
 		return 0;
@@ -171,6 +202,14 @@ void mock_purge(void)
 
 int mock_sem_wait(int id, int timeout)
 {
+	if (id == 18) {
+		check(timeout == -1 && !engine && !held && !fheld, 124);
+		fwaits++;
+		if (fsem_result)
+			return (int)fsem_result;
+		fheld = 1;
+		return 0;
+	}
 	if (id == 17) {
 		check(timeout == -1 && !engine && !held, 107);
 		TIMER -= 40;
@@ -191,6 +230,11 @@ int mock_sem_wait(int id, int timeout)
 
 int mock_sem_signal(int id)
 {
+	if (id == 18) {
+		check(fheld, 125);
+		fheld = 0;
+		return 0;
+	}
 	if (id == 17) {
 		uint32_t t = (engine_since - TIMER) & 0x3FFFFFFF;
 
@@ -229,6 +273,11 @@ unsigned int mock_flash_read(uint32_t to, uint32_t from, uint32_t bytes, uint32_
 	check(!held && !engine && order == 1, 61);		/* after the develop, before the mix */
 	order = 2;
 	reads++;
+	if (take_one) {
+		take_one = 0;
+		set_frames(frames() | 0x20);
+		fmap = 0x21;
+	}
 	check(mode == 0x101 && !(bytes % 512) && !((from - 0x432E0400u) % 512), 62);
 	check(from >= 0x432E0400u && from + bytes <= 0x432E0400u + 0x240000u, 63);
 	check(to == SOURCE && !(to % 32) && to + bytes <= END, 64);
@@ -303,7 +352,7 @@ static void shot(uint32_t wh, uint32_t flags, uint8_t mode)
 	CTRL8[0x8E] = mode ? 3 : 1;
 	CTRL8[0x9B] = mode;
 	passes = waits = finds = frees = freed = asked = 0;
-	reads = mixes = order = bands = holds = 0;
+	reads = mixes = order = bands = holds = fwaits = 0;
 }
 
 static unsigned int retry(void)
@@ -387,6 +436,12 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	(void)image_size;
 }
 
+/* the other classes in the raw frames' memory, at rest */
+static const struct { uint32_t at; uint8_t all; } names[] = {
+	{ 0x60874825, 0x43 }, { 0x60874A07, 1 }, { 0x60874A25, 3 }, { 0x60874A55, 3 }, { 0x60874A6D, 3 },
+	{ 0x60874AAC, 4 }, { 0x60874B15, 3 },
+};
+
 void harness_main(void)
 {
 	volatile uint8_t *entry = (volatile uint8_t *)oly_hook_img_exec.entry;
@@ -403,6 +458,10 @@ void harness_main(void)
 	TIMER = 0x100;		/* wraps during the run */
 	SEM_ID = 16;
 	IMG_SEM_ID = 17;
+	FRAME_SEM_ID = 18;
+	for (unsigned int i = 0; i < 7; i++)
+		*(volatile uint8_t *)names[i].at = names[i].all;
+	set_frames(0);
 	give = BLOCKS;
 	fail_mode = 0xFF;
 	for (uint32_t i = 0; i < 64; i += 4)
@@ -494,6 +553,79 @@ void harness_main(void)
 	check(retry() == 0 && passes == 2 && all_stock() && finds == 1 && !frees && !reads, 28);
 	check(gr_st.route == GR_NO_ROOM, 29);
 	give = BLOCKS;
+
+	/* no room in the heap (RAW + JPEG taken fast): two of the first four raw frames, side by side, given back whatever
+	   happens */
+	static const struct { uint8_t map, own, pair; } room[] = {
+		{ 0x01, 0, 0x06 }, { 0x04, 2, 0x03 }, { 0x02, 1, 0x0C }, { 0x03, 1, 0x0C }, { 0x80, 7, 0x03 }, { 0x90, 4, 0x03 },
+		{ 0x43, 6, 0x0C },
+		{ 0x05, 2, 0 },		/* no two side by side but in the last four, the art filters' */
+		{ 0x0F, 1, 0 }, { 0xF0, 5, 0 },	/* too few free */
+		{ 0x02, 0, 0 },		/* this still's raw is not marked: some other class's memory */
+	};
+	give = 0;
+	for (uint32_t n = 0; n < sizeof(room) / sizeof(room[0]); n++) {
+		next(1 + n % 3);
+		CTRL[0] = FRAME(room[n].own);
+		set_frames(room[n].map);
+		fpair = room[n].pair;
+		base = !fpair ? HEAP : FRAME(__builtin_ctz(fpair));
+		check(retry() == 0 && finds == 1 && !frees && !fheld && !gr_st.frame, 126);
+		check(frames() == fmap && !gr_st.picture && !gr_st.active, 127);
+		if (!fpair) {
+			check(passes == 2 && all_stock() && !reads && gr_st.route == GR_NO_ROOM && fwaits == 1, 128);
+			continue;
+		}
+		check(passes == 3 && mixes == 38 && bands == 6 && gr_st.route == GR_GRAIN && fwaits == 2, 129);
+		check(pass[0].w[0] == FRAME(room[n].own) && pass[0].w[4] == PICTURE && pass[1].w[0] == BLOCKS, 130);
+		check(END <= FRAME(__builtin_ctz(fpair) + 2), 131);
+	}
+	/* room, but for one thing: another name of the memory in use; the raw elsewhere (RAW Data Edit); no semaphore */
+	fpair = 0;
+	set_frames(1);
+	for (int k = 0; k < 11; k++) {
+		next(3);
+		if (k < 7)
+			*(volatile uint8_t *)names[k].at = names[k].all - 1;
+		else if (k < 10)
+			CTRL[0] = k == 7 ? RAW + 0x400 : k == 8 ? FRAME(8) : RAW - 0x600000;
+		fsem_result = k == 10 ? 0xFFFFFFFE : 0;
+		check(retry() == 0 && passes == 2 && all_stock() && !reads && gr_st.route == GR_NO_ROOM, 132);
+		check(frames() == 1 && !fheld, 133);
+		if (k < 7)
+			*(volatile uint8_t *)names[k].at = names[k].all;
+		fsem_result = 0;
+	}
+	/* each failure, and the encoder's: the frames go back before the camera's own pass */
+	base = FRAME(1);
+	for (int k = 0; k < 10; k++) {
+		next(3);
+		fpair = 6;
+		band_fail = k == 5 ? 1 : k == 6 ? 6 : 0;
+		no_unit = k == 7;
+		fail_mode = k == 0 ? 4 : k == 9 ? 21 : 0xFF;
+		fail_status = 0x2D10;
+		read_status = k == 1 ? 3 : 0;
+		bad_byte = k == 2;
+		mix_fail = k == 3 ? 1 : k == 4 ? 38 : 0;
+		cancel_word = k == 8;
+		check(retry() == (k == 9 ? 0x2D10 : 0) && !frees && !engine && !fheld, 134);
+		check(frames() == 1 && !gr_st.picture && !gr_st.frame && !gr_st.active, 135);
+		check(gr_st.route == (k == 9 ? GR_GRAIN : GR_FAILED), 136);
+		fail_mode = 0xFF;
+		read_status = bad_byte = mix_fail = band_fail = no_unit = cancel_word = 0;
+	}
+	/* a frame the shutter takes meanwhile stays taken */
+	next(3);
+	take_one = 1;
+	check(retry() == 0 && frames() == 0x21 && gr_st.route == GR_GRAIN, 137);
+	fpair = 0;
+	base = HEAP;
+	give = BLOCKS;
+	set_frames(1);
+	next(3);
+	check(retry() == 0 && frees == 1 && !fwaits && gr_st.route == GR_GRAIN, 138);	/* the heap comes first */
+	set_frames(0);
 
 	/* each step that can fail: the blocks go back, and the camera makes the shot */
 	for (int k = 0; k < 10; k++) {

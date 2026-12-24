@@ -1,6 +1,6 @@
 /*
  * xzgrain: the XZ-1's stills with the camera's own grain texture, in the camera's own colours. A card diagnostic
- * (FILMDEV.BIN), not in the firmware image: the step before grain goes into xzlook. The work is in grain.c.
+ * (FILMDEV.BIN), not in the firmware image: the step before grain went into xzlook (camera test 10). The work is in xzlook/grain.c.
  *
  * Full-size stills up to ISO 800 take the strengths by turns, off first, so that a scene is shot in all of them without touching the
  * camera: off, LOW, STANDARD, HIGH, off, ... `xzgrain.level` in FILMFX.CFG fixes one instead. The log names each.
@@ -9,7 +9,7 @@
 #include <cfg.h>
 #include <log.h>
 
-#include "grain.h"
+#include "../xzlook/grain.h"
 
 #define XG_CYCLE 4u
 
@@ -17,10 +17,11 @@ static const char *const xg_names[] = { "off", "low", "standard", "high", "cycle
 static OLY_CFG_ENUM(xg_setting, "xzgrain.level", XG_CYCLE, xg_names);
 static uint32_t xg_stills;
 
-unsigned int xg_level(void)
+unsigned int grain_level(const uint32_t *ctrl)
 {
 	uint32_t n = xg_stills++;
 
+	(void)ctrl;
 	return (uint32_t)xg_setting < XG_CYCLE ? (unsigned int)xg_setting : n % XG_CYCLE;
 }
 

@@ -15,6 +15,9 @@
  * sharpening all follow that one byte of the work block. The byte goes back after the build. The builder compares the work
  * block with what it used last, and that is what it is given here, so nothing goes stale.
  *
+ * A full-size photo with a look also gets the camera's own grain texture (grain.c, camera test 10), up to ISO 800:
+ * xzlook.grain=off, low, standard or high (the default). Live view, movies and photos without a look have none.
+ *
  * Art filters and scene modes stay stock.
  *
  * It writes nothing to the card, but with xzlook.log=on: FILMFX.LOG, once 60 s after the last still (the camera's own writes
@@ -26,6 +29,7 @@
 
 #include "../filmlook/tonecurve.h"
 #include "../filmlook/toning.h"
+#include "grain.h"
 #include "xzlook.h"
 
 #pragma GCC diagnostic push
@@ -51,6 +55,8 @@
 #define XL_SATURATION (OLY_WORK_SHARP + 4u)
 #define XL_SCENES 8u		/* ucExpose from here on: scene modes and art filters (P is 3, test 4) */
 #define XL_ART 0x20000000u	/* ctrl +0x34: an art filter pass */
+#define XL_PARAM_EXPOSE 0x63u	/* IMG_PARAM: ucExpose and the picture mode, which FUN_6ed3ff71 puts in the work block, */
+#define XL_PARAM_PICMODE 0x67u	/* the mode by way of a table: 0 and 1 Vivid, 2 Natural, 3 Flat, 4 Portrait, 5 Monotone */
 #define XL_MAT 0x38u		/* block: 9 s16, 1.0 = 0x80 */
 #define XL_CURVE 0xE0u		/* block: the tone curve's address */
 #define XL_NO_CURVE 0x7F	/* main_film_curves: the look has none */
@@ -66,6 +72,8 @@ OLY_CFG_ENUM(xl_vivid, "xzlook.vivid", 19, main_film_ids);	/* TealOrange */
 OLY_CFG_ENUM(xl_natural, "xzlook.natural", XL_OFF, main_film_ids);
 OLY_CFG_ENUM(xl_flat, "xzlook.flat", 1, main_film_ids);		/* Portra400 */
 OLY_CFG_ENUM(xl_portrait, "xzlook.portrait", 2, main_film_ids);	/* ReggiePortra */
+static const char *const xl_grains[] = { "off", "low", "standard", "high" };
+OLY_CFG_ENUM(xl_grain, "xzlook.grain", 3, xl_grains);
 static OLY_CFG_BOOL(xl_logging, "xzlook.log", 0);
 
 const int16_t *xl_matrix(unsigned int look)
@@ -122,16 +130,17 @@ bool xl_compose(int16_t *out, const int16_t *l, const int16_t *m)
 	return true;
 }
 
-/* The look of this pass, or off. */
-static unsigned int xl_pick(uint32_t ctrl, const volatile uint8_t *work)
+static bool xl_art(uint32_t ctrl, unsigned int expose)
+{
+	return (oly_rd32(ctrl + 0x34) & XL_ART) || expose >= XL_SCENES;
+}
+
+/* The look a picture mode picks, or off. */
+static unsigned int xl_mode_look(unsigned int picmode)
 {
 	uint32_t look;
 
-	if ((oly_rd32(ctrl + 0x34) & XL_ART) || work[XL_EXPOSE] >= XL_SCENES) {
-		xl_st.art++;
-		return XL_OFF;
-	}
-	switch (work[OLY_WORK_PICMODE]) {
+	switch (picmode) {
 	case 0:
 		look = (uint32_t)xl_vivid;
 		break;
@@ -148,6 +157,30 @@ static unsigned int xl_pick(uint32_t ctrl, const volatile uint8_t *work)
 		return XL_OFF;
 	}
 	return look < MAIN_FILM_N ? look : XL_OFF;
+}
+
+/* The look of this pass, or off. */
+static unsigned int xl_pick(uint32_t ctrl, const volatile uint8_t *work)
+{
+	if (xl_art(ctrl, work[XL_EXPOSE])) {
+		xl_st.art++;
+		return XL_OFF;
+	}
+	return xl_mode_look(work[OLY_WORK_PICMODE]);
+}
+
+/* For grain.c, before the still is built: does its picture mode pick a look? */
+unsigned int grain_level(const uint32_t *ctrl)
+{
+	uint32_t param = ctrl[0x3C / 4];
+	unsigned int pm;
+
+	if ((param >> 28 != 0x6 && param >> 28 != 0xA) || (param & 3))
+		return 0;
+	pm = oly_rd8(param + XL_PARAM_PICMODE);
+	if (pm > XL_PICMODES || xl_art((uint32_t)ctrl, oly_rd8(param + XL_PARAM_EXPOSE)))
+		return 0;
+	return xl_mode_look(pm ? pm - 1 : 0) == XL_OFF ? 0 : (unsigned int)xl_grain;
 }
 
 /* One gain and the look's per mille of it. */
@@ -352,12 +385,12 @@ static unsigned int xl_upload(void *ctrl)
 }
 OLY_HOOK(img_curve_upload, xl_upload);
 
-/* No photo for a minute: the card is ours. */
+/* No photo for a minute, and none being written: the card is ours. */
 bool xl_quiet(void)
 {
 	if (xl_st.busy && OLY_TIMER_ELAPSED(xl_st.still_at, OLY_TIMER_NOW()) > XL_QUIET_US)
 		xl_st.busy = 0;
-	return !xl_st.busy;
+	return !xl_st.busy && grain_quiet();
 }
 
 static uint32_t xl_pair(const int16_t *v)
@@ -415,18 +448,20 @@ bool xl_report(void)
 void plugin_main(uint32_t load_base, uint32_t image_size)
 {
 	struct oly_cfg_stats cfg;
-	int read = oly_cfg_init(), upload, still, live;
+	int read = oly_cfg_init(), upload, still, live, grain;
 
 	/* the upload does nothing without a build of ours; live view first: a still between the two is stock, not half a look */
 	upload = oly_hook_install(&oly_hook_img_curve_upload);
 	live = oly_hook_install(&oly_hook_img_curve_build89);
 	still = oly_hook_install(&oly_hook_img_curve_build);
+	grain = still ? -1 : grain_start();	/* no grain on a photo without its look */
 	if (!xl_logging)
 		return;
 	oly_log_start();
 	oly_cfg_get_stats(&cfg);
 	oly_log("xzlook: loaded at %08x, %u bytes", load_base, image_size);
 	oly_log("hooks: still %d, live %d, upload %d (0 = in place)", still, live, upload);
+	oly_log("grain: hooks %d, %s", grain, xl_grains[xl_grain]);
 	oly_log("settings: file %d, lines set %u, bad %u, unknown %u", read, cfg.applied, cfg.invalid, cfg.unknown);
 	oly_log("looks: vivid %s, natural %s, flat %s, portrait %s", main_film_ids[xl_vivid], main_film_ids[xl_natural],
 		  main_film_ids[xl_flat], main_film_ids[xl_portrait]);

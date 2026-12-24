@@ -25,7 +25,7 @@ def test_the_picture_mode_picks_the_look(tmp_path):
     source = tmp_path / "plugin" / "xzlook"
     shutil.copytree(XZLOOK, source)
     (tmp_path / "plugin" / "filmlook").mkdir()
-    for name in ("film_looks.h", "tonecurve.c", "tonecurve.h", "toning.c", "toning.h"):
+    for name in ("film_looks.h", "grain_curves.h", "tonecurve.c", "tonecurve.h", "toning.c", "toning.h"):
         shutil.copy(FILMLOOK / name, tmp_path / "plugin" / "filmlook")
     for name in ("harness.c", "upload.S"):
         shutil.copy(SIM / "xzlook" / name, source)
