@@ -1,12 +1,12 @@
 # XZ-1: next steps (open items only)
 
-Dec 24, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md), [07 (test 8, passed)](07-toning-test.md), [08 (test 9, passed)](08-grain-room-test.md).
+Dec 24, 2026. Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md), [07 (test 8, passed)](07-toning-test.md), [08 (test 9, passed)](08-grain-room-test.md), [09 (test 10, passed)](09-grain-test.md).
 
 **Where it stands:** the film looks are flashed, now with toning too (test 8, image `36565fb8...`, plugin `xzlook` `52777caa...`). The picture mode picks the look: Vivid Teal Orange,
 Natural stock, Flat Portra 400, Portrait Reggie Portra, Monotone stock; `FILMFX.CFG` changes them. They are in the JPEG, live view, movies and RAW Data
 Edit. The loader still runs a `FILMDEV.BIN` from the card first. The first stage (one look, chosen in a card file) is done.
 
-**Next: choosing a look on the camera** (item 6.1), first a search on the PC for the menu tables and the button queue. Item 2 can be done at any time. On the camera: test 10, grain in colour photos (item 6.5), is ready to run.
+**Next: choosing a look on the camera** (item 6.1), first a search on the PC for the menu tables and the button queue. Item 2 can be done at any time. Grain (item 6.5) works from the card (test 10): next it goes into `xzlook`.
 The fallback of the next flash is `flashtest/xz1/8-toning/DCOLYMP/E0719999.BIN`.
 Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.
 
@@ -84,8 +84,9 @@ In the order suggested; each is its own piece of work.
          sequence has none from its second photo on. RAW Data Edit was not seen. It answered: which heap blocks and raw frames are in use when the JPEG is made, for JPEG, RAW + JPEG and a burst, and the times of one Grainy Film shot.
          It comes first because RAW + JPEG decided it on the E-P2, where the heap had no room.
    - [x] The plugin is `plugin/xzgrain`, the E-P2's grain code with the XZ-1's sizes, in 7 heap blocks, with simulator tests (Dec 24).
-   - [ ] **Run it: camera test 10**, [09](09-grain-test.md), `flashtest/xz1/10-grain`: colour photos in the E-P2's three strengths, from the card.
-   - [ ] In `xzlook`, with a strength in `FILMFX.CFG` (there is no menu row yet). Then the flash, with the author's go-ahead.
+   - [x] Run: camera test 10, passed (Dec 24), [09](09-grain-test.md): the exact grain at all three strengths, same colours, about 0.7 s longer. RAW Data Edit has it too.
+   - [ ] **Next.** In `xzlook`, with a strength in `FILMFX.CFG` (there is no menu row yet), and two borrowed raw frames when the heap has no room, as in the E-P2's `grain.c`: RAW + JPEG taken fast
+         was one heap block short. The XZ-1 counts free frames, not taken ones. Then from the card, then the flash with the author's go-ahead. Which strength is the default is for the author to say.
    - Open: whether other sizes and ISO above 800 get the noise filter grain or none.
 6. **Toning** (item 5): done, flashed (test 8).
 
