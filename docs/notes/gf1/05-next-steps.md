@@ -104,7 +104,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   original; sha256 `33962ddf...3306d2`, kept in `out/gf1/slots-0x33/`). Portra, Velvia and the black and white looks are right; **Teal Orange and Bleach Bypass are off**, very likely from table values Panasonic never uses at those
   positions (README, "GF1 test 5").
 - **GF1 test 6 (Dec 24, no flash): the colour model corrected** (README): a hue turn is added to the plain colour. The converter also stays inside values seen to work, place by place. Image 0x33 on the camera is from before this.
-- **Next:** build the author's slots again (`looklab gf1build`, 0x34), flash, and check Teal Orange and Bleach Bypass on a scene with many colours. Later: live view, movies.
+- **Image 0x34 built (Dec 24, the author said to), not flashed:** the same six slots as 0x33 with the corrected model. sha256 `48faf5b9...48bb7f`, kept in `out/gf1/slots-0x34/` (not in git). All checks pass.
+- **Next:** flash it, and check Teal Orange and Bleach Bypass on a scene with many colours (GF1 test 7). Later: live view, movies.
 - Not started: task 6 below.
 - The camera now runs image 0x33 (above). The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
 

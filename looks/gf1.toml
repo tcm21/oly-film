@@ -16,4 +16,4 @@ smooth-bw = "HP5"
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
-last_build = 0x33
+last_build = 0x34
