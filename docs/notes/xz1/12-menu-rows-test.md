@@ -11,6 +11,7 @@ Plugin `FILMDEV.BIN`: 18892 bytes, sha256 `6212686c8080856a931d5f7f313c3a5f714b4
 - **Film Look offers Off and 11 looks**, `xzlook.menu1` to `xzlook.menu11` in `FILMFX.CFG`: Portra 400, Reggie Portra, Gold 200, Ektar 100, Kodachrome, Velvia, Classic Neg, Cinestill, Teal Orange, Tri-X, Acros R.
   A page whose look from the file is another one gets it as a twelfth. More is not possible in one pop-up: the camera copies the values into arrays of 15 without a check.
 - The value is set at each step of the cursor, so live view should follow; MENU brings the old one back.
+- Grain does something only with a look: Natural shows Off and High, and has none.
 - `xzlook.menu=off` leaves the menu alone.
 
 How it hangs in the camera's menu: [11-menu-map.md](11-menu-map.md), "Our rows".
