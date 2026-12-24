@@ -1,6 +1,6 @@
 # XZ-1: the menu and the buttons (static, Dec 24, 2026)
 
-Read on the PC from firmware 1.5; **nothing here has run on the camera** (test 12 is prepared: [12](12-menu-rows-test.md)). `tools/xz1/menu_map.py` prints the pages, settings, values and names from the image. Names of functions are ours.
+Read on the PC from firmware 1.5; what our rows use of it has run on the camera (test 12, passed: [12](12-menu-rows-test.md)); the rest is from the code only. `tools/xz1/menu_map.py` prints the pages, settings, values and names from the image. Names of functions are ours.
 
 **In short:** the XZ-1's menu is not the E-P2's (no screen descriptors, no 52-byte states). One table holds every row, with a pointer to the function that reads its value and one to the function that
 stores it. The table is data in RAM, so a plugin can add a row while the camera runs: no change to the menu data in the image, as the E-P2 needed.
@@ -50,7 +50,7 @@ item has 9 values (Slide Interval). The value is set at each step of the cursor 
 - The menu code gets named events: `OLY_PUSH_UP_KEY` 0x28 and `OLY_RELEASE_UP_KEY` 0x29, then down, left, right, OK 0x30, MENU 0x32, PLAY 0x34, MOVIE 0x36. The names are in the table at 0x6F3B7DF0.
 - A menu row needs none of this. It matters only for a shortcut outside the menu.
 
-## Our rows (`plugin/xzlook/menu.c`, not run on the camera yet)
+## Our rows (`plugin/xzlook/menu.c`, camera test 12 passed)
 
 Film Look and Grain below Gradation on the pages of Vivid, Natural, Muted and Portrait, six rows a page at places 2 to 7.
 
