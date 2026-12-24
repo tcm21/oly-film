@@ -16,5 +16,5 @@ Prepared Dec 24, 2026, **not run**. Steps: `flashtest/xz1/14-grey-grain/README.t
 ## Checked on the PC
 
 - With the camera's own menu code (`tests/test_xzmenu.py`, simulator): grey on the pages without a look only, back with a look, the level unchanged, the cursor passes over it both ways, the camera's own rows as before. 7 of 7 faults put in on purpose were found.
-- **Not covered:** the grey colour on the screen, that the page is filled again after the list of looks closes (the new value shows there since test 12, so it should be), and where the cursor stands when a page is opened (step 7):
+- **Not covered:** the grey colour on the screen, that the page is filled again after the list of looks closes (read in the code: `FUN_6f13058b` is what puts new values into the page; the other writer on that way, 0x6F113869, changes a redraw mark only), and where the cursor stands when a page is opened (step 7):
   the OK key does not look at the grey mark, so on a grey Grain it would open the list. That would do no harm.
