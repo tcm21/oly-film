@@ -35,7 +35,7 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 - Nine modes fits the menu's six colour and three black and white modes, and 6, 7 and 8 are the black and white ones: they get colour kind 3, whose fixed colour is (0, 0). Names: next section.
 - There is one curve per mode, not one per colour channel.
 - **Movies:** how the sensor is read for them, and a plan for open gate, 1080p and manual exposure (Dec 25, nothing built): [15-video.md](15-video.md).
-- The film mode also moves auto exposure: Vibrant +1/3 stop (seen on the camera), Smooth -1/3 and Smooth B&W +2/3 (by the code) ([14-cross-check.md](14-cross-check.md)).
+- The film mode also moves auto exposure: Vibrant +1/3 stop, Smooth -1/3, Smooth B&W +2/3, seen on the camera ([14-cross-check.md](14-cross-check.md)).
 
 ### Which number is which film mode (Dec 19)
 

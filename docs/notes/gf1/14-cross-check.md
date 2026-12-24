@@ -22,9 +22,11 @@ is copied from it). No flash, no camera.
 | Smooth | 13 | 81 | -1/3 stop |
 | Smooth B&W | 9 | 162 | +2/3 stop |
 
-- **Seen on the camera for Vibrant:** in the photos of GF1 test 7 (P mode, one scene, ISO 200, f/3.5) Standard, Nature and Nostalgic got 1/20 s and Vibrant 1/15 s, twice (P1050052 to 59). Smooth and Smooth B&W are from the code only.
+- **Seen on the camera for Vibrant:** in the photos of GF1 test 7 (P mode, one scene, ISO 200, f/3.5) Standard, Nature and Nostalgic got 1/20 s and Vibrant 1/15 s, twice (P1050052 to 59).
+- **All nine seen on the camera (Dec 25, GF1 test 10, image 0x35):** one scene in P, ISO 200, f/3.5 (P1050068 to 76, `flashtest/gf1/10-exposure/`). The six modes with 100 % got 1/25 s, Smooth 1/30, Vibrant 1/20, Smooth B&W 1/15.
+  That is 0, -1/3, +1/3 and +2/3 stop in the camera's steps. Mean brightness of the JPEG: 92 to 96 in the six, 107 in Vibrant, 122 in Smooth B&W.
 - Some scene modes and My Color effects use the same table, by the shooting mode and not the film mode.
-- **What it means for the looks:** a look in Vibrant (Velvia) comes out 1/3 stop brighter than the look asks for with auto exposure, and one in Smooth B&W (HP5) very likely 2/3 stop. A fixed exposure in M mode is not touched; whether its meter shifts is not traced. By hand: exposure compensation -1/3 and -2/3.
+- **What it means for the looks:** a look in Vibrant (Velvia) comes out 1/3 stop brighter than the look asks for with auto exposure, and one in Smooth B&W (HP5) 2/3 stop. A fixed exposure in M mode is not touched; whether its meter shifts is not traced. By hand: exposure compensation -1/3 and -2/3.
 - **A possible edit, not built:** the word at file 0x4DBBE8 (index 9) from 162 to 100 should make Smooth B&W neutral. Only right when that slot holds a look: it would darken Panasonic's original. In this function only Smooth B&W picks index 9. Index 11 (0x4DBBEC) and 13 (0x4DBBF0) are shared with scene modes or My Color,
   so Vibrant and Smooth need a change of code, or scenes change too. `gf1fw` refuses all of these places now.
 

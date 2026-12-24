@@ -113,8 +113,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   and the log differ from it (27,643 bytes), and the font block is empty, as before. Script: `flashtest/gf1/07-warmth/readback.py`.
 - **Next:** GF1 test 8, image 0x36 with small black levels in three film modes (task 8; needs a flash). Without a flash: the stock movie clips (task 10, GF1 test 9), the My Color Monochrome shot for the black and white tint (task 8), live view and movies, the nine grain shots ([11-grain.md](11-grain.md)).
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
-- **Exposure by film mode (Dec 24, read only, Vibrant seen in test 7's photos):** [14-cross-check.md](14-cross-check.md). Auto exposure aims 1/3 stop higher in Vibrant and, by the code only, 2/3 higher in Smooth B&W and 1/3 lower in Smooth, so Velvia
-  and very likely HP5 come out too bright in P, A and S. Not corrected yet (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
+- **Exposure by film mode (read Dec 24; GF1 test 10, Dec 25, no flash: all nine film modes as the code says):** [14-cross-check.md](14-cross-check.md). Auto exposure aims 1/3 stop higher in Vibrant, 2/3 higher in Smooth B&W and 1/3 lower in Smooth, so Velvia
+  and HP5 come out too bright in P, A and S. Not corrected yet (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
 - Not started: task 6 below.
 - The camera now runs image 0x35. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
 
@@ -145,8 +145,8 @@ Task 6 needs a camera.
    - First, no flash: a My Color Monochrome shot of a wall or grey scale, for the size of a tint step.
    - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant and has it since image 0x35.
 
-9. **Exposure of looks in Vibrant, Smooth and Smooth B&W** ([14-cross-check.md](14-cross-check.md)). First, no flash: one scene in P, a shot in each of the nine film modes, to see Smooth (-1/3) and Smooth B&W (+2/3) as well. Then either
-   say it on the page, or edit the word for Smooth B&W, or write code for all three.
+9. **Exposure of looks in Vibrant, Smooth and Smooth B&W** ([14-cross-check.md](14-cross-check.md)). Measured on the camera (GF1 test 10). Left: say it on the page, and take it out of
+   slots that hold a look. Smooth B&W could be one word of data; Vibrant and Smooth need code, as scene modes share their entries.
 
 10. **Movies: manual exposure, open gate, 1080p** (planned Dec 25, [15-video.md](15-video.md)). First, no flash: the clips of GF1 test 9 (`flashtest/gf1/09-movies/`). Then edits in `gf1fw` with tests, and on the author's go-ahead an image with C1 as a manual
    movie position and Motion JPEG VGA raised to 960 x 720 from the fine readout. Then 1344 x 1008. 1080p last, as a trial: the sensor gives movies only 1334 x 750.
