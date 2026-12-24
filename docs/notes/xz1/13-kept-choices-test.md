@@ -23,4 +23,6 @@ Prepared Dec 24, 2026, **not run yet.** Steps: `flashtest/xz1/13-kept-choices/RE
   with the camera's Picture Mode; no change, no write; a damaged record or block gives the file's looks; a block that is not as expected is left alone. Only the flash task, the interrupt switch and debug text are stand-ins.
 - In the stock image: the camera's values end at +0xCA82 of 0x10000, and no address behind them is anywhere in the main code.
 - Faults put in on purpose: 8 of 10 found; the other two change nothing that can be seen (another free place in the tail; a look that is the file's anyway).
-- **Not covered:** that the camera has loaded its settings when the plugin starts (the log says so: "choices kept", 3 = no place), and that a normal power-off saves this block even when none of the camera's own settings changed.
+- **Not covered:** that the camera has loaded its settings when the plugin starts (the log says so: "choices kept", 3 = no place), and that a normal power-off saves this block even when none of the camera's own settings changed (step 6 of part A). If step 6 fails and step 4 passes, the place is right and only
+  the trigger is missing: look for a "settings changed" mark near the callers of `FUN_6edde8e1`.
+- In the log, "choices kept" should be 0 at the first start, 1 in steps 4 to 6 and 8, 2 in step 7.
