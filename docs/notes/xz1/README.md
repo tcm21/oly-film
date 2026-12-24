@@ -166,7 +166,8 @@ So the two builders cover live view and stills, as on the E-P2.
 ### Grain: Grainy Film's parts are the E-P2's (static, Dec 23, 2026)
 
 Grainy Film is the rough monochrome filter (the E-P2's firmware calls it `ROUGH_MONOCHROME`). The filter itself cannot serve a colour look: it is
-monochrome, with a hard curve and no noise filter. Its parts can, as on the E-P2 ([ep2-port](../../ep2-port.md), "Grainy Film"). Nothing here has run on the camera.
+monochrome, with a hard curve and no noise filter. Its parts can, as on the E-P2 ([ep2-port](../../ep2-port.md), "Grainy Film"). Camera test 9 ([08](08-grain-room-test.md)) saw the passes, buffers and
+weights below in a Grainy Film shot; mixing it into a colour photo has not been tried.
 
 - **The texture is the E-P2's, byte for byte:** block 2 of the image (`02.OE-0106`, at 0x3E0), 1536 x 1536 values of 0 to 63. By the block's header it
   is at flash 0x432E0400. The firmware reads it as resource 10 (`FUN_6f085ba3`).
