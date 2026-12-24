@@ -87,33 +87,60 @@ def test_every_slot_at_once(maker, tmp_path):
 
 
 @needs_stock
-@pytest.mark.parametrize("picks, gains", [
-    ({"nostalgic": "Portra400"}, (102, 96)),
-    ({"nostalgic": "Bleach"}, (100, 100)),  # a look without warmth must not get Panasonic's
-    ({"vibrant": "Portra400"}, (108, 90))])  # Nostalgic original: untouched
-def test_warmth_goes_into_nostalgic(maker, tmp_path, picks, gains):
+@pytest.mark.parametrize("picks, own, table", [
+    ({"nostalgic": "Portra400"}, (100, 100), {4: (131, 123)}),
+    ({"nostalgic": "Bleach"}, (100, 100), None),  # a look without warmth must not get Panasonic's, and needs no code
+    ({"vibrant": "Portra400", "dynamic-bw": "TriX"}, (108, 90), {5: (131, 123)}),  # Nostalgic original: untouched
+    ({"dynamic": "Gold200", "nature": "Portra400", "nostalgic": "Bleach"}, (100, 100), {1: (132, 122), 2: (131, 123)})])
+def test_warmth_goes_into_every_slot(maker, tmp_path, picks, own, table):
     maker.build(file(tmp_path, **picks), tmp_path / "out")
     data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
-    assert tuple(data[patcher.NOSTALGIC_WB:][:2]) == gains
+    assert tuple(data[patcher.NOSTALGIC_WB:][:2]) == own
+    room = slice(patcher.GAINS_AT, patcher.GAINS_AT + patcher.GAINS_ROOM)
+    if table is None:
+        assert data[room] == maker.image[room]
+    else:
+        assert data[room] == (patcher.GAINS_CODE + bytes(v for m in range(9) for v in table.get(m, (128, 128)))).ljust(200, b"\xcb")
 
 
 @needs_stock
-def test_what_the_page_says_about_warmth(maker):
+def test_what_the_page_says_about_warmth_and_toning(maker):
     def text(mode, name):
         return maker.notes(mode, maker.find(name))["text"]
-    assert "auto white balance only" in text("nostalgic", "Portra400")
-    assert "is not in it: set" in text("dynamic", "Portra400")
+    assert text("nostalgic", "Portra400").endswith("; its warmth or coolness is in it")
+    assert text("dynamic", "Portra400").endswith("; its warmth or coolness is in it")
     assert "warmth" not in text("nostalgic", "Bleach")
-
-
-@needs_stock
-def test_what_the_page_says_about_toning(maker):
-    def text(mode, name):
-        return maker.notes(mode, maker.find(name))["text"]
-    assert "part of its toning is in it with auto white balance only" in text("nostalgic", "Velvia")
-    assert "; its toning is not in it: set" in text("vibrant", "Velvia")
+    assert "; part of its toning is in it" in text("vibrant", "Velvia")
     assert "with part of its toning, is in it" in text("nostalgic", "Kodachrome")
     assert "toning" not in text("nostalgic", "Portra400") + text("dynamic-bw", "TriX")
+
+
+@needs_stock
+def test_without_the_code_the_adjustment_is_named(maker):
+    assert "is not in it: set" in gf1.warmth_note(maker.image, (20, -40), "dynamic", False)
+    assert "Panasonic's own warmth" in gf1.warmth_note(maker.image, (20, -40), "nostalgic", False)
+
+
+@needs_stock
+def test_the_preview_shows_the_warmth(maker, tmp_path):
+    session = gf1slots.Session(maker, file(tmp_path), tmp_path / "out")
+    session.photos.append(photo(maker))
+    grey = np.full((1, 1, 3), 3000.0)
+    assert np.allclose(gf1colour.warmed(grey, (0, 0)), grey)
+    red, green, blue = gf1colour.warmed(grey, (20, -40))[0, 0] / 3000
+    assert red > 1.01 and blue < 0.97 and abs(green - 1) < 0.005
+    mine = maker.own / "Warm.json"
+    text = (looks.LOOKS_DIR / "Portra400.json").read_text(encoding="ascii")
+    try:
+        mine.write_text(text, encoding="ascii")
+        warm = session.preview(0, "nature", mine.as_posix())
+        look = json.loads(text)
+        look["warmth"] = [0, 0]
+        mine.write_text(json.dumps(look), encoding="ascii")
+        plain = session.preview(0, "nature", mine.as_posix())
+    finally:
+        mine.unlink()
+    assert (warm[..., 0] - warm[..., 2]).mean() > (plain[..., 0] - plain[..., 2]).mean() + 0.01
 
 
 def tinted(tmp_path, tint, **picks):

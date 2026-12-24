@@ -6,7 +6,8 @@
     uv run gf1fw check FILE [--camera STOCK_OR_PATCHED_FILE]
     uv run gf1fw deframe FILE OUT
 
-`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and nothing else. Offsets are in the deframed image (as in docs/notes/gf1 and
+`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and one
+piece of code, with its exact bytes only (`gains`). Offsets are in the deframed image (as in docs/notes/gf1 and
 Ghidra: file 0 runs at 0x40000000). The format is unrelated to the Olympus one, so this shares nothing with the
 rest of olyfw.
 
@@ -45,6 +46,17 @@ TINTS = {"sepia": (19, -16), "monochrome": (6, -16)}
 # Nostalgic's own warmth: with auto white balance, FUN_7bc7c50f multiplies the red and then the blue gain by these two bytes
 # and divides by 100 when the film mode is 4. Stock 108, 90. No other film mode has such a pair (docs/notes/gf1/12-warmth.md).
 NOSTALGIC_WB = 0x7F96F8
+
+# A red and a blue gain for each film mode, with every white balance setting: the one change of code, in place of 200 bytes
+# of FUN_7bc79f4e (gains.S). After the code comes a table, then NOPs. Only tried in the simulator.
+GAINS_AT, GAINS_ROOM = 0x589F75, 200
+GAINS_CODE = bytes.fromhex(
+    "fca29c742874f86608f8960cf8660af8960da001c924f8460da500c81da506c5193f230da503c70629fd23fff04310dd8bff"
+    "ffff8004f0533c2010f1d03d2112f1d53c200c3d210ddd99000000b00cf8b80cfc823b5e2774f8b80dfc823c5e2774f8421e"
+    "a008c562e0fcdc06a0c77bf160f044f8bc10f244f8c407f89310f84401f8bc12f244f8c407f89312dc3c000000")
+GAIN_ONE, GAIN_LOW, GAIN_HIGH = 128, 64, 192
+NOP = b"\xcb"
+FILM_MODES = ("standard", "dynamic", "nature", "smooth", "nostalgic", "vibrant", "standard-bw", "dynamic-bw", "smooth-bw")
 
 # Standard's gains and cross terms: the usual ten tables, and the pair some cameras use instead in P, A, S and M, at
 # every contrast level (FUN_7bc7d896; docs/notes/gf1/README.md). Curves and the 24-byte tables have no second set, but
@@ -168,6 +180,24 @@ def _outside_tables(at: int, end: int) -> int | None:
     return at
 
 
+def gains(by_mode: dict[str, tuple[int, int]]) -> tuple[int, bytes]:
+    """The edit that gives film modes these red and blue gains, per mille to add; the others keep Panasonic's."""
+    if wrong := set(by_mode) - set(FILM_MODES):
+        raise Gf1Error(f"no film mode {', '.join(sorted(wrong))}")
+    table = [round(GAIN_ONE * (1 + v / 1000)) for m in FILM_MODES for v in by_mode.get(m, (0, 0))]
+    if not all(GAIN_LOW <= v <= GAIN_HIGH for v in table):
+        raise Gf1Error("a red or blue gain is out of range (half to one and a half)")
+    return GAINS_AT, (GAINS_CODE + bytes(table)).ljust(GAINS_ROOM, NOP)
+
+
+def _is_gains(at: int, new: bytes) -> bool:
+    """Whether an edit is what `gains` makes: this code and nothing else, with a sane table."""
+    n = len(GAINS_CODE)
+    table = new[n:n + 2 * len(FILM_MODES)]
+    return (at == GAINS_AT and new == (GAINS_CODE + table).ljust(GAINS_ROOM, NOP) and len(new) == GAINS_ROOM
+            and all(GAIN_LOW <= v <= GAIN_HIGH for v in table))
+
+
 def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATCHED_BUILD) -> bytes:
     """The stock update file with `edits` (offset, bytes) made. build=None leaves the header stock: a 1.22
     camera is then expected to refuse the file."""
@@ -182,7 +212,7 @@ def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATC
             raise Gf1Error(f"edit at {at:#x}, {len(new)} bytes: empty or outside the image (0 to {BODY:#x})")
         if at < HEADER + DATA and end > HEADER:
             raise Gf1Error(f"edit at {at:#x} touches the update header; use the build option")
-        if (stray := _outside_tables(at, end)) is not None:
+        if not _is_gains(at, new) and (stray := _outside_tables(at, end)) is not None:
             raise Gf1Error(f"edit at {at:#x}, {len(new)} bytes: {stray:#x} is not in a film mode table "
                            "('gf1fw tables' lists them)")
         if any(at < e and end > s for s, e in done):
@@ -224,7 +254,7 @@ def tint(text: str) -> tuple[int, bytes]:
 
 
 def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
-    """What to know about edits of Standard's colour tables: some cameras read other ones in P, A, S and M."""
+    """What to know about these edits: a change of code, and Standard's colour tables, where some cameras read others in P, A, S, M."""
     def touched(area: tuple[int, int]) -> bool:
         return any(at < area[1] and at + len(new) > area[0] for at, new in edits)
     out = []
@@ -233,6 +263,8 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
         if any(touched((t, t + 24)) for t in tables if t != middle) and not touched((middle, middle + 24)):
             out.append(f"Standard's 24-byte {light} tables are edited, but not the middle contrast level's at {middle:#x}: on "
                        "some cameras P, A, S and M use only that one and will not show the edit")
+    if any(at == GAINS_AT for at, _ in edits):
+        out.append("this file changes code (the red and blue gain of each film mode), not only tables")
     usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
     if usual and not pasm:
         out.append(f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "

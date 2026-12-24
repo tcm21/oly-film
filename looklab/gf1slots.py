@@ -178,15 +178,15 @@ class Maker:
         return {"miss": round(miss, 1), "text": "; ".join([f"{text} (colour off by {miss:.1f} of 255)", *more])}
 
     def edits(self, picks: dict[str, str], bw_tint: str = "") -> str:
-        choices, out = self.choices(), []
+        choices, out, gains = self.choices(), [], {}
         for mode, name in picks.items():
             if name:
                 look = self.find(name, choices)
                 curves, colours = self.make(mode, look)
                 out.append(gf1.edits(curves, [f"{look.label} in {NAMES[mode]}"]) + gf1colour.edits(colours))
-                if mode == "nostalgic":
-                    warm = gf1.warmth_edit(gf1colour.gains(look, self.toning(mode, look)), mode)
-                    out.append(f"# red and blue gains with auto white balance, per cent\n{warm[0]:#08x}={warm[1].hex()}\n")
+                if colours:
+                    gains[mode] = gf1colour.gains(look, self.toning(mode, look))
+        out += filter(None, [gf1.gain_edits(gains)])
         if tint := tint_edit(bw_tint):
             out.append(f"# tint of the black and white film modes: {bw_tint}\n{tint[0]:#08x}={tint[1].hex()}\n")
         return "\n".join(out)
@@ -272,7 +272,11 @@ class Session:
         photo, image = self.photos[at], self.maker.image
         curves, colours = self.maker.make(mode, self.maker.find(name)) if name else ([], [])
         curve = curves[MIDDLE].new if curves else gf1.decode(image[gf1.MODES[mode][MIDDLE]:][:gf1.SIZE])
-        rgb = np.clip(curve.at(photo.linear) / gf1.FULL, 0, 1)
+        linear = photo.linear
+        if colours:
+            look = self.maker.find(name)
+            linear = gf1colour.warmed(linear, gf1colour.gains(look, self.maker.toning(mode, look)))
+        rgb = np.clip(curve.at(linear) / gf1.FULL, 0, 1)
         if mode.endswith("-bw"):
             y = ycc(rgb)[0]
             tint = parse(self.path.read_text(encoding="utf-8")).bw_tint if name else ""

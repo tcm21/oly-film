@@ -13,9 +13,9 @@ T is the look's change of a grey of the stock E-P2 JPEG, in the E-P2's own terms
 Highlight and Shadow, and the order, are fovea's (`sdk/projects/main/main_curve_px.c` and
 `main_curve.c`, MIT, Josef Gajdusek; see NOTICE.md). The E-P2 plugin applies Highlight and Shadow, not the maps.
 
-A look's warmth, and as much of its toning as a red and a blue gain can show (gf1colour.gains): Nostalgic has two bytes
-for them, which work with auto white balance only. For any other mode or white balance setting, `adjust` finds the
-nearest step of the camera's own white balance adjustment.
+A look's warmth, and as much of its toning as a red and a blue gain can show (gf1colour.gains), goes in by a small change
+of the firmware's code (lumixfw/gains.S). Without it, `adjust` finds the nearest step of the camera's own white balance
+adjustment.
 
 Colour is in gf1colour.py. The GF1 applies its curve to R, G and B each, so a harder curve also makes colours
 stronger; the colour tables are fitted with that in mind.
@@ -193,22 +193,25 @@ def adjust(image: bytes, gains: tuple[int, int]) -> str:
     return " ".join(f"{name[v > 0]}{abs(v)}" for name, v in (("AB", across), ("MG", up)) if v)
 
 
-def warmth_edit(gains: tuple[int, int], mode: str) -> tuple[int, bytes] | None:
-    """Nostalgic's two white balance bytes for a look's gains (gf1colour.gains); None in the other modes, which have
-    none. A look without warmth needs them too: Panasonic's own values would warm it."""
-    if mode != "nostalgic":
-        return None
-    return gf1.NOSTALGIC_WB, bytes(round(100 + v / 10) for v in gains)
+def gain_edits(gains: dict[str, tuple[int, int]]) -> str:
+    """The lines `gf1fw patch --edits` reads for the red and blue gains (per mille to add) of the film modes that hold a
+    look. Nostalgic's own two bytes go to 100: Panasonic's would warm the look too."""
+    out = []
+    if "nostalgic" in gains:
+        out.append(("Nostalgic's own gains with auto white balance, per cent", (gf1.NOSTALGIC_WB, bytes([100, 100]))))
+    if any(map(any, gains.values())):
+        out.append(("code: a red and a blue gain for each film mode", gf1.gains(gains)))
+    return "".join(f"# {what}\n{at:#08x}={raw.hex()}\n" for what, (at, raw) in out)
 
 
 def warmth_note(image: bytes, gains: tuple[int, int], mode: str, built_in: bool = True, what: str = "its warmth or coolness") -> str:
-    """What to do for a look's gains, or "". `built_in`: warmth_edit is in the image. `what`: what they stand for."""
+    """What to know about a look's gains, or "". `built_in`: gain_edits is in the image. `what`: what they stand for."""
     if not any(gains) or mode.endswith("-bw"):
         return ""
+    if built_in:
+        return f"{what} is in it"
     step = adjust(image, gains)
     by_hand = f"set the camera's white balance adjustment to {step}" if step else "too small for the camera's white balance adjustment"
-    if mode == "nostalgic" and built_in:
-        return f"{what} is in it with auto white balance only (leave the adjustment at 0); with another setting, {by_hand}"
     if mode == "nostalgic":
         by_hand += "; with auto white balance the mode still adds Panasonic's own warmth, red +8 %, blue -10 %"
     return f"{what.replace('part of ', '')} is not in it: {by_hand}"

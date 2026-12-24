@@ -293,9 +293,8 @@ def gf1_curves(a: argparse.Namespace) -> None:
         colours = [] if a.tone_only or not gf1colour.fits(look, a.mode) else gf1colour.make(image, e_p2, look, made, a.mode, base)
         toned = gf1colour.toning(e_p2, look, made, colours) if colours else gf1colour.Toning((0, 0), 0.0, 0.0)
         gains = gf1colour.gains(look, toned)
-        warm = gf1.warmth_edit(gains, a.mode) if colours else None
         notes = gf1.notes(look, a.mode, bool(colours))
-        if text := gf1.warmth_note(image, gains, a.mode, warm is not None, gf1colour.gains_name(look, toned)):
+        if text := gf1.warmth_note(image, gains, a.mode, bool(colours), gf1colour.gains_name(look, toned)):
             notes.append(text)
         if colours and any(look.toning) and not any(toned.gains):
             notes.append("its toning is not in it: no red and blue gain comes near it")
@@ -303,7 +302,7 @@ def gf1_curves(a: argparse.Namespace) -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(gf1.edits(made, [f"{look.label} on the GF1's {a.mode} film mode, over its {base} curves", *notes])
                        + gf1colour.edits(colours)
-                       + (f"# red and blue gains with auto white balance, per cent\n{warm[0]:#08x}={warm[1].hex()}\n" if warm else ""),
+                       + (gf1.gain_edits({a.mode: gains}) if colours else ""),
                        encoding="utf-8", newline="\n")
     except (looks.LookError, gf1.CurveError, Gf1Error, ValueError, OSError) as e:
         raise SystemExit(f"looklab: {e}")

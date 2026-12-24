@@ -189,8 +189,8 @@ change to what a camera applies.
 | Noise filter (`picture`) | No | No | No |
 | Highlight (`curve`) | Yes | Yes | Yes |
 | Shadow (`curve`) | Yes | Yes | Yes |
-| Warmth (`warmth`) | Yes | Yes | Partly: in Nostalgic, with auto white balance |
-| Shadow toning (`toning`) | Yes | Yes | Partly: as for warmth, one tint for both, roughly |
+| Warmth (`warmth`) | Yes | Yes | Yes |
+| Shadow toning (`toning`) | Yes | Yes | Partly: with the warmth, one tint for both, roughly |
 | Highlight toning (`toning`) | Yes | Yes | Partly: the same |
 | R, G, B and Y maps (`maps`) | No | No | Partly: merged into one brightness curve |
 | Grain level (`grain`) | No: set on the camera | No: set on the camera | No |
@@ -203,7 +203,7 @@ change to what a camera applies.
 
 - The Olympus cameras add grain at the level set in the menu (on the XZ-1 also in `FILMFX.CFG`), not the look's own.
 - The GF1's black and white film modes take the tone only, not the matrix or saturation. One tint for all of them can be set by hand (`bw` in `looks/gf1.toml`).
-- The GF1's warmth and toning are built but not tried on a camera.
+- The GF1's warmth and toning need its one change of code (`lumixfw/gains.S`). They are built but not tried on a camera.
 - `wb_shift` is not counted: it only records the recipe's value.
 
 ## Your own looks from the card
@@ -385,7 +385,7 @@ While working, run only the parts the change can break:
 | `looklab/` | `-m "looks or gf1 or (plugin and not sim)"` (`plugin` checks its C code against the model) |
 | `plugin/`, `sdk/` | `-m "plugin or firmware"` |
 | `olyfw/`, `cameras/` | `-m "firmware or plugin"` |
-| `lumixfw/` | `-m gf1` |
+| `lumixfw/` | `-m gf1` (on Windows also in WSL: the simulator tests) |
 | `looks/` (the plugin's table is made from it), or several of these | all four |
 
 Before a commit, and before an image or plugin goes to the camera, all four must pass. Run them one part at a time, one after

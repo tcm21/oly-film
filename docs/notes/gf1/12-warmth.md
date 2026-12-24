@@ -4,13 +4,14 @@ Dec 24, 2026. How to give a look its warmth (`warmth`, red and blue gain) on the
 
 ## Answer
 
-| Way | Works in | Where the look's warmth is set | State |
-|---|---|---|---|
-| 1. Nostalgic's own two bytes | Nostalgic, **auto white balance** (and a few flash photos, below) | In the image | Built: `gf1build` and `looklab gf1` write them. Not in any image yet |
-| 2. The camera's white balance adjustment | Every film mode and white balance setting | By hand on the camera, one setting for all film modes | `gf1pick` and `looklab gf1` say which step |
-| 3. A code change | All film modes and white balance settings | In the image | Tried in the simulator, not in `gf1fw`; the author's decision (below) |
+`gf1build` and `looklab gf1` give each colour film mode its look's own red and blue gain, with every white balance setting, by a small change of the firmware's code (section 3). It is the first changed code on the GF1 and has only run in
+the simulator. No image has it yet.
 
-So a look whose warmth matters goes in Nostalgic, with auto white balance.
+| Way | Works in | State |
+|---|---|---|
+| 1. Nostalgic's own two bytes | Nostalgic, auto white balance (and a few flash photos, below) | Set to 100, 100 when Nostalgic holds a look, so Panasonic's warmth is gone. An original slot keeps it |
+| 2. The camera's white balance adjustment | Every film mode, one setting for all, by hand | Only named for `--tone-only`; leave it at 0 otherwise |
+| 3. The change of code | Every film mode and white balance setting | Built (Dec 24): `patch.gains`, `gf1build`, `looklab gf1` |
 
 ## 1. Nostalgic is warm by itself
 
@@ -23,7 +24,7 @@ So a look whose warmth matters goes in Nostalgic, with auto white balance.
 - The exception, by the code (`FUN_7bc7be59`): a photo with setting 2, 3, 6, 7 or 10 and that flag set takes parameter 4, so it gets the two bytes as well. A white balance adjustment set by hand would then add to them. Settings
   1, 4, 5, 8, 9 and 11 always take 5. These are the firmware's own numbers; their names are not traced.
 - **A fault in the images up to 0x34:** a look in Nostalgic also got Panasonic's warmth with auto white balance: Portra 400 (test 3's image) and Bleach Bypass (0x33, 0x34), which should have none. No test shot showed it, as all used
-  presets. Now every look put in Nostalgic sets the bytes: 100, 100 without warmth, 102, 96 for Portra 400. An original slot stays Panasonic's.
+  presets. Now a look in Nostalgic sets the bytes to 100, 100, and its own warmth comes from section 3. An original slot stays Panasonic's.
 - `gf1fw` allows these two bytes and still refuses the ones beside them. With `--tone-only` they stay as they are.
 
 ## 2. The camera's own adjustment
@@ -32,20 +33,33 @@ So a look whose warmth matters goes in Nostalgic, with auto white balance.
   9 steps each way, amber (red up, blue down) to blue, magenta (both up) to green. One step of amber or blue is 1 to 3 %.
 - `gf1.adjust` reads the tables from the stock file and picks the nearest step. A2 G1 comes within 0.5 % of Portra 400's warmth, and all looks with warmth within 1.5 %. So no test shots are needed to measure a step.
 - It is not tied to the film mode. Whether a custom set (C1, C2) keeps film mode and adjustment together is to be seen on the camera.
-- In Nostalgic use one or the other: with auto white balance leave the adjustment at 0, or the two add up.
+- It adds to a look's built-in warmth, so leave it at 0 unless wanted.
 
-## 3. For every film mode: a code change (not built)
+## 3. For every film mode: the change of code
 
-- **It fits, and works in the simulator (Dec 24).** `FUN_7bc79f4e` changes the gains last, for every white balance setting, live view and photos. The part from 0x7BC79F75 to 0x7BC7A03D (file 0x589F75, 200 bytes) written again takes 163
-  bytes, with a table of one red and one blue byte for each of the nine film modes (128 is 1, so a step is 0.8 %). No hook and no free space elsewhere is needed. Nostalgic's own two bytes would then go to 100, 100, or auto white balance adds them.
-- Compared with Panasonic's code in the GDB simulator: 135,828 cases (film modes 0 to 10, adjustments -10 to 10 both ways, white balance bracket, live view and photo, four pairs of gains). Where the table says 128 the result is the same to
-  the bit; elsewhere it is the gain asked for, within rounding. A version broken on purpose fails. Source and test: `../research/gf1/warmcode/` (`new.S`, `sim.sh`).
-- Left as Panasonic has it: My Color (it leaves the function earlier), and film mode numbers 9 and 10 (probably My Film; if they are not turned into a real mode first, they get no warmth). Not run: the camera, movies.
-- A smaller choice, auto white balance only: 0x7BC7C94E to 0x7BC7C9B2, Nostalgic's test itself. Not worth it now.
-- The recovery keys are read early at start ([10-recovery.md](10-recovery.md)), before the camera sets a white balance, so a fault here should be recoverable. Check that again in the disassembly first. It would be the
-  first changed code on the GF1; `gf1fw` edits tables only.
+- `FUN_7bc79f4e` changes the gains last. Its part from 0x7BC79F75 to 0x7BC7A03D (file 0x589F75, 200 bytes) is written again in 163: the same adjustment and bracket as before, then red and blue times two bytes picked by the film mode
+  (128 is 1, so a step is 0.8 %). The nine pairs sit right after the code. No hook and no free space elsewhere. Source: `lumixfw/gains.S`; the assembled bytes are in `lumixfw/patch.py`, and a test compares the two.
+- `gf1fw` takes an edit there only if it is exactly this code with gains of a half to one and a half, and prints a note that the file changes code. A build where no look has warmth or toning leaves Panasonic's code alone.
+- **Simulator (`tests/gf1/test_gf1_gains.py`, in WSL):** against Panasonic's code over 135,828 cases (film modes 0 to 10, adjustments -10 to 10 both ways, bracket, live view and photo, four pairs of gains). At 128 the result is the same to the
+  bit, elsewhere the gain asked for within rounding, and the registers come back. A version broken on purpose fails.
+- **Recovery:** the startup task reads the recovery keys itself (0x40001992), and the changed function is called only from the message loop of the camera task (`FUN_7bc7978d` from `FUN_400b353e`), so a fault here should show as a hang once the
+  camera mode starts, with the keys still working. Read in the disassembly; that the camera task never runs before the keys are read is likely, not proved.
+- **No sum over the changed block:** file 0x510000 to 0x6AB900, never changed on a camera before, is copied to RAM word by word (`FUN_400010e4`) and then jumped to (`FUN_40000700`). The other places that name its ends were read too: none
+  adds it up.
+- The black and white modes keep 128: a gain there would change the brightness of colours, not tint them.
+- Left as Panasonic has it: My Color, which leaves the function earlier, and film mode numbers 9 and 10 (probably My Film; if they are not turned into a real mode first, they get no warmth). Movies: not looked at.
+- The page's preview shows the gains, by the RAW-to-RGB matrix of the chart tests.
 
 ## Camera check, no flash
 
 One scene with a grey or white in it, steady light, **auto white balance**, adjustment 0, RAW + JPEG: Standard and Nostalgic in turn, three pairs. With an image up to 0x34 on the camera Nostalgic should have about 8 % more red and 10 % less
 blue than Standard. Read the gains in the RAW files (tags 0x24 to 0x26); if they do not differ, compare the grey in the JPEGs, as the tags may be stored before this step. Auto white balance wanders by about 1 % by itself (test 1).
+
+## First flash with the change of code
+
+Needs the author's go-ahead for the image and for the flash. Before it: a full battery, the checked `GF1.AHX` of the unchanged backup on a second card (it was used once with success), and the check above.
+
+1. Switch on in play mode, then in camera mode. If the camera hangs, use the recovery keys ([10-recovery.md](10-recovery.md)).
+2. Standard (no look, so 128) and a slot with warmth, both with the daylight preset and then with auto white balance, on a grey: the difference should be the look's gains, the same in both settings. Compare the JPEGs too: the RAW tags may
+   be stored before this step.
+3. Live view shows it as well. The white balance adjustment and the white balance bracket still work.

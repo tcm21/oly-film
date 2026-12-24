@@ -236,6 +236,12 @@ def gains(look: Look, tone: Toning) -> tuple[int, int]:
     return tuple(round((1000 + w) * (100 + t) / 100) - 1000 for w, t in zip(look.warmth, tone.gains))
 
 
+def warmed(linear: np.ndarray, gains: tuple[int, int]) -> np.ndarray:
+    """What goes into the curve when the white balance gains are changed by these, per mille."""
+    change = SENSOR @ np.diag([1 + gains[0] / 1000, 1, 1 + gains[1] / 1000]) @ np.linalg.inv(SENSOR)
+    return np.clip(linear @ change.T, 0, 16384)
+
+
 def gains_name(look: Look, tone: Toning) -> str:
     """What `gains` stands for, for gf1.warmth_note."""
     if not any(tone.gains):

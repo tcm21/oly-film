@@ -8,13 +8,13 @@ No part of the GF1 found so far tints shadows and highlights apart: there is one
 
 | Looks | Way | Works in | State |
 |---|---|---|---|
-| Colour | A red and a blue gain, added to the look's warmth ([12-warmth.md](12-warmth.md)) | Nostalgic with auto white balance; elsewhere by hand, with the camera's white balance adjustment | Built: `gf1build`, `looklab gf1`; `gf1pick` says the step |
+| Colour | A red and a blue gain, added to the look's warmth ([12-warmth.md](12-warmth.md)) | Every colour film mode and white balance setting | Built: `gf1build`, `looklab gf1` |
 | Black and white | One fixed colour for every brightness | All three black and white film modes together | Built: `bw` under `[tint]` in `looks/gf1.toml` |
 
 ## Colour looks: gains
 
 A gain before the curve moves the middle tones most and black and white hardly at all, so it can stand in for a tint, but not choose between shadows and highlights. `gf1colour.toning` fits the two gains to the look's toning on
-greys, through the RAW-to-RGB matrix of the chart tests, the look's own curve and its colour tables, in whole per cent (what Nostalgic's bytes hold). Cb, Cr distance from the look's toning, mean over greys, of 255:
+greys, through the RAW-to-RGB matrix of the chart tests, the look's own curve and its colour tables, in whole per cent. Cb, Cr distance from the look's toning, mean over greys, of 255:
 
 | Look | Asked | Left | Red, blue for the toning | With its warmth |
 |---|---|---|---|---|
@@ -25,7 +25,7 @@ greys, through the RAW-to-RGB matrix of the chart tests, the look's own curve an
 - These are small tints, below the colour tables' own miss (about 3). They matter more for looks of your own.
 - **Opposite tints (teal shadows, orange highlights) cannot be done:** the best gains would leave the picture as far off as none. Gains that leave more than 80 % are dropped, and the page says that the tint is not in it.
 - At most 15 % each. The model has not been checked with a gain other than white balance itself.
-- Of the slots in `looks/gf1.toml`, only Velvia has toning. It is in Vibrant, so it needs the adjustment M2 by hand, or to go in Nostalgic. The adjustment is one setting for all film modes.
+- Of the slots in `looks/gf1.toml`, only Velvia has toning. It is in Vibrant.
 
 ## Black and white looks: a fixed colour
 
@@ -45,7 +45,7 @@ greys, through the RAW-to-RGB matrix of the chart tests, the look's own curve an
 | Registers 0x76 to 0xA4 (file 0x7F9820 on, by film mode) | Two sets of about ten values, likely limits for strong or bright colours | Not read further |
 | White balance gains (0x9C002C04 to 0x9C002C0A) | Four gains and one offset for all channels | An offset per channel would tint the shadows; there is none here. The sensor stage before it was not read |
 
-So the next step up would be code: gains for every film mode (12-warmth.md, way 3), which would carry the toning too. Real split toning would first need a meaning for 0xAC to 0xB2.
+The gains for every film mode are a change of code ([12-warmth.md](12-warmth.md), section 3), which carries the toning too. Real split toning would first need a meaning for 0xAC to 0xB2.
 
 ## Camera check, no flash
 
