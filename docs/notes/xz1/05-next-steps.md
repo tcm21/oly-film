@@ -87,9 +87,10 @@ In the order suggested; each is its own piece of work.
    - [x] Run: camera test 10, passed (Dec 24), [09](09-grain-test.md): the exact grain at all three strengths, same colours, about 0.7 s longer. RAW Data Edit has it too.
    - [x] In `xzlook`, with `xzlook.grain` in `FILMFX.CFG`, HIGH by default (the author, Dec 24), and two borrowed raw frames when the heap has no room: built, with simulator tests (Dec 24).
    - [x] Camera test 11, part A, passed (Dec 24), [10](10-grain-looks-test.md): the looks with grain, borrowed raw frames, RAW Data Edit, movie.
-   - [ ] Two gaps it showed, before the flash or after it (for the author to say): raw frames 5 to 8 may be borrowed too (the second photo of fast RAW + JPEG had no room), and a photo without grain in a sequence after one
-         with it needs its own quality number. A changed plugin has to run from the card again.
-   - [ ] Part B, the flash, with the author's go-ahead. Update `cameras/xz1/camera.toml` after it.
+   - [ ] **Part B, the flash: the author's go-ahead for this version is given (Dec 24).** To be done on the camera. After it: `cameras/xz1/camera.toml`, the notes index and the fallback line above.
+   - [ ] **Later (the author, Dec 24): two gaps**, details in [10](10-grain-looks-test.md). A changed plugin has to run from the card again.
+         1. RAW + JPEG taken fast: the second, sometimes the third photo has no grain. Let `gr_take_frames` borrow raw frames 5 to 8 too, after 1 to 4 (`GR_FRAMES_OURS`).
+         2. In a sequence, a photo without grain after one with it is compressed too hard (it takes over the quality number): let it measure first (mode 1, +0x8E = 3).
    - Open: whether other sizes and ISO above 800 get the noise filter grain or none.
 6. **Toning** (item 5): done, flashed (test 8).
 
