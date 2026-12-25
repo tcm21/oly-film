@@ -169,7 +169,8 @@ Task 6 needs a camera.
 
 11. **Looks picked in the camera, with their names on the screen: on the camera (Dec 25, GF1 test 20, image 0x3D); reading the card only in the simulator** ([16-card-looks.md](16-card-looks.md)). All 25 looks are in the image. On the FILM MODE button's screen the rear dial picks the look of the film mode, over live view; the camera keeps
    it in its settings. `FILMFX.CFG` on the card only says which looks the dial offers; without it all of them. On in `looks/gf1.toml` since image 0x3D (`[card] looks = "trial"`); `""` makes images as before.
-   - The picks are kept over power-off (test 20). Open: does the icon on the shooting screen follow, longer use. Then, if wanted, phase 2 with the card (`"on"`). Each image needs the author's go-ahead to build and flash.
+   - The picks are kept over power-off (test 20). The icons are pictures and stay Panasonic's. Open: longer use.
+   - **Next image: a clearer FILM MODE screen** (the author, after test 20): the film mode's name in the box, the look beside it with the sign of the dial. Written and tested in the simulator (Dec 25), not in an image; building it needs the author's go-ahead. Then, if wanted, phase 2 with the card (`"on"`). Each image needs the author's go-ahead to build and flash.
 
 ## Not done / unknowns
 

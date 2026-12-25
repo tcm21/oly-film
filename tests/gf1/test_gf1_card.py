@@ -64,7 +64,7 @@ def test_a_look_packs_and_reads_back():
 @needs_stock
 def test_where_it_goes_is_blank_or_known():
     old = {0x00199C: "cdb008c010", 0x07DB98: "821efaca86", 0x566DD7: "fca84e6e2774", 0x58A03D: "f8bc105c08", 0x58C954: "f8411ea004",
-           0x59623A: "cd2601f014", 0x5B892E: "f89304f893", 0x36B338: "52b10440", 0x36B340: "59b10440"}
+           0x59623A: "cd2601f014", 0x5B892E: "f89304f893", 0x36B338: "52b10440", 0x36B340: "59b10440", 0x062CEC: "dd1f57be3b"}
     for at, new in card.edits(LOOKS):
         if at in old:
             assert plain()[at:at + len(new)].hex() == old.pop(at)
@@ -307,6 +307,108 @@ def test_every_other_text_is_panasonics(tmp_path, work):
     got = fw.call(BLOB + 48)
     fw.run(tmp_path, 300)
     assert got.d0 == 0
+
+
+# --- the screen of the FILM MODE button --------------------------------------------------------
+
+PIXELS, LINE, LINES = 0xB464D000, 384, 240
+YELLOW, WHITE, PANEL = 6, 2, 0x81
+
+
+def drawn(tmp_path, data: bytes, cases) -> list[bytes]:
+    """The screen as the camera's own code draws it, a byte a pixel: (screen, film mode, row, shooting mode, language)."""
+    fw, got = firmware(data), []
+    fw.kernel()
+    fw.call(0x400A195B)  # where the drawing task has its copy of the menu's state
+    for screen, film, row, shooting, language in cases:
+        for at, value, size in ((0x74133778, language, 4), (0x74134548, screen, 2), (0x741345AC, film, 1), (0x741345B4, shooting, 1), (0x74135616, row, 2),
+                                (0x7413561C, 0x74122750, 4), (0x7412AE44, 0, 4), (0x7412AE54, 0, 1)):
+            fw.poke(at, value, size)
+        fw.poke(PIXELS, bytes(LINE * LINES))
+        fw.call(0x4007CEAD, d0=1)  # the sizes of the camera's own screen
+        fw.call(0x40062862 if screen == 0x1005 else 0x40063470)
+        fw.calls()
+        got.append(fw.peek(PIXELS, LINE * LINES))
+    fw.run(tmp_path, 100)
+    return [g.raw for g in got]
+
+
+def panel(old: bytes, new: bytes) -> tuple[int, int, int, int, set] | None:
+    """Where the new picture differs, and in which colours. It must have been empty there."""
+    at = [i for i, (a, b) in enumerate(zip(old, new)) if a != b]
+    assert all(old[i] == 0 for i in at)
+    if not at:
+        return None
+    x, y = [i % LINE for i in at], [i // LINE for i in at]
+    return min(x), min(y), max(x), max(y), {new[i] for i in at}
+
+
+WIDE = [replace(x, label={"Portra400": "Kodachrome 64", "TriX": "Tri-X 400"}.get(x.id, x.label)) for x in LOOKS]
+
+
+@needs_stock
+@needs_toolchain
+@pytest.mark.parametrize("part", range(4))
+def test_the_look_beside_the_film_mode_in_every_language(tmp_path, part):
+    """Only on empty screen, inside it, and all else is Panasonic's: also the film mode's own name in the box."""
+    cases = [(0x1005, film, row, 0x0B, language) for language in range(part, 23, 4) for film in range(9) for row in (0, 1)]
+    for d in "ab":
+        (tmp_path / d).mkdir()
+    full = {m: "TriX" if m.endswith("-bw") else "Portra400" for m in card.MODES}
+    before, after = drawn(tmp_path / "a", plain(), cases), drawn(tmp_path / "b", image(card.edits(WIDE, full, load=False)), cases)
+    for case, old, new in zip(cases, before, after):
+        left, top, right, bottom, colours = panel(old, new)
+        assert right == 355 and (top, bottom) in ((36, 61), (70, 95)), (case, left, top, right, bottom)
+        assert colours == ({YELLOW, WHITE, PANEL} if case[2] == 0 else {WHITE, PANEL}), case
+        if case[4] == 0:
+            assert top == 36  # Japanese, the author's camera: always on the line of the film mode
+
+
+@needs_stock
+@needs_toolchain
+def test_where_the_look_does_not_belong_the_screen_is_panasonics(tmp_path):
+    """MULTI FILM and My Film, scene modes, My Color; and the page that explains the film mode shows the look without the dial."""
+    cases = [(0x1005, film, 0, shooting, 0) for film, shooting in ((9, 0x0B), (10, 0x0B), (11, 0x0B), (2, 0x04), (2, 0x44))] + [(0x1006, 2, 0, 0x0B, 0)]
+    for d in "ab":
+        (tmp_path / d).mkdir()
+    before, after = drawn(tmp_path / "a", plain(), cases), drawn(tmp_path / "b", image(card.edits(LOOKS, SLOTS, load=False)), cases)
+    assert before[:5] == after[:5]
+    assert panel(before[5], after[5])[4] == {WHITE, PANEL}
+
+
+@needs_stock
+@needs_toolchain
+def test_the_name_drawn_is_the_looks(tmp_path):
+    """The letters of the panel are those of the camera's font; without a look it says Original."""
+    def letters(text, line):
+        out = bytearray()
+        for c in text:
+            at = struct.unpack_from("<I", plain(), card.FONT + 4 * ord(c))[0] - FLASH
+            wide = plain()[at + 1]
+            row = plain()[at + 5 + line * ((wide + 7) // 8):]
+            out += bytes(row[i // 8] >> (7 - i % 8) & 1 for i in range(wide))
+        return bytes(out)
+    looks = [replace(x, label="Portra 400") if x.id == "Portra400" else x for x in LOOKS]
+    got = drawn(tmp_path, image(card.edits(looks, {"nature": "Portra400"}, load=False)), [(0x1005, 2, 0, 0x0B, 0), (0x1005, 3, 0, 0x0B, 0)])
+    for raw, text in zip(got, ("Portra 400", "Original")):
+        size = card.width(plain(), text)
+        for line in range(24):
+            at = (36 + 1 + line) * LINE + 351 - size
+            assert bytes(v == WHITE for v in raw[at:at + size]) == letters(text, line)
+
+
+@needs_stock
+@needs_toolchain
+def test_the_film_modes_own_names_on_that_screen_only(tmp_path):
+    fw = firmware(image(card.edits(LOOKS, SLOTS, load=False)))
+    fw.call(0x400A195B)
+    got = {}
+    for screen in 0x1001, 0x1005, 0x1006, 0x1009, 0x100A, 0x2002:
+        fw.poke(0x74134548, screen, 2)
+        got[screen] = {m: name_calls(fw, m) for m in card.MODES}
+    fw.run(tmp_path)
+    for screen, names in got.items():
+        assert {m: shown(c) for m, c in names.items()} == (PLAIN if 0x1005 <= screen <= 0x1009 else named(SLOTS)), hex(screen)
 
 
 # --- the card ----------------------------------------------------------------------------------

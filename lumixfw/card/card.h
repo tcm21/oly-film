@@ -69,5 +69,8 @@ int fw_give(int semaphore);
 int fw_hold(int task);
 int fw_go_on(int task);
 void fw_send_settings(void);
+void fw_draw(u32 text, u32 font, u32 x, u32 y, u32 colour, u32 layer);
+void fw_panel(u32 width, u32 height, u32 x, u32 y, u32 round, u32 colour, u32 layer);
+u32 fw_width(u32 text, u32 font);
 
 #endif

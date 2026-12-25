@@ -26,7 +26,14 @@
 	.section .hook_dial_on,"ax"
 	.long	dial_on
 
+	.section .hook_screen,"ax"		# 0x40062CEC, the last call of FUN_40062a94: call 0x7bc4840b,[d2,d3,a2,a3],52
+	jmp	screen
+
 	.section .text.stubs,"ax"
+screen:	call	p_7bc4840b,[d2,d3,a2,a3],52
+	calls	_card_screen
+	jmp	p_40062cf3
+
 dial_back:					# as left if it is not ours
 	mov	1,d0
 	calls	_card_dial
@@ -156,6 +163,41 @@ _fw_mount:
 	add	-8,sp
 	call	p_400f19a1,[d2,d3,a2,a3],36
 	add	8,sp
+	rets
+	.global	_fw_draw, _fw_panel, _fw_width
+_fw_draw:					# text, font, x, y, colour, layer
+	mov	d0,a0
+	mov	d1,a1
+	add	-16,sp
+	mov	(36,sp),d0
+	mov	d0,(4,sp)
+	mov	(40,sp),d0
+	mov	d0,(8,sp)
+	mov	(28,sp),d0
+	mov	(32,sp),d1
+	call	p_7bc4840b,[d2,d3,a2,a3],52
+	add	16,sp
+	rets
+_fw_panel:					# width, height, x, y, round, colour, layer
+	mov	d0,a0
+	mov	d1,a1
+	add	-16,sp
+	mov	(36,sp),d0
+	mov	d0,(4,sp)
+	mov	(40,sp),d0
+	mov	d0,(8,sp)
+	mov	(44,sp),d0
+	mov	d0,(12,sp)
+	mov	(28,sp),d0
+	mov	(32,sp),d1
+	call	p_4008dada,[d2,d3,a2,a3],56
+	add	16,sp
+	rets
+_fw_width:					# text, font
+	add	-8,sp
+	call	p_4007ddd2,[d2,d3,a2,a3],36
+	add	8,sp
+	exthu	d0
 	rets
 	.global	_fw_send_settings
 _fw_send_settings:

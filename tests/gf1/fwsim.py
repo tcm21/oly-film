@@ -28,7 +28,8 @@ PARTS = (("flash", FLASH, [(0, 0x800000)]), ("ram", RAM + RAM_PART[0], [RAM_PART
          ("settings", 0x74001CB4, [(0x7F0000, 0x7F2000), (0x7F4000, 0x7FC000)]),
          ("data1", 0x741210F0, [(0x4D1D90, 0x4DE014)]), ("data2", 0x74425020, [(0x4DE014, 0x4E62D4)]))
 ALIAS = "0x7bc00000,0x400000,0xbbc00000"  # the same memory, past the cache
-MEMORY = ("0x40000000,0x800000", "0x74000000,0x500000", "0x71000000,0x3000000", "0x9c000000,0x20000", "0,0x10000")
+MEMORY = ("0x40000000,0x800000", "0x74000000,0x500000", "0x71000000,0x3000000", "0x9c000000,0x20000", "0,0x10000",
+          "0xb4600000,0x200000")  # the last: the screen's layers, 384 bytes a line
 KERNEL = 0x7BCFF9EF, 0x7BD05A69  # the operating system
 SEND = 0x7BC470D2  # sends a message to a task: takes a buffer from the kernel, fills and queues it
 END, CALL, POKE, PEEK, SPY, LOG = range(6)

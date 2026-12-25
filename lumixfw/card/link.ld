@@ -5,6 +5,10 @@ _state = 0xBBD91300;		/* the padding after the block copied to RAM, 0x7BD91300, 
 _room = 0xBBD91400;
 _kept = 0x74003BA4;		/* free bytes of the camera's settings, up to 0x74003CAB */
 p_4001d5e9 = 0x4001d5e9;
+p_7bc4840b = 0x7bc4840b;
+p_4008dada = 0x4008dada;
+p_4007ddd2 = 0x4007ddd2;
+p_40062cf3 = 0x40062cf3;
 p_4004b152 = 0x4004b152;
 p_4004b159 = 0x4004b159;
 p_4004b15e = 0x4004b15e;
@@ -30,6 +34,7 @@ p_7bd0587d = 0x7bd0587d;
 SECTIONS
 {
 	.hook_load 0x4000199C : { *(.hook_load) }
+	.hook_screen 0x40062CEC : { *(.hook_screen) }
 	.hook_text 0x4007DB98 : { *(.hook_text) }
 	.hook_dial_back 0x4036B338 : { *(.hook_dial_back) }
 	.hook_dial_on 0x4036B340 : { *(.hook_dial_on) }

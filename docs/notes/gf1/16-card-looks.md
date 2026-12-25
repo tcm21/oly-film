@@ -8,7 +8,7 @@ Dec 25, 2026. The author's wishes: put looks in the film mode slots without a fl
 | | How | Limits |
 |---|---|---|
 | Picking a look | On the FILM MODE button's screen, over live view: left and right pick the film mode, as before, the rear dial picks the look in it. The camera keeps the choice in its own settings | One more flash (two with card reading) |
-| Names | All text on the screen comes from one function; new code gives it the look's name for the film mode texts | Text only. The film mode **icon** on the shooting screen is probably a picture of its own (open), so it would still show Panasonic's |
+| Names | All text on the screen comes from one function; new code gives it the look's name for the film mode texts | Text only. The film mode **icon** on the shooting screen is a picture of its own and still shows Panasonic's (GF1 test 20) |
 | The card | `FILMFX.CFG` says which looks the dial offers; `FILMFX.LKG` brings looks of your own. Without them the dial offers every look and the choices stay (the author, Dec 25) | Read only at switch-on |
 
 **All 25 looks are in the image**, converted (796 bytes each, 20 KB of the 171 KB free). A converted look does not depend on its film mode, only on colour or black and white (*read* in `gf1.make` and `gf1colour.make`: the base is always Standard).
@@ -73,7 +73,7 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
   and 0x45, the numbers they come from in `FUN_4002a036`. C1 and C2 have the mode saved in them. Gains, black levels, the exposure shift and Nostalgic's warmth ask the same, so a look is whole or not there. **New against image 0x3C:** iA, scene modes and My Color never show a look.
 - Not covered: cameras where the setting word 0x74001FAE is 0x102 use a second colour set for Standard (README). There the new code must replace the pointers all the same; the author's camera has 0x100.
 - `FUN_7bc98a46` copies the curve from the pointer each time, with no "same as before" shortcut (*read*). Loading before live view starts means nothing has to be refreshed.
-- **Six more changed places**, 5 or 6 bytes each; Panasonic's code around them stays (`gains.S` and `levels.S` are not used in such an image):
+- **More changed places**, 5 or 6 bytes each; Panasonic's code around them stays (`gains.S` and `levels.S` are not used in such an image):
 
   | Place | What it does now |
   |---|---|
@@ -83,6 +83,7 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
   | 0x7BC7C954, `FUN_7bc7c50f` | Nostalgic's warmth: the same. Its two bytes stay as they are, as `FUN_400c7131` may write that memory to the flash |
   | 0x4000199C, the startup task | Reads the card. Not in a trial image |
   | 0x4007DB98, `FUN_4007db98` | Names |
+  | 0x40062CEC, `FUN_40062a94` | The look beside the film mode (not in image 0x3D) |
 
   Black and white tint and manual movies go in the image as before.
 
@@ -116,6 +117,15 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
   How quick it looks, and which way round the dial feels right: on the camera.
 - The main menu and the quick menu would work too, but cost more and show less. The quick menu's rows are tables: 24 bytes each at RAM 0x74125520 (file 0x4D61C0); FILM MODE is at 0x74125628. Not followed further.
 
+### The screen
+
+- **Image 0x3D puts the look's name in the box between the arrows.** The author found that confusing (GF1 test 20): the arrows change the film mode, the dial the look, and nothing says which film mode it is.
+- **Since then (written Dec 25, simulator only):** the box has the film mode's own name again, with its arrows. The look stands at the right edge of the same line, **with the camera's own sign for the rear dial (character 0x1615) in the arrows' yellow before it**, "Original" for Panasonic's own. On the other rows, where
+  the dial changes that row, the sign is gone and the name stays. If the two names do not fit on a line, the look goes to the next. In Japanese, the author's language, they always fit. MULTI FILM, My Film, scene modes and My Color: no look there, and nothing drawn.
+- How: a jump at the end of `FUN_40062a94` (0x40062CEC), then the camera's own functions for a panel (`FUN_4008dada`), a text's width (`FUN_4007ddd2`) and a text (`FUN_7bc4840b`), with text numbers of ours (0x2000 and up) that `FUN_4007db98` answers. The film mode texts give Panasonic's names while screens 0x1005 to 0x1009 are drawn.
+- **Seen before a flash:** the camera's own drawing code runs in the simulator and its screen memory (384 bytes a line at 0xB464D000) becomes a picture (`screen.py`, `new.py` in the dumps folder). For the old screen it matches the author's photo. The tests draw it in all 23 languages: our panel covers only empty pixels, all others are Panasonic's.
+- **The quick menu and the shooting screen** (photos of test 20): the quick menu shows the look at the bottom; its list of film modes and the icon (STD, DYN) are pictures and stay Panasonic's.
+
 ### Kept over power-off
 
 - In the camera's own settings, as on the XZ-1: 8 KB at RAM 0x74001CB4, written to two places in the flash. There is no sum over them, only fixed words at 21 places (`FUN_400c7064`). The film mode itself is in there (0x74001D24), and setting it only writes that byte (*read*).
@@ -138,14 +148,14 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
   - Every other text in all 23 languages is unchanged.
 - **The two cores:** the menu hands its settings to the camera side through ordinary memory, with a lock and without emptying a cache (`FUN_7bc46b41`, `FUN_7bc468bb`; both caches are write-back), so the kept choices can be read the same way (*read*).
 - **Not covered by it:** the real card driver and its timing, what else uses the RAM, the look of the names on the screen.
-- **The film mode icon** of the shooting screen was not traced: phase 1 shows whether it follows the name.
+- **The film mode icon** of the shooting screen is a picture and does not follow the name (GF1 test 20).
 
 **Phase 1, trial image A (`looks = "trial"`): dial, names and kept choices, no card reading.** Nothing of it runs at switch-on. **Built Dec 25: image 0x3D**, sha256 `021156d8...157ee7`, `out/gf1/slots-0x3D/`; `flashtest/gf1/20-dial-picker-0x3D/`.
 
 - **GF1 test 20 (Dec 25): the pictures are right.** The dial picks looks, and the author saw nothing weird in how the camera works. By the RAW files the nine film modes had their first looks, and after one click in Nature Reggie Portra, also in a burst and, by eye, in a movie: colour 0.7 to 1.9 of 255 from what
   the look's tables give, as in Panasonic's own film modes (1.2 to 1.4). iA, a scene mode and C1 (Standard saved in it) are Panasonic's.
 - **The pick is kept after switching off and on** (the author, Dec 25).
-- *Still open:* the icon on the shooting screen, the battery taken out, longer use of the RAM padding.
+- The icon on the shooting screen stays Panasonic's (photos). *Still open:* the battery taken out, longer use of the RAM padding.
 
 What the test asks:
 

@@ -159,7 +159,31 @@ u32 card_film(u32 film, u32 shooting)
 	return used(film, shooting) ? 0 : film;
 }
 
-/* A character of a text on the screen: FUN_4007db98, with a look's name in place of its film mode's. */
+/* The screen being drawn, from the copy of the menu's state that the drawing task has. */
+#define FILM_SCREEN 0x1005u	/* the FILM MODE button's, and its variants up to 0x1009; 0x1006 explains the film mode */
+
+static u32 screen_now(void)
+{
+	const u32 state = AT(u32, 0x74134524);
+
+	return state ? AT(u16, state + 4) : 0;
+}
+
+/* Texts of our own, past the end of Panasonic's: the dial, and the look of each film mode. */
+#define TEXT_DIAL 0x2000u
+#define TEXT_LOOK 0x2010u
+
+static u32 label_letter(const char *label, u32 at)
+{
+	u32 n = 0;
+
+	while (n < NAME && label[n])
+		n++;
+	return at < n ? (u8)label[at] : 3;
+}
+
+/* A character of a text on the screen: FUN_4007db98, with a look's name in place of its film mode's. Not on the FILM MODE button's
+   screens: those show the film mode's own name, and the look beside it (card_screen). */
 u32 card_text(u32 id, u32 at)
 {
 	static const u8 film_of[] = { 0, 1, 2, 3, 6, 7, 8, 0xFF, 0xFF, 4, 5 };	/* texts 0x168 to 0x172 */
@@ -167,17 +191,20 @@ u32 card_text(u32 id, u32 at)
 
 	id &= 0xFFFF;
 	at &= 0xFF;
-	if (id >= 0x168 && id <= 0x172 && state.names) {
+	if (id == TEXT_DIAL)
+		return at ? 3 : 0x1615;
+	if (id >= TEXT_LOOK && id < TEXT_LOOK + MODES) {
+		const struct look *l = held(id - TEXT_LOOK);
+
+		return label_letter(l ? l->label : "Original", at);
+	}
+	if (id >= 0x168 && id <= 0x172 && state.names && screen_now() - FILM_SCREEN > 4) {
 		const struct look *l = held(film_of[id - 0x168]);
 
 		if (l) {
-			u32 n = 0;
+			u32 letter = label_letter(l->label, at);
 
-			while (n < NAME && l->label[n])
-				n++;
-			if (at < n)
-				return (u8)l->label[at];
-			return at == n && l->sign ? 0x0F1C : 3;
+			return letter == 3 && l->sign && (!at || label_letter(l->label, at - 1) != 3) ? 0x0F1C : letter;
 		}
 	}
 	if (id > 0x1B86)
@@ -215,6 +242,33 @@ int card_dial(int back)
 	kept.sum = sum_of_kept();
 	fw_send_settings();	/* live view follows */
 	return 1;
+}
+
+/* The end of FUN_40062a94, which has drawn the box with the film mode's name and the arrows for left and right: the look goes at the
+   right edge of the same line, or of the next if there is no room. The dial stands before it while it is the dial that picks it. */
+void card_screen(void)
+{
+	const u32 menu = AT(u32, 0x74134528), film = AT(u8, menu + 0x2C);
+	const u32 row = AT(u16, AT(u32, 0x74134530) + 2), screen = screen_now();
+	const u32 right = AT(u16, 0x7413376E), left = AT(u16, 0x74133758) + 0x1D;	/* of the texts; of the box */
+	u32 y = AT(u16, 0x7413375C) + 0x24, x, width, dial;
+
+	if ((screen != FILM_SCREEN && screen != FILM_SCREEN + 1) || film >= MODES || !chosen_by_hand(AT(u8, menu + 0x34)))
+		return;
+	dial = screen == FILM_SCREEN && !row ? fw_width(TEXT_DIAL, 4) + 1 : 0;
+	width = dial + fw_width(TEXT_LOOK + film, 4);
+	x = right - 6 - width;
+	/* the names of the film modes, by number, as texts */
+	static const u16 name[MODES] = { 0x168, 0x169, 0x16A, 0x16B, 0x171, 0x172, 0x16C, 0x16D, 0x16E };
+	if (x < left + fw_width(name[film], 4) + 24) {	/* the box, its arrow, and the panel's edge */
+		if (screen != FILM_SCREEN)
+			return;
+		y += 0x22;
+	}
+	fw_panel(width + 4, 0x14, x - 2, y + 3, 3, 0x81, 0);	/* it comes out 3 larger on every side */
+	if (dial)
+		fw_draw(TEXT_DIAL, 4, x, y + 1, 6, 0);
+	fw_draw(TEXT_LOOK + film, 4, x + dial, y + 1, 2, 0);
 }
 
 /* --- the card, once at switch-on --------------------------------------------------------------- */
