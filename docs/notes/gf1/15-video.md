@@ -31,7 +31,7 @@ Best order: manual exposure and a small open gate size in one image, then the fu
 - **So stock VGA movies should already show the whole 4:3 picture,** only from the coarse drive. To be checked with a clip.
 - **Why real 1080p is out of reach:** a line at full resolution takes 2925 clocks (54 µs; magnified live view, 616 lines, 30 fps) or 2960 (stills). 1125 such lines take 61 ms: 16 fps. No drive reads 1 in 2. A faster one would need the maker's
   register list of the sensor.
-- Whether "1 in 3" skips or adds up the others is not known. Reading the full height takes about 26 ms from top to bottom.
+- Whether "1 in 3" skips or adds up the others is not known. GF1 test 9 tells by the strength of the false lines: strong if skipped, very weak if added up. Reading the full height takes about 26 ms from top to bottom.
 
 ## 1. Manual exposure
 
@@ -121,12 +121,13 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
 
 ## Order of work
 
-1. **Clips, no flash** (GF1 test 9, `flashtest/gf1/09-movies/`): stock clips and stills of one scene. **Stop** if VGA does not show the same picture as a 4:3 photo: then the drive table is read wrongly.
+1. **Clips, no flash** (GF1 test 9, `flashtest/gf1/09-movies/`): stock clips and stills of a chart on a screen. Its lines get finer along a scale, and the false lines open where the chart has as many as the sensor reads: 600 expected of VGA, 1000 of the
+   others. `read.py` there takes that number, the part of the scene and the shutter time from the clips; it was right on simulated shots (Dec 25). **Stop** if VGA does not show the same picture as a 4:3 photo: then the drive table is read wrongly.
 2. **Code, no camera: done Dec 25.** `gf1fw patch --manual-movies --open-gate 960x720` (or 1216x912, 1344x1008), and `manual` and `open_gate` under `[movie]` in `looks/gf1.toml`, both off, so `gf1build` gives the same file as before. Each change is
    taken whole and with its exact bytes, or refused. The tests run whole functions of the camera, with and without the change, with all of the firmware in the simulator's memory (`tests/gf1/fwsim.py`).
 3. **First image** (needs the author's go-ahead; the looks of 0x37, the next build number): C1 manual, and open gate at 960 x 720, which stays below stock HD's data rate. Set the two options, then `uv run looklab gf1build`. Use film mode Standard for the clips.
-   - Manual passes if exposure holds still while panning from dark to bright **with ISO set, not AUTO**, blur at 1/30 and 1/250 differs, and the rear dial changes the brightness during a clip. With AUTO the brightness depends on what the ISO last was.
-   - Open gate passes if the picture is the 4:3 photo's and the chart shows more lines than stock VGA, once from C1 and once from P. **Stop** if lines are torn or missing at the top or bottom: then the sensor does not send all 1000.
+   - Manual passes if exposure holds still while panning from dark to bright **with ISO set, not AUTO**, the chart's clock strip shows the set shutter at 1/30 and 1/60, and the rear dial changes the brightness during a clip. With AUTO the brightness depends on what the ISO last was.
+   - Open gate passes if the picture is the 4:3 photo's and the chart's false lines move from 600 to 1000, once from C1 and once from P. **Stop** if lines are torn or missing at the top or bottom: then the sensor does not send all 1000.
 4. **Second image:** 1344 x 1008. Passes with 5 minutes without a break in a detailed scene. If the card is too slow, lower the KB first, then the size.
 5. **Third image, a trial:** 1080p by way A, against 720p on the same chart.
 
