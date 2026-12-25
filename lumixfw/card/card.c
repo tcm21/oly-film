@@ -253,7 +253,7 @@ void card_screen(void)
 	const u32 right = AT(u16, 0x7413376E), left = AT(u16, 0x74133758) + 0x1D;	/* of the texts; of the box */
 	u32 y = AT(u16, 0x7413375C) + 0x24, x, width, dial;
 
-	if ((screen != FILM_SCREEN && screen != FILM_SCREEN + 1) || film >= MODES || !chosen_by_hand(AT(u8, menu + 0x34)))
+	if ((screen != FILM_SCREEN && screen != FILM_SCREEN + 1) || film >= MODES || !chosen_by_hand(AT(u8, menu)))
 		return;
 	dial = screen == FILM_SCREEN && !row ? fw_width(TEXT_DIAL, 4) + 1 : 0;
 	width = dial + fw_width(TEXT_LOOK + film, 4);

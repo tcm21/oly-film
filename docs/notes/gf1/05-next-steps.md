@@ -132,7 +132,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   and HP5 come out too bright in P, A and S. Corrected since image 0x37 (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
 - Not started: task 6 below.
 - **GF1 test 20 (Dec 25): image 0x3D is on the camera**, sha256 `021156d8...157ee7`, `out/gf1/slots-0x3D/`. The rear dial picks looks on the FILM MODE screen, and the pictures are right (task 11). `flashtest/gf1/20-dial-picker-0x3D/`.
-- The camera now runs image 0x3D. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
+- The camera now runs image 0x3E. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
 
 ## Open work (most useful first)
 
@@ -170,7 +170,7 @@ Task 6 needs a camera.
 11. **Looks picked in the camera, with their names on the screen: on the camera (Dec 25, GF1 test 20, image 0x3D); reading the card only in the simulator** ([16-card-looks.md](16-card-looks.md)). All 25 looks are in the image. On the FILM MODE button's screen the rear dial picks the look of the film mode, over live view; the camera keeps
    it in its settings. `FILMFX.CFG` on the card only says which looks the dial offers; without it all of them. On in `looks/gf1.toml` since image 0x3D (`[card] looks = "trial"`); `""` makes images as before.
    - The picks are kept over power-off (test 20). The icons are pictures and stay Panasonic's. Open: longer use.
-   - **Next image: a clearer FILM MODE screen** (the author, after test 20): the film mode's name in the box, the look beside it with the sign of the dial. **Image 0x3E is built (Dec 25, the author said to), not flashed**: `out/gf1/slots-0x3E/`, sha256 `5f466c92...3b9b34`. GF1 test 21, steps in `flashtest/gf1/21-clearer-screen-0x3E/`; it also shows whether the picks outlive an update. Then, if wanted, phase 2 with the card (`"on"`). Each image needs the author's go-ahead to build and flash.
+   - **Next image: a clearer FILM MODE screen** (the author, after test 20): the film mode's name in the box, the look beside it with the sign of the dial. **GF1 test 21 (Dec 25): image 0x3E is on the camera**, `out/gf1/slots-0x3E/`, sha256 `5f466c92...3b9b34`: the box is right and the picks outlived the update, but the look beside it does not show. Fixed in the code (a wrong address), tests corrected; the next image needs the author's go-ahead. Then, if wanted, phase 2 with the card (`"on"`). Each image needs the author's go-ahead to build and flash.
 
 12. **Menu languages on a Japanese camera: read, not built (Dec 25)** ([17-language.md](17-language.md)). Three checks hold region 0x100 to Japanese; five bytes open the 15 languages of region 0x102, right in the simulator. Next: `gf1fw` and `looks/gf1.toml`, then the next image,
    with the author's go-ahead.
