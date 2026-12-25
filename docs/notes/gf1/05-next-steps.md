@@ -172,6 +172,9 @@ Task 6 needs a camera.
    - The picks are kept over power-off (test 20). The icons are pictures and stay Panasonic's. Open: longer use.
    - **Next image: a clearer FILM MODE screen** (the author, after test 20): the film mode's name in the box, the look beside it with the sign of the dial. **Image 0x3E is built (Dec 25, the author said to), not flashed**: `out/gf1/slots-0x3E/`, sha256 `5f466c92...3b9b34`. GF1 test 21, steps in `flashtest/gf1/21-clearer-screen-0x3E/`; it also shows whether the picks outlive an update. Then, if wanted, phase 2 with the card (`"on"`). Each image needs the author's go-ahead to build and flash.
 
+12. **Menu languages on a Japanese camera: read, not built (Dec 25)** ([17-language.md](17-language.md)). Three checks hold region 0x100 to Japanese; five bytes open the 15 languages of region 0x102, right in the simulator. Next: `gf1fw` and `looks/gf1.toml`, then the next image,
+   with the author's go-ahead.
+
 ## Not done / unknowns
 
 - Colour: both sets of tables are decoded (tests 2 and 4); the blend between them is not measured.
