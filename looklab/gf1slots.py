@@ -89,7 +89,7 @@ def tint_edit(tint: str) -> tuple[int, bytes] | None:
 
 
 def tint_colour(tint: str) -> tuple[float, float]:
-    """Cb, Cr (0..1) of a tint, taking one step as 1 of 255: not measured on a camera."""
+    """Cb, Cr (0..1) of a tint, one step being 1 of 255 (measured, docs/notes/gf1/13-toning.md)."""
     if not tint:
         return 0.0, 0.0
     red, blue = struct.unpack("<hh", b"".join(bytes([v, 255 * (v > 127)]) for v in tint_edit(tint)[1][::2]))

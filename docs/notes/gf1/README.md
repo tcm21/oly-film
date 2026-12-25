@@ -73,7 +73,7 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 - My Color (mode 0x44, effect number at settings +0x52) has two pairs of its own: effect 4 uses 0x7F94A8 = 0x13, 0xF0 and effect 5 uses 0x7F94A0 = 6, 0xF0.
   The names in the firmware's order (file 0x3A3A72, from 0) make 4 Sepia and 5 Monochrome. So the words are read as signed bytes, red then blue:
   Sepia is (19, -16), more red and less blue.
-- `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE` sets the tint, -32 to 32 each. Not known: the size of a step, and whether the hardware takes
+- `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE` sets the tint, -32 to 32 each. One step is 1 of 255 in Cr and Cb ([13-toning.md](13-toning.md)). Not known: whether the hardware takes
   values past the stock ones the same way.
 
 **What the author's camera holds (USB backup, Dec 23)**

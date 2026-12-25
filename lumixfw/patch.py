@@ -38,7 +38,8 @@ PATCHED_BUILD, PATCHED_FLOOR = 0x31, 0x2F
 
 # The tint of the three black and white film modes: two 16-bit words that FUN_7bc78bc3 copies to the colour hardware,
 # stock (0, 0). Beside it are the pairs of the My Color settings Sepia and Monochrome. Each is read as a signed byte,
-# red then blue, because Sepia's words are 0x13 and 0xF0. The size of a step, and values past the stock ones, are untested.
+# red then blue, because Sepia's words are 0x13 and 0xF0. One step is 1 of 255 in
+# the JPEG's Cr and Cb, the same from black to white (photos in My Color Monochrome, Dec 25). Values past the stock ones are untested.
 BW_TINT = 0x7F94AC
 TINT_MAX = 32
 TINTS = {"sepia": (19, -16), "monochrome": (6, -16)}

@@ -34,7 +34,9 @@ greys, through the RAW-to-RGB matrix of the chart tests, the look's own curve an
 - `bw = "sepia"`, `"monochrome"` or `"RED,BLUE"` (each -32 to 32). Without it a build is the same as before. One pair for all: Standard B&W takes it too, also when its slot is original. The page shows the tint only with a look chosen, not on an original slot.
 - For a black and white look with toning, the page gives the pair nearest to it (the mean over greys). None of the looks here has one.
 - A tint for each of the three modes could go in by code: `FUN_7bc78bc3` (178 bytes) picks the pair, and the film mode is at hand there. Not built.
-- **Not known:** the size of a step (the preview takes 1 of 255), and whether the tint is the same in black, grey and white. The check below settles both.
+- **Measured (GF1 test 12, Dec 25, no flash):** My Color Monochrome, (6, -16), gives Cr +6 and Cb -16 in every pixel of the JPEG, from black to blown-out white. So one step is 1 of 255, red then blue is right, and the preview is exact. White and
+  black are tinted like the greys, which a look's toning does not do. Standard B&W gives 0, 0. `flashtest/gf1/12-bw-tint/` (`measure.py`; `tints.jpg` shows eight tints on a photo). Not tried: values past Panasonic's (19, -16).
+- My Color Retro, a colour effect, goes from almost neutral in the darks to Cb -15, Cr +4 in the lights: by the code that is its gains, red x1.08 and blue x0.65, and its own curve. Nothing new for toning.
 
 ## Read and ruled out
 
@@ -99,9 +101,3 @@ A gain tints the middle and light tones, a fixed amount added before the curve t
 - Image 0x36: sha256 `465ea22a...68e628`, `out/gf1/levels-0x36/` (not in git): image 0x35's looks and the three test levels.
 - **Image 0x37 is the first with a look's own levels, and it is right (GF1 test 11, Dec 25):** Velvia in Vibrant, red -18, blue -16, gains 129/128 each. In the RAW files red is up by 4.5 and blue by 3.9 steps (asked 4.5 and 4.0), the gains
   by 0.8 %; the other eight film modes have no offset (0.3 at most). JPEG greys darker than 90 of 255 miss the model by 0.8 to 1.0, and by 1.7 to 2.1 if the levels are left out. `out/gf1/slots-0x37/`, `flashtest/gf1/11-shadow-tint-exposure/`.
-
-## Camera check, no flash
-
-1. **The tint's step:** My Color, **Monochrome** (and Sepia, if the menu has it): a plain wall or a grey scale from dark to white, one shot each, JPEG. If a step is 1 of 255, Monochrome's greys have Cr +6 and Cb -16. Compare dark, middle and
-   white. Do this before building a tint.
-2. **The gains:** the check in 12-warmth.md covers them (Nostalgic against Standard, auto white balance).

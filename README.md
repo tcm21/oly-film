@@ -203,7 +203,7 @@ change to what a camera applies.
 
 - The Olympus cameras add grain at the level set in the menu (on the XZ-1 also in `FILMFX.CFG`), not the look's own.
 - The GF1's black and white film modes take the tone only, not the matrix or saturation. One tint for all of them can be set by hand (`bw` in `looks/gf1.toml`).
-- The GF1's warmth and toning need a change of code (`lumixfw/gains.S`). They work on a camera (GF1 test 7, Dec 24); the black and white tint is not tried. A second one (`lumixfw/levels.S`), tints the shadows of photos apart from the highlights (GF1 test 8, Dec 25: right on the camera). It changes the RAW files too, so it is off by default.
+- The GF1's warmth and toning need a change of code (`lumixfw/gains.S`). They work on a camera (GF1 test 7, Dec 24); the black and white tint is measured on Panasonic's own setting (Dec 25), not yet built into an image. A second one (`lumixfw/levels.S`), tints the shadows of photos apart from the highlights (GF1 test 8, Dec 25: right on the camera). It changes the RAW files too, so it is off by default.
 - On the GF1, auto exposure has a shift of its own in Vibrant (+1/3 stop), Smooth (-1/3) and Smooth B&W (+2/3). A build takes it out of a slot that holds a look (GF1 test 11, Dec 25: right on the camera).
 - `wb_shift` is not counted: it only records the recipe's value.
 
