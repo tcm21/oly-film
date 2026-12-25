@@ -50,7 +50,7 @@ Works on one camera (image 0x38, Dec 25):
 - **Backup and recovery:** the whole flash read over USB, and written back from the card with keys held at power-on. This does not help after a flash that stopped halfway.
 - **The looks in movies too:** Portra 400 in Motion JPEG HD is 2 of 255 from the model (GF1 test 9). Not tried: AVCHD movies, and how well live view shows a look.
 - **Manual exposure in movies,** with the dial on C1: aperture, shutter (1/30 to 1/4000) and ISO as set, and changed with the rear dial while recording. C1 is then a movie position: the shutter button starts a movie there.
-- **Open gate:** Motion JPEG VGA becomes 960 x 720 from the whole 4:3 frame, with the fine sensor readout. About 10 lines at the bottom are not image yet, and the camera cannot play these clips. Up to 1344 x 1008 can be built, not tried. Both are set under `[movie]` in `looks/gf1.toml` ([docs/notes/gf1/15-video.md](docs/notes/gf1/15-video.md)).
+- **Open gate:** Motion JPEG VGA becomes 960 x 720 from the whole 4:3 frame, with the fine sensor readout. About 10 lines at the bottom are not image; image 0x39, not flashed yet, leaves them out and goes to 1216 x 912. The camera cannot play these clips. Both are set under `[movie]` in `looks/gf1.toml` ([docs/notes/gf1/15-video.md](docs/notes/gf1/15-video.md)).
 
 How to use it, from the repository's root:
 

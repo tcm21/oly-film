@@ -25,14 +25,14 @@ bw = ""
 shadows = true
 
 [movie]
-# Changes for movies, none tried on a camera yet (docs/notes/gf1/15-video.md).
+# Changes for movies (docs/notes/gf1/15-video.md). On a camera since Dec 25, open gate at 960x720 only.
 # manual = "c1": movies keep the exposure you set while the mode dial is on C1. Save M in C1 for aperture and shutter, A or S for
 # one of them. C1 is then a movie position. "" for none.
 manual = "c1"
-# Motion JPEG VGA records the whole 4:3 frame, finer and larger: "960x720", "1216x912" or "1344x1008". The camera cannot play
-# these clips. "" for Panasonic's VGA.
-open_gate = "960x720"
+# Motion JPEG VGA records the 4:3 frame (95 % of its width and height), finer and larger: "960x720", "1216x912" or "1344x1008".
+# About 924 sensor lines are in it, so 1344x1008 only enlarges them. The camera cannot play these clips. "" for Panasonic's VGA.
+open_gate = "1216x912"
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
-last_build = 0x38
+last_build = 0x39

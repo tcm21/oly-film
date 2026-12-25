@@ -1,14 +1,14 @@
 # GF1: open gate, 1080p and manual exposure in movies
 
 Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **Manual exposure
-and open gate at 960 x 720 work on the camera since image 0x38 (GF1 test 14, step 3 below); about 10 lines at the bottom of the open gate picture are not image.** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
+and open gate at 960 x 720 work on the camera since image 0x38 (GF1 test 14, step 3 below); about 10 lines at the bottom of the open gate picture are not image. Image 0x39, not flashed yet, leaves them out and goes to 1216 x 912.** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
 
 ## Answer
 
 | Wish | Verdict | Size of the change | How sure |
 |---|---|---|---|
-| **Manual exposure** | Yes. The GH1's movie P, A, S and M are still in the GF1's exposure, dial and screen code. The dial never switches them on | 20 bytes in place | The camera's own code does it in the simulator, from the dial to the exposure. A hack gave GF1 owners manual movies in 2010; how it did so is not known |
-| **Open gate** | Yes: 4:3 Motion JPEG at 30 fps, up to about 1344 x 1008, from a readout of 1334 x 1000 | About 45 bytes: numbers and two jumps | In the simulator the camera's own code picks the fine readout, the 4:3 window and buffers that fit. The sensor and the encoder are not simulated, and no stock movie combines this readout with 4:3 |
+| **Manual exposure** | Yes. The GH1's movie P, A, S and M are still in the GF1's exposure, dial and screen code. The dial never switches them on | 20 bytes in place | On the camera (GF1 test 14). A hack gave GF1 owners manual movies in 2010; how it did so is not known |
+| **Open gate** | Yes: 4:3 Motion JPEG at 30 fps, up to about 1216 x 912, from 95 % of the sensor's width and height | About 50 bytes: numbers and two jumps | On the camera at 960 x 720 (GF1 test 14) |
 | **1080p** | A 1920 x 1080 file: probably. 1080p detail: no. The sensor gives movies 1334 x 750, so it is enlarged 1.44 times | About 7 bytes for a trial at 25 fps | The readout: read in the code. The result: not known |
 
 Best order: manual exposure and a small open gate size in one image, then the full open gate size, then a trial of 1080p. The first step needs no flash (below).
@@ -102,6 +102,7 @@ Motion JPEG VGA is already 4:3 everywhere (window, screen, file), so it is the s
 |---|---|---|---|---|---|
 | 0x0B1794 | `14` | `17` | `17` | `17` | VGA at 30 fps takes drive 2 (the fine one) instead of 1 |
 | 0x55B3D3 | `4b` | `10` | `10` | `10` | The picture window goes by the format, not by the drive (`FUN_7bc4b3a6`). Without it a movie started from a photo mode gets the 16:9 window for the whole clip. Same answer as stock for every stock format |
+| 0x49F958, 16 bytes | 0, 0, 1334, 1000 | 36, 26, 1264, 948 | the same | the same | The part of the sensor: left, top, width, height. Since 0x39; stock's reaches past the end of the sensor's image (step 3 below) |
 | 0x151012 | `80 02` | `c0 03` | `c0 04` | `40 05` | Width (`FUN_40150f67`) |
 | 0x15101B | `e0 01` | `d0 02` | `90 03` | `f0 03` | Height |
 | 0x1523B3 | `80 3a 09 00` | `80 12 13 00` | `80 7a 1d 00` | `80 86 23 00` | Bytes of one picture buffer (`FUN_4015234d`) |
@@ -114,7 +115,7 @@ Motion JPEG VGA is already 4:3 everywhere (window, screen, file), so it is the s
   11 at 1344 x 1008 and 17 in stock HD: how long the card may stall. Every half second the camera picks the step by the space left: under 4, 3 and 2 seconds it goes one down. The raw frame needs 1.3 MB of a 2 MB buffer.
 - **The tight place is the room for one finished frame:** the encoder may use twice the KB of the first quality step (`FUN_40151062`), and the first try goes to a fixed 256 KB (0x401523C2), exactly stock HD's 2 x 128. So 188 KB needs the edit above;
   96 KB does not. The other steps are never larger than the first.
-- **Not 1280 x 960:** three places take a width of 1280 or 848 to mean 16:9 (`FUN_401520af`, `FUN_40152611`, `FUN_40152c7d`). 1344 x 1008 is exactly 4:3, whole 16 x 16 blocks, and within 1 % of the readout. 1216 x 912 is the step down if it is too much. In `gf1fw` all numbers follow from the size, with stock HD's bytes for a pixel.
+- **Not 1280 x 960:** three places take a width of 1280 or 848 to mean 16:9 (`FUN_401520af`, `FUN_40152611`, `FUN_40152c7d`). The three sizes are exactly 4:3 and whole 16 x 16 blocks. About 924 lines are in the picture, so 1216 x 912 keeps them all and 1344 x 1008 only enlarges. In `gf1fw` all numbers follow from the size, with stock HD's bytes for a pixel.
 - **Card:** 188 KB a frame is 46 Mbit/s (5.8 MB/s; stock HD 31 Mbit/s). A file ends at 2 GB: about 6 minutes, in stock HD 8.5.
 - **Playback in the camera:** `FUN_40156370` only accepts the four stock sizes, so these clips play on a computer only. Changing its 640 x 480 (file 0x156399, 0x15639F) would let the new size in and shut old VGA clips out; the playback buffers are not traced.
 - VGA itself is gone while this is in the image. QVGA stays: it shares the buffer numbers, and a larger buffer does it no harm.
@@ -147,12 +148,10 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
    - **Open gate works, with one fault.** 960 x 720, all of the 4:3 photo (100 % x 99 %), from Motion Picture P, from P and from C1. The false lines went from 584 to 972 to 975 and from 0.6 to 0.05 of the chart's contrast. Up to 300 frames in a clip, none torn, 97 KB each.
    - **The fault:** the last 9 lines in the middle and 11 at the sides are a dark purple strip. They are not image: the photos do not show it, and its brightness goes with the gain, not with the light. The picture takes lines 12 to 987 of the window of 1000, and the sensor's image ends
      at line 972 to 976 (measured against HD, which ends at 866 and so never shows it).
-   - **The fix, not built:** the window of the fine drive in 4:3, 16 bytes at file 0x49F958, from 0, 0, 1334, 1000 to 28, 20, 1280, 960. The camera centres the window by itself (its capture registers, run in the simulator: lines 58 to 1057 become 78 to 1037). The picture then ends at
-     line 968 and loses 4 % of the width and height. No stock movie uses this entry.
-   - Manual passes if exposure holds still while panning from dark to bright **with ISO set, not AUTO**, the chart's clock strip shows the set shutter at 1/30 and 1/60, and the rear dial changes the brightness during a clip. With AUTO the brightness depends on what the ISO last was.
-   - Open gate passes if the picture is the 4:3 photo's and the chart's false lines move from 584 to about 975 and get weak, once from C1 and once from P. **Stop** if lines are torn or missing at the top or bottom: then the sensor does not send all 1000.
-4. **Second image** (needs the author's go-ahead): the fix, and 1216 x 912 rather than 1344 x 1008. With the smaller window 936 lines are left, so the larger size would only enlarge them. Passes without the strip, and with 5 minutes without a break in a detailed scene.
-   If the card is too slow, lower the KB first, then the size.
+   - **The fix, in image 0x39:** the window of the fine drive in 4:3, 16 bytes at file 0x49F958, from 0, 0, 1334, 1000 to 36, 26, 1264, 948. The camera centres the window by itself (its capture registers, run in the simulator: lines 58 to 1057 become 84 to 1031, and the image
+     ends at about 1035). With the 12-32 the picture then ends at least 10 lines before the strip. Which part of a window the picture takes is only known to a few lines, and the lens correction moves it, so another lens needs a look of its own. It costs 5 % of the width and height. No stock movie uses this entry.
+4. **Second image: built Dec 25 (0x39), not flashed.** The fix, and 1216 x 912. With the smaller window about 924 lines are in the picture, so 1344 x 1008 would only enlarge them. GF1 test 15, `flashtest/gf1/15-open-gate-0x39/`. Passes without the strip, and with 5 minutes
+   without a break in a detailed scene. If the card is too slow, lower the KB first, then the size.
 5. **Third image, a trial:** 1080p by way A, against 720p on the same chart.
 
 ## Risks and the way back

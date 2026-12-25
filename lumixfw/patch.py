@@ -77,13 +77,16 @@ FILM_MODES = ("standard", "dynamic", "nature", "smooth", "nostalgic", "vibrant",
 
 # Manual exposure in movies, with the mode dial on C1. The GH1's movie P, A, S and M are still in the code, behind a flag that each
 # custom set has and the GF1 never sets. C1's now reads as 1 (FUN_4001694f), also right after the set is loaded (FUN_4002ff0a), and
-# the four places that show aperture and shutter go by the shooting mode, not by a setting the GF1 leaves at P. Not on a camera
-# yet (docs/notes/gf1/15-video.md).
+# the four places that show aperture and shutter go by the shooting mode, not by a setting the GF1 leaves at P. On a camera since
+# Dec 25 (GF1 test 14, docs/notes/gf1/15-video.md).
 MANUAL_FLAG, MANUAL_KEEP, MANUAL_SHOWN = 0x01697B, 0x02FF77, (0x05A542, 0x05A7CE, 0x091151, 0x091444)
 
-# Open gate: Motion JPEG VGA takes the sensor drive that reads 1000 lines of the whole 4:3 frame instead of 600, and the recorder
-# keeps them at one of these sizes (whole blocks of 16, and 4:3). Not on a camera yet (docs/notes/gf1/15-video.md).
+# Open gate: Motion JPEG VGA takes the sensor drive that reads every third line of the 4:3 frame instead of every fifth, and the
+# recorder keeps it at one of these sizes (whole blocks of 16, and 4:3). On a camera since Dec 25 at 960x720, without GATE_PART:
+# stock's window of 1334 x 1000 reaches past the last line of the sensor's image, about the 977th, which showed as a strip at the
+# bottom (GF1 test 14). The camera puts a smaller window in the middle. No stock movie uses this entry (docs/notes/gf1/15-video.md).
 OPEN_GATE = ("960x720", "1216x912", "1344x1008")
+GATE_PART, SENSOR_PART = 0x49F958, (36, 26, 1264, 948)  # of the fine drive in 4:3: left, top, width, height
 GATE_DRIVE, GATE_WINDOW = 0x0B1794, 0x55B3D3  # jumps in FUN_400b175e and FUN_7bc4b3a6
 GATE_WIDTH, GATE_HEIGHT = 0x151012, 0x15101B  # in FUN_40150f67
 GATE_BUFFER, GATE_LINE, GATE_ROOM = 0x1523B3, 0x1523B8, 0x1523C4  # in FUN_4015234d
@@ -272,7 +275,8 @@ def movie_buffer(width: int, height: int) -> tuple[int, int]:
 
 
 def open_gate(size: str) -> list[tuple[int, bytes]]:
-    """The edits that make Motion JPEG VGA record the whole 4:3 frame at this size, with as many bytes a pixel as stock HD."""
+    """The edits that make Motion JPEG VGA record the 4:3 frame (95 % of its width and height) at this size, with as many bytes a
+    pixel as stock HD."""
     if size not in OPEN_GATE:
         raise Gf1Error(f"no open gate size {size}: want {', '.join(OPEN_GATE)}")
     width, height = map(int, size.split("x"))
@@ -282,7 +286,8 @@ def open_gate(size: str) -> list[tuple[int, bytes]]:
     room = max(0x40000, -(-2 * steps[0][1] * 1024 // 0x20000) * 0x20000)
     return [(GATE_DRIVE, b"\x17"), (GATE_WIDTH, struct.pack("<H", width)), (GATE_HEIGHT, struct.pack("<H", height)),
             (GATE_BUFFER, struct.pack("<I", buffer)), (GATE_LINE, struct.pack("<H", line)), (GATE_ROOM, struct.pack("<I", room)),
-            (GATE_STEPS, b"".join(struct.pack("<IHH", *step) for step in steps)), (GATE_WINDOW, b"\x10")]
+            (GATE_PART, struct.pack("<4I", *SENSOR_PART)), (GATE_STEPS, b"".join(struct.pack("<IHH", *step) for step in steps)),
+            (GATE_WINDOW, b"\x10")]
 
 
 def _is_movie(edits: list[tuple[int, bytes]]) -> list[tuple[int, bytes]]:
@@ -373,10 +378,10 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
     if shifted := [mode for mode, at in EXPOSURE_AT.items() if any(at == a for a, _ in edits)]:
         out.append(f"this file changes code (no exposure shift of its own in {', '.join(shifted)})")
     if any(at == MANUAL_FLAG for at, _ in edits):
-        out.append("this file changes code (movies keep the set exposure with the dial on C1), which has never run on a camera")
+        out.append("this file changes code (movies keep the set exposure with the dial on C1)")
     if any(at == GATE_DRIVE for at, _ in edits):
-        out.append("this file changes code (Motion JPEG VGA records the whole 4:3 frame, larger), which has never run on a camera; "
-                   "the camera will not play these clips")
+        out.append("this file changes code (Motion JPEG VGA records the 4:3 frame, larger), so far on a camera at 960x720 only; the "
+                   "camera will not play these clips")
     usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
     if usual and not pasm:
         out.append(f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "
@@ -416,7 +421,7 @@ def main(argv: list[str] | None = None) -> None:
                    "such as nature=16,-8; repeatable")
     p.add_argument("--manual-movies", action="store_true", help="movies keep the set exposure with the mode dial on C1: aperture "
                    "and shutter if M is saved there, one of them with A or S (a change of code)")
-    p.add_argument("--open-gate", choices=OPEN_GATE, metavar="SIZE", help="Motion JPEG VGA records the whole 4:3 frame at this size: "
+    p.add_argument("--open-gate", choices=OPEN_GATE, metavar="SIZE", help="Motion JPEG VGA records the 4:3 frame at this size: "
                    f"{', '.join(OPEN_GATE)} (a change of code)")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--build", type=lambda s: int(s, 0), default=PATCHED_BUILD,

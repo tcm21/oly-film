@@ -1,5 +1,5 @@
 """Movies on the GF1: manual exposure with the dial on C1, and open gate (manual_movies and open_gate in lumixfw/patch.py). Whole
-functions of Panasonic's firmware run in the simulator (fwsim.py), with the change and without. Not on a camera yet."""
+functions of Panasonic's firmware run in the simulator (fwsim.py), with the change and without. Both work on a camera (GF1 test 14)."""
 
 import struct
 from functools import cache
@@ -43,7 +43,7 @@ def changed(name: str, without: int | None = None) -> bytes:
 def test_what_they_replace():
     old = {gf1.MANUAL_FLAG: "fca9d9330074", gf1.MANUAL_KEEP: "fcabd91d0074", **dict.fromkeys(gf1.MANUAL_SHOWN, "fad00401"),
            gf1.GATE_DRIVE: "14", gf1.GATE_WINDOW: "4b", gf1.GATE_WIDTH: "8002", gf1.GATE_HEIGHT: "e001", gf1.GATE_BUFFER: "803a0900",
-           gf1.GATE_LINE: "2003", gf1.GATE_ROOM: "00000400",
+           gf1.GATE_LINE: "2003", gf1.GATE_ROOM: "00000400", gf1.GATE_PART: struct.pack("<4I", 0, 0, 1334, 1000).hex(),
            gf1.GATE_STEPS: steps((0, 48, 112), (16, 40, 138), (12, 36, 146), (8, 32, 152)).hex()}
     for edits in CHANGES.values():
         assert {at: len(new) for at, new in edits} == {at: len(old[at]) // 2 for at, _ in edits}
@@ -78,9 +78,9 @@ def test_together_with_looks_but_only_one_size():
         gf1.patch(stock(), CHANGES[SIZES[0]] + CHANGES[SIZES[1]])
 
 
-def test_the_note_says_it_has_not_run_on_a_camera():
-    for edits in CHANGES.values():
-        assert any("never run on a camera" in w for w in gf1.warnings(edits))
+def test_the_notes_about_them():
+    for name, edits in CHANGES.items():
+        assert ["on a camera at 960x720 only" in w for w in gf1.warnings(edits)] == [name != "manual"]
     assert gf1.warnings([]) == []
     with pytest.raises(gf1.Gf1Error):
         gf1.open_gate("1280x960")
@@ -91,7 +91,7 @@ def test_the_command(tmp_path, capsys):
     out = tmp_path / "GF1__122.bin"
     gf1.main(["patch", "--stock", str(STOCK), "--manual-movies", "--open-gate", "960x720", "--out", str(out)])
     assert out.read_bytes() == gf1.patch(stock(), CHANGES["manual"] + CHANGES["960x720"])
-    assert capsys.readouterr().out.count("never run on a camera") == 2
+    assert capsys.readouterr().out.count("note: this file changes code") == 2
 
 
 # --- open gate, in the simulator ---------------------------------------------------------------
@@ -156,6 +156,41 @@ def test_the_window_stays_what_the_format_asks_for(tmp_path):
     wrong = {k for k, r in a.items() if c[k].d0 != r.d0}
     assert wrong == {(1, 7, 0, 1, photo) for photo in (0x10E, 0x307, 0x123)}
     assert {a[k].d0 & 0xFFFF for k in wrong} == {0x10E} and {c[k].d0 & 0xFFFF for k in wrong} == {0x307}
+
+
+def sensor_parts(img: bytes, tmp_path) -> dict:
+    """First and last column, first and last line that the camera takes from the sensor (FUN_400b619f), for each of its sensor modes and
+    each shape of the picture."""
+    fw, made = Firmware(img), 0x742B0000
+    fw.kernel()
+    out = {}
+    for mode in range(7):
+        for shape in 0x10E, 0x20A, 0x307, 0x409:  # 4:3, 3:2, 16:9, 1:1
+            fw.poke(made, bytes(0x300))
+            fw.poke(made + 0x40, mode, 4)
+            fw.poke(0x74147108, bytes(0x50))
+            fw.poke(0x74126394, 1, 1)  # work it out anew
+            fw.poke(0x74276E0A, shape, 2)
+            fw.call(0x400B619F, d0=1, a0=made)
+            out[mode, shape] = fw.peek(made + 0x124, 8)
+    fw.run(tmp_path)
+    return {k: struct.unpack("<4H", m.raw) for k, m in out.items()}
+
+
+@needs_stock
+@needs_toolchain
+def test_the_picture_ends_where_the_sensors_image_does(tmp_path):
+    """GF1 test 14 had a strip at the bottom: stock's window ends at line 1057 of the sensor's frame, but its image at about 1035."""
+    old, new = sensor_parts(image(), tmp_path), sensor_parts(changed("1216x912"), tmp_path)
+    fine = {(mode, 0x10E) for mode in (2, 3, 4)}  # every third line, 4:3: no stock movie
+    assert {k for k in old if old[k] != new[k]} == fine
+    for k in fine:
+        (left, right, top, bottom), was = new[k], old[k]
+        assert was == (1297, 2630, 58, 1057) and (right - left + 1, bottom - top + 1) == gf1.SENSOR_PART[2:]
+        assert bottom < 1035 and abs(left + right - sum(was[:2])) <= 2 and abs(top + bottom - sum(was[2:])) <= 2
+        assert abs((right - left + 1) / (bottom - top + 1) - 4 / 3) < 1e-3
+    assert gf1.SENSOR_PART[:2] == (36, 26) and all(v % 2 == 0 for v in gf1.SENSOR_PART)  # placed as stock's smaller windows are
+    assert sensor_parts(changed("1216x912", without=gf1.GATE_PART), tmp_path) == old
 
 
 def recorder(fw: Firmware, size: int) -> dict:
