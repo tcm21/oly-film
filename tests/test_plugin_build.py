@@ -27,11 +27,6 @@ def test_filmlook_builds(tmp_path):
 
 
 @needs_toolchain
-def test_keyprobe_builds(tmp_path):
-    header(plugin.build(ROOT / "plugin" / "keyprobe", tmp_path, TOOLCHAIN).read_bytes())
-
-
-@needs_toolchain
 def test_log_and_cfg_link(tmp_path):
     (tmp_path / "plugin.toml").write_text("hooks = []\n")
     (tmp_path / "main.c").write_text(

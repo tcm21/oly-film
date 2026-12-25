@@ -83,20 +83,24 @@ def pack(values) -> tuple[bytes, bytes]:
     return struct.pack("<8h", *values[:8]), struct.pack("<24b", *values[8:])
 
 
-def chroma(rgb, tables):
-    """Cb, Cr of R', G', B' (any scale) with one set of tables."""
-    v = np.asarray(tables, float)
+def place(rgb) -> tuple:
+    """What `chroma` needs of R', G', B' whatever the tables: once for the many tables that a fit tries on the same colours."""
     red, blue = rgb[..., 0] - rgb[..., 1], rgb[..., 2] - rgb[..., 1]
-    def pick(i, positive):
-        return np.where(positive, v[i], v[i + 1])
-    cb = pick(6, blue >= 0) / 128 * blue - pick(2, red >= 0) / 512 * red
-    cr = pick(4, red >= 0) / 128 * red - pick(0, blue >= 0) / 512 * blue
     _, x, y = ycc(rgb)
     t = (np.arctan2(y, x) * 6 / np.pi - START) % 12
     i = np.floor(t).astype(int) % 12
     f = t - np.floor(t)
+    return red, blue, np.where(red >= 0, 0, 1), np.where(blue >= 0, 0, 1), x, y, i, (i + 1) % 12, f, 1 - f
+
+
+def chroma(rgb, tables, at: tuple | None = None):
+    """Cb, Cr of R', G', B' (any scale) with one set of tables. `at`: `place(rgb)`, if it is known."""
+    v = np.asarray(tables, float)
+    red, blue, by_red, by_blue, x, y, i, after, f, rest = at or place(rgb)
+    cb = v[6 + by_blue] / 128 * blue - v[2 + by_red] / 512 * red
+    cr = v[4 + by_red] / 128 * red - v[by_blue] / 512 * blue
     def blend(w):
-        return w[i] * (1 - f) + w[(i + 1) % 12] * f
+        return w[i] * rest + w[after] * f
     s, h = 1 + SAT * blend(v[8:20]), HUE * blend(v[20:])
     return s * cb + h * y, s * cr - h * x
 
@@ -166,12 +170,13 @@ def make(image: bytes, camera: Camera, look: Look, curves, mode: str, base: str 
             keep &= np.all((want > 0.004) & (want < 0.996), -1)  # what the JPEG clips says nothing
             y, *target = ycc(want[keep])
             here = ours[keep]
+            at = place(here)
             old = read(image, places(mode, level, light))
             start = np.clip(np.array(under, float), LOW, HIGH)
             count = weights(*target)
 
             def off(v):
-                cb, cr = chroma(here, v)
+                cb, cr = chroma(here, v, at)
                 return cb - target[0], cr - target[1]
 
             def residual(p):  # and a slight pull to the base's tables, for what the colours do not settle

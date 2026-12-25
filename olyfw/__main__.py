@@ -17,7 +17,6 @@ from pathlib import Path
 from . import cameras, image, plugin, toolchain
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN_DIR = ROOT / "plugin" / "filmlook"
 def wsl_path(p: Path) -> str:
     p = p.resolve()
     if not p.drive.endswith(":"):

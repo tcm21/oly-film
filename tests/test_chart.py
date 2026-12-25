@@ -84,7 +84,7 @@ def test_other_pictures_are_refused(tmp_path):
 def test_an_exported_chart_fits_to_the_look_it_was_given(tmp_path, monkeypatch, capsys):
     stock_image()
     model = camera.Camera.from_stock(STOCK.read_bytes())
-    gold = dataclasses.replace({x.id: x for x in looks.load()}["Gold200"], warmth=(0, 0))  # a fit finds a matrix only
+    gold = dataclasses.replace({x.id: x for x in looks.load()}["Gold200"], warmth=(0, 0))  # only the matrix is compared
     wanted = export.cube(model, gold)
     path = developed(wanted.apply, format="JPEG", quality=100)(tmp_path / "gold.jpg")
 

@@ -34,6 +34,12 @@ PARTS = {
               "osdtext poolprobe preview tonecurve toneprobe toning xzgrain xzlook xzmenu xzsaved",
     "firmware": "align container flashboot fwapi image irqoff isa payload plugin_build xz1_image xz1_loader",
 }
+# The tests that take longest, longest first. They start first, so that no part ends with one process busy and seven idle.
+LONG = ("matrix_stays_within_what_the_camera an_exported_chart_fits every_look_comes_back command_writes_profiles exported_cubes_match "
+        "model_matches_the_camera command_writes_a_look_file comes_back_from_its_own_cube "
+        "each_setting_of_the_row ep2_sim.py each_strength_gets the_grain_and_the_curve photo_behind_the_dialog five_minutes "
+        "check_passes_a_good_image changes_only_the_edits "
+        "every_other_text let_in_whole the_same_picture an_image_for_the_card beside_the_film_mode against_panasonics_code").split()
 PART_OF = {f"test_{name}.py": part for part, names in PARTS.items() for name in names.split()}
 
 
@@ -44,6 +50,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
         if part is None:
             raise pytest.UsageError(f"{item.path.name} is in no part: add it to PARTS in tests/conftest.py")
         item.add_marker(part)
+    items.sort(key=lambda item: next((n for n, name in enumerate(LONG) if name in item.nodeid), len(LONG)))
 
 
 @cache
@@ -57,14 +64,34 @@ def stock_image() -> bytes:
     return data
 
 
+# made for the XZ-1, though the E-P2 has their hooks too
+XZ1_PLUGINS = {"colourprobe", "hello", "memcheck", "poolprobe", "xzgrain", "xzlook"}
+
+
 def plugin_arch(name: str) -> Path:
-    """The camera a plugin is checked on: the E-P2, or the XZ-1 if it hooks what only that has."""
+    """The camera a plugin is checked on: the XZ-1 for its own, or if it hooks what only that has; else the E-P2."""
     hooks = set(tomllib.loads((ROOT / "plugin" / name / "plugin.toml").read_text())["hooks"])
-    for cam in ("ep2", "xz1"):
+    for cam in ("xz1",) if name in XZ1_PLUGINS else ("ep2", "xz1"):
         arch = plugin.arch_dir(cam)
         if hooks <= {f.name for f in fwapi.load(arch / "firmware.toml").functions if f.hook}:
             return arch
     raise AssertionError(f"no camera has all the hooks of {name}")
+
+
+# for the checks that go through every plugin: one process gets all of a plugin's, so that it builds it once
+EVERY_PLUGIN = [pytest.param(p.parent.name, marks=pytest.mark.xdist_group(f"built-{p.parent.name}"))
+                for p in sorted((ROOT / "plugin").glob("*/plugin.toml"))]
+
+
+@pytest.fixture(scope="session")
+def built(tmp_path_factory):
+    """built(name): the ELF of a plugin that `plugin.build` made, so it links, passes the builder's own checks and fits its room."""
+    @cache
+    def build(name: str) -> Path:
+        out = tmp_path_factory.mktemp(name)
+        plugin.build(ROOT / "plugin" / name, out, TOOLCHAIN, plugin_arch(name))
+        return out / "plugin.elf"
+    return build
 
 
 def run_tool(cmd: list[str]) -> str:

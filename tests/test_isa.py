@@ -4,11 +4,9 @@ family's, which the camera does not have."""
 import re
 
 import pytest
-from conftest import ROOT, TOOLCHAIN, needs_toolchain, plugin_arch, run_tool
+from conftest import EVERY_PLUGIN, ROOT, TOOLCHAIN, needs_toolchain, plugin_arch, run_tool
 
 from olyfw import isa, plugin
-
-PLUGINS = sorted(p.parent.name for p in (ROOT / "plugin").glob("*/plugin.toml"))
 
 
 def insn(text: str, length: int = 2) -> isa.Insn:
@@ -48,10 +46,9 @@ def test_foreign_and_unproven_are_told_apart():
 
 
 @needs_toolchain
-@pytest.mark.parametrize("name", PLUGINS)
-def test_every_plugin_uses_what_has_run_on_the_camera(name, tmp_path):
-    arch = plugin_arch(name)
-    elf = plugin.link(ROOT / "plugin" / name, tmp_path, TOOLCHAIN, plugin.target(arch), arch=arch)
+@pytest.mark.parametrize("name", EVERY_PLUGIN)
+def test_every_plugin_uses_what_has_run_on_the_camera(name, built):
+    arch, elf = plugin_arch(name), built(name)
     assert len(isa.of_elf(elf, TOOLCHAIN)) > 500
     assert isa.check_elf(elf, arch, TOOLCHAIN) == ([], [])
 

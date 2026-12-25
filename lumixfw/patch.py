@@ -24,6 +24,7 @@ import hashlib
 import struct
 import sys
 from array import array
+from functools import lru_cache
 from pathlib import Path
 
 from . import cardlooks
@@ -164,11 +165,14 @@ def frame(body: bytes) -> bytes:
         raise Gf1Error(f"{len(body):#x} bytes is not a whole number of frames")
     data = body + trailer(body)
     w = _words(data)
-    out = bytearray()
-    for i in range(0, len(data), DATA):
-        out += data[i:i + DATA]
-        out += struct.pack(">H", -sum(w[i // 2:i // 2 + 16]) & 0xFFFF)
-    return bytes(out)
+    checks = array("H", [-v & 0xFFFF for v in map(sum, zip(*[iter(w)] * 16))])
+    out = array("H", bytes(len(data) // DATA * FRAME))
+    for c in range(16):
+        out[c::17] = w[c::16]
+    out[16::17] = checks
+    if sys.byteorder == "little":
+        out.byteswap()
+    return out.tobytes()
 
 
 def verify(raw: bytes) -> list[str]:
@@ -178,7 +182,7 @@ def verify(raw: bytes) -> list[str]:
         return [f"{len(raw)} bytes is not a whole number of {FRAME}-byte frames"]
     w = _words(raw)
     problems = []
-    bad = [i // 17 for i in range(0, len(w), 17) if sum(w[i:i + 17]) & 0xFFFF]
+    bad = [i for i, v in enumerate(map(sum, zip(*[iter(w)] * 17))) if v & 0xFFFF]
     if bad:
         problems.append(f"{len(bad)} bad frame check(s), first in frame {bad[0]}")
     cols = [c for c in range(16) if sum(w[c::17]) & 0xFFFF]
@@ -301,12 +305,18 @@ def _is_movie(edits: list[tuple[int, bytes]]) -> list[tuple[int, bytes]]:
     return [e for change in (manual_movies(), *map(open_gate, OPEN_GATE)) if set(change) <= set(edits) for e in change]
 
 
+@lru_cache(1)
+def _stock_body(stock: bytes) -> bytes:
+    """The stock file's data without the trailer, checked once: every `patch` starts from the same file."""
+    if hashlib.sha256(stock).hexdigest() != STOCK_SHA256:
+        raise Gf1Error("not the stock GF1 1.22 update file")
+    return deframe(stock)[:BODY]
+
+
 def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATCHED_BUILD) -> bytes:
     """The stock update file with `edits` (offset, bytes) made. build=None leaves the header stock: a 1.22
     camera is then expected to refuse the file."""
-    if hashlib.sha256(stock).hexdigest() != STOCK_SHA256:
-        raise Gf1Error("not the stock GF1 1.22 update file")
-    original = deframe(stock)[:BODY]
+    original = _stock_body(stock)
     body = bytearray(original)
     done: list[tuple[int, int]] = []
     code = _is_levels(edits) + exposure(EXPOSURE_AT) + _is_movie(edits)

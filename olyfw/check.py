@@ -6,7 +6,7 @@ import struct
 import tomllib
 
 from . import cameras, container, menurow
-from .image import B, EP2, LOAD, ROOT
+from .image import B, EP2, LOAD
 
 
 def run_plain(image_bin: bytes, stock_bin: bytes, payload: bytes, cam: cameras.Camera) -> None:

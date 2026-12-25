@@ -30,7 +30,3 @@ def test_the_hook_reads_the_tables_and_writes_the_tint(tmp_path):
     run = subprocess.run([TOOLCHAIN.tool("run"), *(a for r in regions for a in ("--memory-region", r)),
                           str(elf)], check=False, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, f"check {run.returncode} (sim/toneprobe/harness.c)\n{run.stdout}{run.stderr}"
-
-
-def test_the_plugin_builds(tmp_path):
-    assert plugin.build(TONEPROBE, tmp_path, TOOLCHAIN).stat().st_size < plugin.target().max_size

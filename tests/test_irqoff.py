@@ -4,11 +4,10 @@ in target.toml and plugin.toml. The simulator cannot tell: it has no interrupts.
 import re
 
 import pytest
-from conftest import ROOT, TOOLCHAIN, needs_toolchain, plugin_arch
+from conftest import EVERY_PLUGIN, ROOT, TOOLCHAIN, needs_toolchain, plugin_arch
 
 from olyfw import irqoff, isa, plugin
 
-PLUGINS = sorted(p.parent.name for p in (ROOT / "plugin").glob("*/plugin.toml"))
 OFF, ON = "call 9000 <_fw_irq_disable_all>,[],0", "call 9010 <_fw_irq_mask_restore>,[],0"
 
 
@@ -71,11 +70,9 @@ def test_an_unknown_call_with_interrupts_off_is_noted(call, what, name):
 
 
 @needs_toolchain
-@pytest.mark.parametrize("name", PLUGINS)
-def test_every_plugin(name, tmp_path):
-    source = ROOT / "plugin" / name
-    arch = plugin_arch(name)
-    elf = plugin.link(source, tmp_path, TOOLCHAIN, plugin.target(arch), arch=arch)
+@pytest.mark.parametrize("name", EVERY_PLUGIN)
+def test_every_plugin(name, built):
+    source, arch, elf = ROOT / "plugin" / name, plugin_arch(name), built(name)
     assert irqoff.check_elf(elf, source, arch, TOOLCHAIN) == []
     # and it does see them: the runtime's own are there when nothing is allowed
     seen = irqoff.check(isa.of_elf(elf, TOOLCHAIN), irqoff.functions(elf, TOOLCHAIN), set())

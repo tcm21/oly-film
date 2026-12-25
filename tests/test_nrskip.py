@@ -25,7 +25,3 @@ def test_the_hook_hides_the_noise_filter_for_the_jpeg_passes_only(tmp_path):
                           "--memory-region", "0x99200000,0x100", str(elf)],
                          check=False, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, f"check {run.returncode} (sim/nrskip/harness.S)\n{run.stdout}{run.stderr}"
-
-
-def test_the_plugin_builds(tmp_path):
-    assert plugin.build(NRSKIP, tmp_path, TOOLCHAIN).stat().st_size < plugin.target().max_size

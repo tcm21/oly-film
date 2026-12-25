@@ -14,7 +14,7 @@ import numpy as np
 from scipy.optimize import least_squares
 
 from . import export
-from .camera import CAM, CONTRAST, SATURATION, Camera, compose, oklab
+from .camera import CAM, CONTRAST, SATURATION, Camera, compose, oklab, oklab_slope
 from .cube import Cube, grid
 from .looks import ONE, TONING_MAX, WARMTH_MAX, Look
 
@@ -117,12 +117,43 @@ def fit(camera: Camera, cube: Cube, bound: int, cam=CAM) -> Fit:
             return np.concatenate([((oklab(got) - want_lab) * 100).ravel() / np.sqrt(len(x)),
                                    _PENALTY * over])
 
+        def jacobian(p):
+            """The residuals' derivatives, a column for each parameter. By differences they take 16 runs of the model."""
+            m = _matrix(p[:nm], mono)
+            change, curve, tint = parts(p)
+            got, by_tone, by_curve, tone_by_linear, tone_by_tint = camera.render_slopes(
+                linear @ change.T, contrast, saturation, curve, tint)
+            if not mono:
+                got = x + got - stock
+                inside = ((got > 0) & (got < 1))[..., None]
+                by_tone, by_curve, got = by_tone * inside, by_curve * inside, np.clip(got, 0, 1)
+            slope = oklab_slope(got) * (100 / np.sqrt(len(x)))
+            by_tone, by_curve = slope @ by_tone, slope @ by_curve
+            by_linear = by_tone * tone_by_linear[:, None]
+            before = linear @ (cam_q7 @ np.diag([1 + p[nm], 1.0, 1 + p[nm + 1]]) @ cam_inv).T  # what the look's matrix gets
+            balanced, warmed = linear @ cam_inv.T, m @ cam_q7
+            if mono:
+                columns = [by_linear.sum(2) * (before[:, k] - before[:, 2])[:, None] for k in (0, 1)]
+                steps = [np.tile(row, (3, 1)) for row in ([1.0, 0, -1], [0, 1.0, -1])]
+            else:
+                free = np.argwhere(~np.eye(3, dtype=bool))  # in _matrix's order: row r, entry k against the diagonal
+                columns = [by_linear[:, :, r] * (before[:, k] - before[:, r])[:, None] for r, k in free]
+                steps = [np.outer(np.eye(3)[r], np.eye(3)[k] - np.eye(3)[r]) for r, k in free]
+            columns += [by_linear @ warmed[:, k] * balanced[:, k][:, None] for k in (0, 2)]
+            columns += [by_curve[..., k] for k in (0, 1)]
+            columns += [by_tone[:, :, c] * part[:, c][:, None] for part in tone_by_tint for c in range(3)]
+            composed = m @ cam_q7
+            over = np.where(np.abs(composed) > bound, np.sign(composed), 0) * _PENALTY
+            penalty = np.zeros((9, len(p)))
+            penalty[:, :nm] = np.stack([(over * (step @ cam_q7)).ravel() for step in steps], 1)
+            return np.concatenate([np.stack([c.ravel() for c in columns], 1), penalty])
+
         start = np.concatenate([[0.3, 0.6] if mono else np.zeros(6), np.zeros(4 + 6)])
         lower = np.concatenate([np.full(nm, -np.inf), [-WARMTH_MAX / 1000] * 2, [-CURVE_MAX] * 2,
                                 [-TONING_MAX / 1000] * 6])
         upper = np.concatenate([np.full(nm, np.inf), [WARMTH_MAX / 1000] * 2, [CURVE_MAX] * 2,
                                 [TONING_MAX / 1000] * 6])
-        p = least_squares(residuals, start, bounds=(lower, upper), diff_step=1e-5, max_nfev=100).x
+        p = least_squares(residuals, start, jac=jacobian, bounds=(lower, upper), max_nfev=100).x
         # the look holds whole units: round the warmth, the curve (tenths) and the toning
         warmth = tuple(int(v) for v in np.clip(np.rint(p[nm:nm + 2] * 1000), -WARMTH_MAX, WARMTH_MAX))
         steps = [int(np.clip(np.rint(v * 10), -10 * CURVE_MAX, 10 * CURVE_MAX)) for v in p[nm + 2:nm + 4]]

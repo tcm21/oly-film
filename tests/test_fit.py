@@ -124,10 +124,9 @@ def stock_camera():
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("ident", LOOKS)
-def test_every_look_comes_back_from_its_exported_cube(stock_camera, ident):
+@pytest.mark.parametrize("look", looks.load(), ids=lambda look: look.id)
+def test_every_look_comes_back_from_its_exported_cube(stock_camera, look):
     # with its warmth, Highlight and Shadow and toning, as the editor and the card hold them
-    look = LOOKS[ident]
     got = fit.fit(stock_camera, export.cube(stock_camera, look), BOUND)
     assert (got.contrast, got.saturation) == (look.picture.get("contrast", 0),
                                               look.picture.get("saturation", 0))
@@ -146,3 +145,28 @@ def test_the_command_writes_a_look_file_and_its_cube(tmp_path, monkeypatch, stoc
     assert (look.label, look.tag, look.menu) == ("My Film", "MYFI", "MY FILM")
     assert look.picture == {"contrast": 0, "saturation": 0}
     assert cube.read(tmp_path / "out" / "MyFilm.cube").size == 33
+
+
+@pytest.mark.parametrize("matrix, saturation", [(MATRIX, 1), ((1475, 2211, 410) * 3, 0)], ids=["colour", "mono"])
+def test_the_slopes_are_those_of_the_model(matrix, saturation, monkeypatch):
+    """The fit's derivatives (camera.render_slopes) against differences, with every parameter off zero and a matrix past the bound."""
+    seen = {}
+
+    def stop(residuals, start, jac, **_):
+        seen.update(f=residuals, jac=jac, n=len(start))
+        raise fit.FitError("enough")
+    monkeypatch.setattr(fit, "least_squares", stop)
+    monkeypatch.setattr(fit, "CONTRAST", {1: camera.CONTRAST[1]})
+    monkeypatch.setattr(fit, "SATURATION", {saturation: camera.SATURATION[saturation]})
+    with pytest.raises(fit.FitError, match="enough"):
+        fit.fit(FAKE, export.cube(FAKE, fit.look_of(matrix, 1, 0)), 50)
+    free = [0.4, 0.5] if saturation == 0 else [0.15, -0.05, 0.04, 0.036, -0.07, 0.12]
+    p = np.array([*free, 0.04, -0.03, 1.5, -2.0, 0.03, -0.02, 0.01, -0.04, 0.025, 0.015])
+    assert len(p) == seen["n"]
+    step = 1e-7
+    wanted = np.stack([(seen["f"](p + step * e) - seen["f"](p - step * e)) / (2 * step) for e in np.eye(len(p))], 1)
+    got = seen["jac"](p)
+    assert np.abs(got[-9:]).max() > 1  # the bound is passed, so its rows count too
+    # a point within a step of a corner of a curve, or of the clipping, has no one slope: a few at most
+    off = np.abs(got - wanted) > 1e-4 * np.abs(wanted).max(0)
+    assert got.shape == wanted.shape and off.mean() < 1e-3

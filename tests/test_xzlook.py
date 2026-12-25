@@ -47,13 +47,6 @@ def test_the_picture_mode_picks_the_look(tmp_path):
     assert got == [compose(look.matrix, m) for m in MATRICES for look in load()]
 
 
-@needs_toolchain
-def test_the_plugin_builds(tmp_path, capsys):
-    """Without a note on its instructions, alignment or what it does with interrupts off."""
-    assert plugin.build(XZLOOK, tmp_path, TOOLCHAIN, ARCH).stat().st_size < plugin.target(ARCH).max_size
-    assert "note:" not in capsys.readouterr().out
-
-
 def test_the_default_looks_are_the_ones_named():
     ids = re.findall(r'^\t"(\w+)",$', HEADER.read_text().split("main_film_ids", 1)[1].split("};")[0], re.M)
     main = (XZLOOK / "main.c").read_text()

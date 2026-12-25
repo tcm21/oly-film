@@ -14,7 +14,7 @@ from conftest import ROOT, stock_image  # noqa: E402
 from looklab import camera, looks, photos  # noqa: E402
 
 # the matrix model: the photos of Dec 15 were shot before the plugin had warmth or Highlight and Shadow,
-# and a fit finds neither, so these looks have none (the real ones: looks.load())
+# so these looks have none (the real ones: looks.load())
 LOOKS = {x.id: dataclasses.replace(x, warmth=(0, 0), curve={}) for x in looks.load()}
 PHOTOS = Path(os.environ.get("EP2_PHOTOS") or ROOT.parent / "flashtest" / "ep2" / "cameramodel")
 # a later set, not used to build the model (except to confirm contrast -2 and +1)

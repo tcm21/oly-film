@@ -53,13 +53,6 @@ def test_the_hooks_read_and_change_nothing(tmp_path):
     assert len(run.stdout) + 15 * run.stdout.count("\n") < 0xF000
 
 
-@needs_toolchain
-def test_the_plugin_builds(tmp_path, capsys):
-    """Without a note on its instructions, alignment or what it does with interrupts off."""
-    assert plugin.build(COLOURPROBE, tmp_path, TOOLCHAIN, ARCH).stat().st_size < plugin.target(ARCH).max_size
-    assert "note:" not in capsys.readouterr().out
-
-
 LOG = """\
 [    0.000] ===== olyfw log boot: build 12345678, boot cause 01
 [   70.000] curve 0 at 608741d0 sum 0000abcd

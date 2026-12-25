@@ -48,13 +48,6 @@ def test_the_hook_reads_the_marks_and_changes_nothing(tmp_path):
     assert len(run.stdout) + 15 * run.stdout.count("\n") < 0xF000
 
 
-@needs_toolchain
-def test_the_plugin_builds(tmp_path, capsys):
-    """Without a note on its instructions, alignment or what it does with interrupts off."""
-    assert plugin.build(POOLPROBE, tmp_path, TOOLCHAIN, ARCH).stat().st_size < plugin.target(ARCH).max_size
-    assert "note:" not in capsys.readouterr().out
-
-
 def memory(heap=0, frames=0, others=(), free=256, run=256):
     return {"heap": heap, "frames": frames, "others": list(others), "pool free": free, "pool run": run}
 

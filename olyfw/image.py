@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MENU_STEPS = {"ep2": menurow}
 # The E-P2's numbers, kept as module names for olyfw.check and the tests; build() takes the camera.
 EP2 = cameras.load("ep2")
-STOCK_SHA256, STOCK_SIZE = EP2.stock_sha256, EP2.stock_size
+STOCK_SHA256 = EP2.stock_sha256
 B = EP2.base  # run address of block 0 (main-code-01)
 LOAD, REGION = EP2.plugin_load, EP2.plugin_region  # the plugin's run address and room (cameras/ep2/arch/target.toml)
 

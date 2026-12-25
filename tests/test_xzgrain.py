@@ -45,10 +45,3 @@ def test_each_strength_gets_its_grain(tmp_path):
     run = subprocess.run([TOOLCHAIN.tool("run"), *(a for r in regions for a in ("--memory-region", r)), str(elf)],
                          check=False, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, f"check {run.returncode} (sim/xzgrain/harness.c)\n{run.stdout}{run.stderr}"
-
-
-@needs_toolchain
-def test_the_plugin_builds(tmp_path, capsys):
-    """Without a note on its instructions, alignment or what it does with interrupts off."""
-    assert plugin.build(XZGRAIN, tmp_path, TOOLCHAIN, ARCH).stat().st_size < plugin.target(ARCH).max_size
-    assert "note:" not in capsys.readouterr().out

@@ -20,7 +20,3 @@ def test_kernel_matches_the_c_reference(tmp_path):
     run = subprocess.run([TOOLCHAIN.tool("run"), "--memory-region", "0x6f000000,0x800000", str(elf)],
                          check=False, capture_output=True, text=True)
     assert run.returncode == 0, f"check {run.returncode} (sim/grain/check.c)\n{run.stdout}{run.stderr}"
-
-
-def test_the_plugin_builds(tmp_path):
-    assert plugin.build(GRAIN, tmp_path, TOOLCHAIN).stat().st_size < plugin.target().max_size

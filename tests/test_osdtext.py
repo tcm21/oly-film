@@ -169,9 +169,6 @@ def test_a_box_under_a_whole_short_name_is_not_a_menu(lib):
     assert not full_screen(lib, fill(0))
 
 
-BOX_X = (320 - 120) // 2
-
-
 def paint_area(layer, x0: int, x1: int, value: int = 5) -> None:
     for y in range(Y, Y + H):
         for x in range(x0, x1, 2):

@@ -107,16 +107,28 @@ def from_ycc(y, cb, cr):
     return np.stack([r, (y - 0.299 * r - 0.114 * b) / 0.587, b], -1)
 
 
+_LMS = np.array([[0.4122214708, 0.5363325363, 0.0514459929],
+                 [0.2119034982, 0.6806995451, 0.1073969566],
+                 [0.0883024619, 0.2817188376, 0.6299787005]])
+_LAB = np.array([[0.2104542553, 0.7936177850, -0.0040720468],
+                 [1.9779984951, -2.4285922050, 0.4505937099],
+                 [0.0259040371, 0.7827717662, -0.8086757660]])
+
+
 def oklab(rgb):
     """Oklab of sRGB values."""
     lin = np.where(rgb <= 0.04045, rgb / 12.92, ((np.clip(rgb, 0, None) + 0.055) / 1.055) ** 2.4)
-    m1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929],
-                   [0.2119034982, 0.6806995451, 0.1073969566],
-                   [0.0883024619, 0.2817188376, 0.6299787005]])
-    m2 = np.array([[0.2104542553, 0.7936177850, -0.0040720468],
-                   [1.9779984951, -2.4285922050, 0.4505937099],
-                   [0.0259040371, 0.7827717662, -0.8086757660]])
-    return np.cbrt(lin @ m1.T) @ m2.T
+    return np.cbrt(lin @ _LMS.T) @ _LAB.T
+
+
+def oklab_slope(rgb):
+    """The derivatives of oklab at sRGB values (n, 3): (n, 3 of Oklab, 3 of RGB). 0 at black, where there are none."""
+    up = (np.clip(rgb, 0, None) + 0.055) / 1.055
+    power = up ** 1.4
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, power * up)
+    root = np.cbrt(lin @ _LMS.T)
+    by_lms = np.divide(1, 3 * root ** 2, out=np.zeros_like(root), where=root != 0)
+    return (_LAB * by_lms[:, None]) @ _LMS * np.where(rgb <= 0.04045, 1 / 12.92, 2.4 / 1.055 * power)[:, None]
 
 
 class Camera:
@@ -156,6 +168,39 @@ class Camera:
         if curve:
             y = highlight_shadow(y, curve)
         return np.clip(from_ycc(y, cb * CHROMA_GAIN[0] * more, cr * CHROMA_GAIN[1] * more), 0, 1)
+
+    def _slope(self, n: int, x):
+        """The slope of curve n at x, 0 where it is clipped."""
+        at = np.clip((x * 255).astype(int), 0, 254)
+        return np.where((x > 0) & (x < 1), (np.diff(self.curves[n]) * 255)[at], 0)
+
+    def render_slopes(self, linear, contrast: int, saturation: int, curve: dict, tint):
+        """`render` with its derivatives, for a fit; `linear` is (n, 3). Returns the JPEG; its derivatives by the toned RGB
+        (n, 3, 3) and by Highlight and Shadow (n, 3, 2); those of the toned RGB by `linear`, and by the toning's
+        shadow and highlight offsets as shares of full scale (each (n, 3): a channel depends on itself only)."""
+        more = SATURATION.get(saturation, 1.0)
+        rgb = self._forward(GAMMA, linear)
+        low, high = np.array(tint[:3]) / 1000, np.array(tint[3:]) / 1000
+        by_low, by_high = 27 / 4 * rgb * (1 - rgb) ** 2, 27 / 4 * rgb * rgb * (1 - rgb)
+        toned = rgb + low * by_low + high * by_high
+        free = (toned >= 0) & (toned <= 1)
+        by_rgb = 1 + 27 / 4 * (low * (1 - 4 * rgb + 3 * rgb * rgb) + high * (2 * rgb - 3 * rgb * rgb))
+        y0, cb, cr = ycc(np.clip(toned, 0, 1))
+        y = self._forward(CONTRAST[contrast], y0)
+        up, down, k = curve["highlight"], curve["shadow"], 0.03 * 27 / 4
+        bend, tilt = y * (1 - y), up * y - down * (1 - y)
+        bent = y + k * bend * tilt
+        inside = (bent >= 0) & (bent <= 1)
+        by_y = inside * (1 + k * ((1 - 2 * y) * tilt + bend * (up + down))) * self._slope(CONTRAST[contrast], y0)
+        # brightness goes to R, G and B alike; the colour differences stay as the toned RGB has them
+        colour = np.stack([from_ycc(0.0, b * CHROMA_GAIN[0] * more, r * CHROMA_GAIN[1] * more)
+                           for _, b, r in map(ycc, np.eye(3))], 1)
+        jpeg = from_ycc(np.clip(bent, 0, 1), cb * CHROMA_GAIN[0] * more, cr * CHROMA_GAIN[1] * more)
+        shown = (jpeg >= 0) & (jpeg <= 1)
+        by_toned = shown[..., None] * (by_y[:, None, None] * Y601 + colour)
+        by_curve = shown[..., None] * (inside * k * bend)[:, None, None] * np.stack([y, y - 1], -1)[:, None]
+        return (np.clip(jpeg, 0, 1), by_toned, by_curve, free * by_rgb * self._slope(GAMMA, linear),
+                (free * by_low, free * by_high))
 
     def look(self, jpeg, look: Look, cam=CAM, contrast: int = 0, saturation: int = 0, developed=None):
         """The JPEG the camera gives with `look`, from the stock JPEG of the same shot. `cam` is
