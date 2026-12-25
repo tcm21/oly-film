@@ -66,4 +66,5 @@ One scene with a plain wall, Standard, A mode, RAW + JPEG: ISO 800, 1600 and 320
 **Cheaper ideas, not looked into further**
 
 - Changing the stored differences in pairs (+n on one, -n on the next of the same colour) would move one pixel without unpacking. Perhaps as quick as fovea's pass; the strength would follow the block's shift, not the brightness.
-- Letting the hardware blend, as on the XZ-1 (0.37 s). The firmware has a menu text MULTI EXPO. (0x39FDD2) and AUTO GAIN; whether the GF1 shows that item is not checked. If it does, the hardware can add two raw images.
+- Letting the hardware blend, as on the XZ-1 (0.37 s). The firmware has a menu text MULTI EXPO. (0x39FDD2) and AUTO GAIN; the author's GF1 does not show that item
+  (Dec 25), so the text is probably left from shared code. Whether the hardware can blend two images all the same is not known.
