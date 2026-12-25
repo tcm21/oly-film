@@ -1,7 +1,7 @@
 # GF1: open gate, 1080p and manual exposure in movies
 
 Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **Manual exposure
-and open gate work on the camera (images 0x38 and 0x39, GF1 tests 14 and 15), but the last 3 to 5 % of the open gate rows are black: the camera ends the frame at line 990, made for 16:9. The fix is in image 0x3A, not flashed yet (step 5 below).** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
+and open gate work on the camera (images 0x38 and 0x39, GF1 tests 14 and 15), but the last 3 to 5 % of the open gate rows are black: the camera ends the frame at line 990, made for 16:9. Image 0x3A, meant to move that end, changed nothing in its first clips: either it is not on the camera, or the cause is another one (step 5 below).** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
 
 ## Answer
 
@@ -35,7 +35,7 @@ Best order: manual exposure and a small open gate size in one image, then the fu
   sides, as averaging does. The columns are averaged in both. So open gate should have not only more lines than stock VGA, but far less moiré and noise.
 - Reading the full height takes about 26 ms from top to bottom.
 - **The camera ends a frame at a fixed line, and in the fine drives that is too early for 4:3** (found Dec 25, after GF1 test 15). `FUN_400c9f8b` sets two line numbers (hardware 0x9C001E80 and 82). At the first an interrupt loads the registers for the next frame
-  (`FUN_7bca6a4b`; its first step stops the raw frame on its way to memory), at the second they take effect.
+  (`FUN_7bca6a4b`; its first step stops the raw frame on its way to memory), at the second they take effect. **In doubt since GF1 test 16** (step 5 below): that the numbers end the picture was concluded from the matching lines, not seen.
 
   | Drive | Picture ends at, 4:3 / 3:2 / 16:9 | Frame end | Lines a frame |
   |---|---|---|---|
@@ -166,7 +166,10 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
      the rows are missing in the raw frame.
    - 1216 x 912 with 925 to 927 sensor lines, 94.7 % x 94.1 % of the photo. HD and C1 as before.
    - **The card and the encoder keep up:** 5 min 17 s of a detailed scene, 9510 frames, none damaged, one repeated (at 234 s), 156 KB each from start to end, so the recorder never went a quality step down. 4.8 MB/s.
-5. **Third image, the frame end: built Dec 25 (0x3A), not flashed.** GF1 test 16, `flashtest/gf1/16-frame-end-0x3A/`. The two numbers follow the height of the picture: height + 240 and height + 280. For HD and WVGA that is 990 and 1030, as now; for the window of 0x39 it is 1188 and 1228 of 1292.
+5. **Third image, the frame end: built Dec 25 (0x3A). First clips (GF1 test 16, `flashtest/gf1/16-frame-end-0x3A/`): no change at all.** The strip starts at the very rows of 0x39, 877 with the 45 mm and 884 with the 12-32.
+   - First to settle: whether the camera runs 0x3A. The tags do not say. It takes no file with its own build word, so if the update menu still takes the card's 0x3A, it was not on.
+   - If it was on, the frame end is not the cause. Against it already: the edge is on the same row in each of 140 frames, and an interrupt would come a little earlier or later. Next suspects: the front end's range of valid lines (0 to 1030 at 0x9C001E9C, if it counts from about line -40), and the sensor's own program.
+   - The idea: the two numbers follow the height of the picture: height + 240 and height + 280. For HD and WVGA that is 990 and 1030, as now; for the window of 0x39 it is 1188 and 1228 of 1292.
    - In place, in the block of this drive only (drive 2: Motion JPEG HD, WVGA and open gate), 22 bytes at file 0x0CA33E: `fca0646b1274 2cde03 fa708000 fca0646b1274 2c0604` becomes `fca0646b1274 fca444711474 fac0f000 fa708000 2828`. The height is the one before digital zoom, at 0x74147144; the zoomed one, at 0x7414D930, would end the frame too early, in HD too.
    - Run in the simulator for all 7 sensor modes, 4 shapes and 4 zoom steps: only these two numbers change, only in this drive, and not for 16:9.
    - The picture then ends at line 1021 with the 12-32 and at about 1028 with the 45, before 1030, where Panasonic's own range of valid lines ends in this drive (0x9C001E9C, left as it is).

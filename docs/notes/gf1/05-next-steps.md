@@ -121,12 +121,13 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   Clips and scripts: `flashtest/gf1/14-movies-0x38/`.
 - **GF1 test 15, half passed (Dec 25): image 0x39 is on the camera**, sha256 `92168d6b...ddf3ad`, `out/gf1/slots-0x39/`. Open gate at 1216 x 912 is right, and the card keeps up for more than 5 minutes. The strip is still there, now black, 27 to 35 of 912 rows. **Cause found:** the camera ends the frame at line 990, made for 16:9
   ([15-video.md](15-video.md), step 5). Clips and scripts: `flashtest/gf1/15-open-gate-0x39/`.
-- **Image 0x3A is built (Dec 25, the author said to), not flashed:** sha256 `50b2ab0c...e6c7c4`, `out/gf1/slots-0x3A/`. As 0x39, with the frame end after the 4:3 picture (22 bytes, HD unchanged). Next: GF1 test 16, `flashtest/gf1/16-frame-end-0x3A/`. Without a flash: the looks in live view.
+- **GF1 test 16, open (Dec 25): image 0x3A**, sha256 `50b2ab0c...e6c7c4`, `out/gf1/slots-0x3A/`. As 0x39, with a later frame end for 4:3 (22 bytes). The first clips show the same black rows as 0x39, to the row. First find out whether the camera runs 0x3A (does the update menu still take it?), then
+  either flash it or look for another cause ([15-video.md](15-video.md), step 5). The clips meant for open gate on C1 and with pans are in HD, so not tested. `flashtest/gf1/16-frame-end-0x3A/`. Without a flash: the looks in live view.
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. **Measured (Dec 25, GF1 test 13): -2 at ISO 1600 to 3200 already gives fine grain in brightness; the edit would add little and is not planned.**
 - **Exposure by film mode (read Dec 24; GF1 test 10, Dec 25, no flash: all nine film modes as the code says):** [14-cross-check.md](14-cross-check.md). Auto exposure aims 1/3 stop higher in Vibrant, 2/3 higher in Smooth B&W and 1/3 lower in Smooth, so Velvia
   and HP5 come out too bright in P, A and S. Corrected since image 0x37 (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
 - Not started: task 6 below.
-- The camera now runs image 0x39. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
+- The camera runs image 0x39 or 0x3A (see GF1 test 16). The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
 
 ## Open work (most useful first)
 
