@@ -28,8 +28,8 @@ uv run pytest -rs
   - `looklab/`: `-m "looks or gf1 or (plugin and not sim)"`
   - `plugin/`, `sdk/`, `olyfw/`, `cameras/`: `-m "plugin or firmware"` (on Windows, in WSL)
   - `lumixfw/`: `-m gf1` (on Windows also in WSL, for the simulator tests)
-  - `looks/`, or several of these: all four
-- Before a commit that changes code, all four must pass: run them as four commands, one after another (each uses 8 processes; `-n 0` turns that off). After a failure, rerun only that part, unless the fix touches the others' code.
+  - `looks/`, or several of these: all tests, without `-m`
+- Before a commit that changes code, all tests must pass: run them in one command, without `-m` (the WSL command above; about 2 minutes, 8 processes; `-n 0` turns that off). After a failure, rerun only the part that failed, unless the fix touches the others' code.
 - A new test file must be added to `PARTS` in `tests/conftest.py`, or pytest stops.
 
 ## Lumix GF1

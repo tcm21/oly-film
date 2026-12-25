@@ -409,11 +409,11 @@ While working, run only the parts the change can break:
 | `plugin/`, `sdk/` | `-m "plugin or firmware"` |
 | `olyfw/`, `cameras/` | `-m "firmware or plugin"` |
 | `lumixfw/` | `-m gf1` (on Windows also in WSL: the simulator tests) |
-| `looks/` (the plugin's table is made from it), or several of these | all four |
+| `looks/` (the plugin's table is made from it), or several of these | all tests, without `-m` |
 
-Before a commit, and before an image or plugin goes to the camera, all four must pass. Run them one part at a time, one after
-another: each already uses 8 processes (`-n 0` for one, for a debugger or a single test), so parts started together only
-compete. Fix a part that fails and run that part again, not the ones that passed, unless the fix touches their code.
+Before a commit, and before an image or plugin goes to the camera, all tests must pass. Run them in one command, without `-m`
+(about 2 minutes; one after another the parts take longer). It uses 8 processes (`-n 0` for one, for a debugger or a single
+test), so do not start parts beside it: they only compete. Fix a part that fails and run that part again, not the ones that passed, unless the fix touches their code.
 
 Two more markers narrow a part: `slow` (fits looks or compares with the camera's photos; `-m "looks and not slow"` is the
 quick half) and `sim` (`test_ep2_sim.py` and `test_preview.py`).
