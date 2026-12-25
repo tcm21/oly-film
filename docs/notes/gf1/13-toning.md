@@ -36,6 +36,7 @@ greys, through the RAW-to-RGB matrix of the chart tests, the look's own curve an
 - A tint for each of the three modes could go in by code: `FUN_7bc78bc3` (178 bytes) picks the pair, and the film mode is at hand there. Not built.
 - **Measured (GF1 test 12, Dec 25, no flash):** My Color Monochrome, (6, -16), gives Cr +6 and Cb -16 in every pixel of the JPEG, from black to blown-out white. So one step is 1 of 255, red then blue is right, and the preview is exact. White and
   black are tinted like the greys, which a look's toning does not do. Standard B&W gives 0, 0. `flashtest/gf1/12-bw-tint/` (`measure.py`; `tints.jpg` shows eight tints on a photo). Not tried: values past Panasonic's (19, -16).
+- The author keeps it off (Dec 25): the black and white looks are neutral on the E-P2 too. For comparison, the E-P2's own sepia (a JPEG Edit, E-P2 test 50) is one fixed colour as well, Cr +13, Cb -11: `"13,-11"` here.
 - My Color Retro, a colour effect, goes from almost neutral in the darks to Cb -15, Cr +4 in the lights: by the code that is its gains, red x1.08 and blue x0.65, and its own curve. Nothing new for toning.
 
 ## Read and ruled out

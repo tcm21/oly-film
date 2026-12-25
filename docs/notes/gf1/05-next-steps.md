@@ -106,7 +106,7 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **GF1 test 6 (Dec 24, no flash): the colour model corrected** (README): a hue turn is added to the plain colour. The converter also stays inside values seen to work, place by place. Image 0x33 on the camera is from before this.
 - Image 0x34 (the same slots with the corrected model) was never flashed; 0x35 took its place.
 - **Warmth (Dec 24): works on the camera for every colour film mode** (task 7), by a change of code. Images up to 0x34 warm any look in Nostalgic with auto white balance.
-- **Toning (Dec 24):** as gains, on the camera (Velvia in Vibrant); the black and white tint is measured, not in an image yet (task 8).
+- **Toning (Dec 24):** as gains, on the camera (Velvia in Vibrant); the black and white tint is measured, and stays off (task 8).
 - **GF1 test 7 passed (Dec 24): image 0x35**, sha256 `f3561f37...cf16f5`, kept in `out/gf1/slots-0x35/`. The first changed code on it. Portra 400 in Nature and Velvia in Vibrant have their gains, Nostalgic (Bleach
   Bypass) is neutral, and **Teal Orange and Bleach Bypass now match their looks** (12-warmth.md, README "GF1 test 7"). Photos and scripts: `flashtest/gf1/07-warmth/`.
 - **Read back after test 7 (Dec 24, `out/gf1/flash-test7.bin`): clean.** Firmware with the new code and the film tables equal image 0x35; the adjustment data, 0x760000 to 0x7DFFFF and 0x7FC000 and up equal the first backup. Only the settings
@@ -142,10 +142,10 @@ Task 6 needs a camera.
 7. **A look's warmth: done (Dec 24, GF1 test 7)** ([12-warmth.md](12-warmth.md)). A change of code, 200 bytes in place (`lumixfw/gains.S`): a red and a blue gain for each film mode, right on the camera with the daylight preset and with auto
    white balance. Not measured: live view, movies, My Film, flash photos.
 
-8. **A look's toning: gains on the camera (Dec 24), black and white tint measured, in no image yet** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth (task 7). Black and white: one tint for all three
+8. **A look's toning: gains on the camera (Dec 24), black and white tint measured, not wanted** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth (task 7). Black and white: one tint for all three
    modes, `bw` in `looks/gf1.toml`. Shadows apart from highlights: a black level per channel, right on the
    camera (GF1 test 8). `shadows = true` in `looks/gf1.toml` puts it in looks (on since image 0x37, the author's choice); it changes the RAW files too.
-   - The size of a tint step: done (GF1 test 12, Dec 25): 1 of 255, the same at every brightness. Next: the author picks a tint, or none.
+   - The size of a tint step: done (GF1 test 12, Dec 25): 1 of 255, the same at every brightness. The author wants no tint (Dec 25), as the black and white looks have none on the E-P2 either. Nothing left to do here.
    - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant, as gains since image 0x35 and with its shadow tint since 0x37 (GF1 test 11).
 
 9. **Exposure of looks in Vibrant, Smooth and Smooth B&W: done (Dec 25, GF1 test 11)** ([14-cross-check.md](14-cross-check.md)). Two bytes for each mode that holds a look. Vibrant and Smooth B&W get Standard's shutter speed, Smooth (original) stays 1/3 stop darker.
