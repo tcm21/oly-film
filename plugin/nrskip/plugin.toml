@@ -1,4 +1,0 @@
-# Card diagnostic: stills developed without the noise filter, as Grainy Film does (main.c). Load it
-# from the card as FILMDEV.BIN: it then replaces the flashed filmlook plugin until the file is
-# deleted.
-hooks = ["nr_build"]

@@ -209,7 +209,7 @@ static OLY_CFG_INT(fl_wbb, "filmlook.wbb", 0, -300, 300);
 
 #define FL_GRAIN_FULL 3	/* thirds */
 
-/* nr_build's work block and its filter block (plugin/nrskip, camera tests 33 and 34). */
+/* nr_build's work block and its filter block (the diagnostic nrskip, camera tests 33 and 34). */
 #define FL_NR_ISO_BAND 0x1Au	/* work: 0..7 from the sensitivity, 5 at ISO 3200 */
 #define FL_NR_EXPOSE 0x20u	/* work: ucExpose */
 #define FL_NR_GRAINY 0x4Au	/* Grainy Film stills: no filter block is built */

@@ -1,5 +1,0 @@
-# Card diagnostic: colour stills with the camera's grain texture with and without a curve that takes its
-# brightness off again (main.c).
-# Load it from the card as FILMDEV.BIN: it then replaces the flashed filmlook plugin until the file
-# is deleted.
-hooks = ["img_exec", "img_block_convert"]

@@ -53,6 +53,21 @@ their day: see Renames below.
 - Check the log counters, not only the pictures: a look can look right in live view and still miss the still.
 - **A pointer in a firmware structure is only good in the calls that use it.** Camera test 79 froze because a hook on `img_exec` followed ctrl+0x3C in a pass that never sets it. Before a hook reads a field, check every caller of the hooked function, not only the ones of interest, and give the simulator test a caller that leaves rubbish there.
 
+## Diagnostics removed (Dec 26, 2026)
+
+Their camera tests are done and the shipped plugins do not use them. The notes still name them; the code is in git up to
+`b073742` ("AGENTS, README: before a commit run all tests in one command, not four parts"): `git checkout b073742 -- plugin/<name> tests/sim/<name> tests/test_<name>.py`,
+then add the test to `PARTS` in `tests/conftest.py` (and `poolprobe` to `XZ1_PLUGINS`).
+
+| Plugin | What it was for | Camera tests |
+|---|---|---|
+| `grain` | Grain on the raw image, by the CPU: too slow | 32 |
+| `nrskip` | Stills without the noise filter, or with parts of it weakened | 33, 34 |
+| `grainyprobe` | The image passes of a Grainy Film shot | 79, 80 |
+| `memshot` | A still developed to memory and encoded from there | 81 |
+| `grainmix` | The camera's grain texture mixed in; finished in `plugin/filmlook/grain.c` | 82 to 84 |
+| `poolprobe` | XZ-1: which picture memory is free | XZ-1 test 9 |
+
 ## Commits named in the notes
 
 Before the history was squashed (Dec 21, 2026), these notes named commits by hash. Each line gives what the commit was, so

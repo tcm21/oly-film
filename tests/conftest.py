@@ -30,14 +30,14 @@ STOCK = Path(os.environ.get("EP2_STOCK") or ROOT.parent / "firmware" / "ep2-1.3"
 # The four parts of the suite (`pytest -m looks`); tests/gf1/ is the fourth. Every test file is in exactly one.
 PARTS = {
     "looks": "camera chart cube editor fit looks xmp",
-    "plugin": "card_files colourprobe ep2_sim filmgrain grain grainmix grainyprobe lookfile memcheck memshot nrskip "
-              "osdtext poolprobe preview tonecurve toneprobe toning xzgrain xzlook xzmenu xzsaved",
+    "plugin": "card_files colourprobe ep2_sim filmgrain lookfile memcheck "
+              "osdtext preview tonecurve toneprobe toning xzgrain xzlook xzmenu xzsaved",
     "firmware": "align container flashboot fwapi image irqoff isa payload plugin_build xz1_image xz1_loader",
 }
 # The tests that take longest, longest first. They start first, so that no part ends with one process busy and seven idle.
 LONG = ("matrix_stays_within_what_the_camera an_exported_chart_fits every_look_comes_back command_writes_profiles exported_cubes_match "
         "model_matches_the_camera command_writes_a_look_file comes_back_from_its_own_cube "
-        "each_setting_of_the_row ep2_sim.py each_strength_gets the_grain_and_the_curve photo_behind_the_dialog five_minutes "
+        "each_setting_of_the_row ep2_sim.py each_strength_gets photo_behind_the_dialog five_minutes "
         "check_passes_a_good_image changes_only_the_edits "
         "every_other_text let_in_whole the_same_picture an_image_for_the_card beside_the_film_mode against_panasonics_code").split()
 PART_OF = {f"test_{name}.py": part for part, names in PARTS.items() for name in names.split()}
@@ -65,7 +65,7 @@ def stock_image() -> bytes:
 
 
 # made for the XZ-1, though the E-P2 has their hooks too
-XZ1_PLUGINS = {"colourprobe", "hello", "memcheck", "poolprobe", "xzgrain", "xzlook"}
+XZ1_PLUGINS = {"colourprobe", "hello", "memcheck", "xzgrain", "xzlook"}
 
 
 def plugin_arch(name: str) -> Path:

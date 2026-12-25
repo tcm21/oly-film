@@ -69,8 +69,7 @@ Most useful first. Explained in the test files under `tests/`.
   `SIM_SCRATCH` (`test_ep2.c`).
 - Alignment: not seen is a misaligned pointer from memory, an argument or a computed index; the simulator does not trap on one.
 - Interrupts off: not seen are hooks the firmware itself calls with interrupts off, and the loaders.
-- **Hooks across a 16-byte line:** the 5-byte jump does so at `img_curve_build89`, `img_curve_upload` and `exif_serialize`,
-  and in the card diagnostic `grainmix` at `img_block_convert`.
+- **Hooks across a 16-byte line:** the 5-byte jump does so at `img_curve_build89`, `img_curve_upload` and `exif_serialize`.
   This matters only if a second core runs that code while the hook is written. [olympus-firmware-notes](https://github.com/nsud-dev/olympus-firmware-notes) finds the CPU1 and CPU2
   interrupt controllers only from the E-P3 on, which hints that the E-P2 has one core: a lead, not checked here.
 

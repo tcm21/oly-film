@@ -1,6 +1,6 @@
 /*
  * The camera's own grain texture (the one its Grainy Film filter adds) on a still made with a look: the
- * finished route of plugin/grainmix, camera tests 81 to 84. The FILM GRAIN row's LOW, STANDARD and HIGH mix it in
+ * finished route of the diagnostic grainmix, camera tests 81 to 84. The FILM GRAIN row's LOW, STANDARD and HIGH mix it in
  * at weights 0x20, 0x40 and 0x80 of 0x100 (test 82's three). For a shot with grain, the hook on img_exec
  *   1. takes 10 blocks of the JPEG heap without waiting, or, when there is no such run (RAW + JPEG leaves 3), two
  *      raw frames side by side that no shot is using;

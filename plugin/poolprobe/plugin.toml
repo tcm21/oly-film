@@ -1,3 +1,0 @@
-# Card diagnostic for the XZ-1: which picture memory is in use at each pass of a still, and how long the passes take
-# (main.c). Load it from the card as FILMDEV.BIN: it then replaces the flashed plugin until the file is deleted.
-hooks = ["img_exec"]
