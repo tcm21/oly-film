@@ -260,7 +260,9 @@ The E-P2 plugin, loader and image builder do not carry over. The updater is now 
 
 ## Next, if wanted
 
-Open work, tools and the settled facts a fresh session needs: [05-next-steps.md](05-next-steps.md). ### A look's tone as a curve (Dec 19; on the camera since Dec 23, see GF1 test 1)
+Open work: [05-next-steps.md](05-next-steps.md). Done work, tools and the settled facts a fresh session needs: [18-done.md](18-done.md).
+
+### A look's tone as a curve (Dec 19; on the camera since Dec 23, see GF1 test 1)
 
 `uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>` (from ``) writes a look's tone as the five curves of
 one film mode, in a text file for `gf1fw patch --edits`. It makes no update file.
