@@ -41,7 +41,7 @@ camera that has no image builder yet.
 
 An experiment, not an Olympus camera: the E-P2 and XZ-1 camera tests and hashes do not cover it. Code in `lumixfw/`, tests in `tests/gf1/`, analysis scripts in `../tools/gf1/`, notes in [docs/notes/gf1/](docs/notes/gf1/README.md).
 
-Works on one camera (image 0x3B, Dec 25):
+Works on one camera (image 0x3C, Dec 25):
 
 - **A look in each film mode.** Eight slots: six colour film modes, and two black and white ones for the tone of a black and white look. No loader and no plugin: the looks are the film modes' own curves and colour tables. A change of look is a flash.
   Portra 400 on a colour chart is about 3 of 255 from the look on average, in daylight and in lamp light; strong reds, blues and cyans miss most.

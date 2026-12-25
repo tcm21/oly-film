@@ -121,15 +121,15 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   Clips and scripts: `flashtest/gf1/14-movies-0x38/`.
 - **GF1 test 15, half passed (Dec 25): image 0x39 is on the camera**, sha256 `92168d6b...ddf3ad`, `out/gf1/slots-0x39/`. Open gate at 1216 x 912 is right, and the card keeps up for more than 5 minutes. The strip is still there, now black, 27 to 35 of 912 rows. **Cause found:** the camera ends the frame at line 990, made for 16:9
   ([15-video.md](15-video.md), step 5). Clips and scripts: `flashtest/gf1/15-open-gate-0x39/`.
-- **GF1 tests 16 and 17 failed (Dec 25): image 0x3B is on the camera**, sha256 `19a25708...60babfc`, `out/gf1/slots-0x3B/` (0x3A: `50b2ab0c...e6c7c4`). Neither a later frame end (0x3A) nor a longer range of valid lines (0x3B) moves the black rows of open gate, and both spoil its black level: dark, drifting, greenish, on C1 near black.
+- **GF1 tests 16 and 17 failed (Dec 25): image 0x3B**, sha256 `19a25708...60babfc`, `out/gf1/slots-0x3B/` (0x3A: `50b2ab0c...e6c7c4`). Neither a later frame end (0x3A) nor a longer range of valid lines (0x3B) moves the black rows of open gate, and both spoil its black level: dark, drifting, greenish, on C1 near black.
   HD and photos are right. **Do not use Motion JPEG VGA with these two; 0x39 is the last good one.** **Open gate is dropped (the author, Dec 25): not worth it**, reasons in [15-video.md](15-video.md), part 2. Its code stays as an experimental option, off (`open_gate` in `looks/gf1.toml`), without the two changes.
   `flashtest/gf1/16-frame-end-0x3A/`, `17-valid-lines-0x3B/`. Without a flash: the looks in live view.
-- **Image 0x3C is built (Dec 25, the author said to), not flashed:** sha256 `33626a34...1c3b8f`, `out/gf1/slots-0x3C/`. As 0x37 with manual exposure on C1, and Panasonic's own Motion JPEG VGA again: byte for byte nothing else. Next: a short check after the flash, GF1 test 18, `flashtest/gf1/18-no-open-gate-0x3C/`.
+- **GF1 test 18 passed (Dec 25): image 0x3C is on the camera**, sha256 `33626a34...1c3b8f`, `out/gf1/slots-0x3C/`. As 0x37 with manual exposure on C1, and Panasonic's own Motion JPEG VGA again: byte for byte nothing else. VGA is 640 x 480 with steady colours down to the last row, HD and photos are right, also on C1. `flashtest/gf1/18-no-open-gate-0x3C/`.
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. **Measured (Dec 25, GF1 test 13): -2 at ISO 1600 to 3200 already gives fine grain in brightness; the edit would add little and is not planned.**
 - **Exposure by film mode (read Dec 24; GF1 test 10, Dec 25, no flash: all nine film modes as the code says):** [14-cross-check.md](14-cross-check.md). Auto exposure aims 1/3 stop higher in Vibrant, 2/3 higher in Smooth B&W and 1/3 lower in Smooth, so Velvia
   and HP5 come out too bright in P, A and S. Corrected since image 0x37 (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
 - Not started: task 6 below.
-- The camera now runs image 0x3B. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
+- The camera now runs image 0x3C. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
 
 ## Open work (most useful first)
 
