@@ -135,10 +135,21 @@ The author's wish: as on the XZ-1. **Better place than the menu: the screen of t
   them (0x1F8 bytes from 0x7F1E00). Wanted: about 24 bytes, with a mark, a sum, the nine choices, and a number that stands for the `FILMFX.CFG` they were made under.
 - *Open:* that a change of ours alone is saved at a normal power-off (on the XZ-1 it is).
 
-**Which counts, the camera or `FILMFX.CFG`:** the XZ-1's rule, with the author's for the GF1 on top.
+**`FILMFX.CFG` only says which looks the dial offers** (the author, Dec 25). It no longer puts a look in a film mode; that is done in the camera alone, so the two cannot disagree. This replaces the lines `gf1look.nature=...` above, which the code still has.
 
-- A changed `FILMFX.CFG` counts over what was picked in the camera. With the same file as before, the camera's pick counts.
-- No card or no `FILMFX.CFG` at switch-on: Panasonic's looks. The dial can still pick one until switch-off; what was picked under the file is there again with the file.
+```
+gf1look.menu1=Portra400
+gf1look.menu2=Velvia
+gf1look.menu3=TealOrange
+gf1look.menu4=TriX
+gf1look.name=on
+```
+
+- As the XZ-1's `xzlook.menu1` to `xzlook.menu11`. The dial goes through them in this order, Panasonic's first; a colour film mode offers the colour looks, a black and white one the others.
+- The choice is kept by the look's id, not its number, so another list or image does not turn it into another look.
+- A look in use that is no longer in the list, or no longer in the image: Panasonic's.
+- **Reading the card is then not needed to use the looks.** It trims and orders the list, and brings looks of your own (`FILMFX.LKG`). So the start-up code, the riskiest part, can wait, or be left out.
+- *To decide with the author:* no card or no file at switch-on. Either every look is offered and the choices stay, or every film mode is Panasonic's, the rule from when the file chose the looks.
 
 **The main menu and the quick menu** would work too, but cost more and show less. The quick menu's rows are tables: 24 bytes each at RAM 0x74125520 (file 0x4D61C0), with the title's text, a list of (value, text) and a setting number; FILM MODE is at 0x74125628. Not followed further.
 

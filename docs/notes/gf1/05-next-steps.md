@@ -168,7 +168,7 @@ Task 6 needs a camera.
 
 11. **Looks from the card, and their names on the screen: written and tested in the simulator (phase 0, Dec 25), not on a camera** ([16-card-looks.md](16-card-looks.md)). `FILMFX.CFG` on the card, as on the E-P2 and XZ-1, says which look each film mode holds, read at switch-on;
    without a good line a film mode is Panasonic's. All 25 looks are in the image, and the film mode texts show their names. Off in `looks/gf1.toml` (`[card] looks = ""`), so `gf1build` makes images as before.
-   - **Picking a look in the camera, the author's wish: traced (Dec 25), not written.** The rear dial on the FILM MODE button's screen, over live view, kept in the camera's settings (264 free bytes found).
+   - **Picking a look in the camera, the author's wish: traced (Dec 25), not written.** The rear dial on the FILM MODE button's screen, over live view, kept in the camera's settings (264 free bytes found). `FILMFX.CFG` will only say which looks the dial offers (the author, Dec 25), not which film mode has which; the code still does the latter.
    - Next: write the dial (simulator), then phase 1, a trial image without card reading (`"trial"`), with the dial in it; then phase 2 with the card and the kept choice (`"on"`). Each image needs the author's go-ahead to build and flash.
 
 ## Not done / unknowns
