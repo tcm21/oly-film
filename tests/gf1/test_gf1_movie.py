@@ -43,8 +43,6 @@ def changed(name: str, without: int | None = None) -> bytes:
 def test_what_they_replace():
     old = {gf1.MANUAL_FLAG: "fca9d9330074", gf1.MANUAL_KEEP: "fcabd91d0074", **dict.fromkeys(gf1.MANUAL_SHOWN, "fad00401"),
            gf1.GATE_DRIVE: "14", gf1.GATE_WINDOW: "4b", gf1.GATE_WIDTH: "8002", gf1.GATE_HEIGHT: "e001", gf1.GATE_BUFFER: "803a0900",
-           gf1.GATE_END: "fca0646b12742cde03fa708000fca0646b12742c0604",
-           gf1.GATE_VALID: "fca0646b12742c0604fa709000fca0646b1274",
            gf1.GATE_LINE: "2003", gf1.GATE_ROOM: "00000400", gf1.GATE_PART: struct.pack("<4I", 0, 0, 1334, 1000).hex(),
            gf1.GATE_STEPS: steps((0, 48, 112), (16, 40, 138), (12, 36, 146), (8, 32, 152)).hex()}
     for edits in CHANGES.values():
@@ -82,7 +80,7 @@ def test_together_with_looks_but_only_one_size():
 
 def test_the_notes_about_them():
     for name, edits in CHANGES.items():
-        assert ["has never run on a camera" in w for w in gf1.warnings(edits)] == [name != "manual"]
+        assert ["last rows of these clips are black" in w for w in gf1.warnings(edits)] == [name != "manual"]
     assert gf1.warnings([]) == []
     with pytest.raises(gf1.Gf1Error):
         gf1.open_gate("1280x960")
@@ -182,7 +180,8 @@ def sensor_parts(img: bytes, tmp_path) -> dict:
 @needs_stock
 @needs_toolchain
 def test_the_part_of_the_sensor(tmp_path):
-    """Stock's window for 4:3 goes to line 1057, ours to 1031."""
+    """Stock's window for 4:3 goes to line 1057, ours to 1031. Both are past the last line with image, about
+    992, so the last rows are black (GF1 test 15; docs/notes/gf1/15-video.md, step 5)."""
     old, new = sensor_parts(image(), tmp_path), sensor_parts(changed("1216x912"), tmp_path)
     fine = {(mode, 0x10E) for mode in (2, 3, 4)}  # every third line, 4:3: no stock movie
     assert {k for k in old if old[k] != new[k]} == fine
@@ -193,61 +192,6 @@ def test_the_part_of_the_sensor(tmp_path):
         assert abs((right - left + 1) / (bottom - top + 1) - 4 / 3) < 1e-3
     assert gf1.SENSOR_PART[:2] == (36, 26) and all(v % 2 == 0 for v in gf1.SENSOR_PART)  # placed as stock's smaller windows are
     assert sensor_parts(changed("1216x912", without=gf1.GATE_PART), tmp_path) == old
-
-
-def frame_ends(img: bytes, tmp_path, early: int = 0, zoom: int = 0) -> dict:
-    """For each sensor mode and shape: the picture's last line, the two lines that end the frame, the last valid line, and all the front end's values.
-    early=1 sets the flag with which stock ends the frame at its top instead; zoom is the digital zoom (0, 2, 3 or 4)."""
-    fw, made = Firmware(img), 0x742B0000
-    fw.kernel()
-    fw.poke(0x742BC168 + 0x35, early, 1)
-    fw.poke(0x74276E1C, zoom, 1)
-    out = {}
-    for mode in range(7):
-        for shape in 0x10E, 0x20A, 0x307, 0x409:
-            fw.poke(made, bytes(0x300))
-            fw.poke(made + 0x40, mode, 4)
-            fw.poke(0x74147108, bytes(0x50))
-            fw.poke(0x74126394, 1, 1)
-            fw.poke(0x74276E0A, shape, 2)
-            fw.call(0x400B619F, d0=1, a0=made)
-            out[mode, shape] = fw.peek(made + 0x12A, 2), fw.peek(0x7412C66C, 4), fw.peek(0x7412C65A, 2), fw.peek(0x7412C5D8, 0x340)
-    fw.run(tmp_path)
-    return {k: (*struct.unpack("<4H", last.raw + end.raw + valid.raw), rest.raw) for k, (last, end, valid, rest) in out.items()}
-
-
-@needs_stock
-@needs_toolchain
-@pytest.mark.parametrize("zoom", (0, 2, 3, 4))
-def test_the_frame_ends_after_the_picture(tmp_path, zoom):
-    """Stock ends it at line 990 in the fine modes, which cut off every shape but 16:9 (GF1 test 15). HD and WVGA stay as they are, and
-    digital zoom, which takes a smaller window, changes nothing."""
-    without = changed("1216x912", without=gf1.GATE_END)
-    old, new = frame_ends(without, tmp_path, 0, zoom), frame_ends(changed("1216x912"), tmp_path, 0, zoom)
-    assert old[2, 0x10E][1:3] == (990, 1030) and new[2, 0x10E][1:3] == (1188, 1228)
-    assert old[2, 0x307][1:3] == new[2, 0x307][1:3] == (990, 1030)
-    assert zoom or (new[2, 0x10E][0], new[2, 0x307][0]) == (1031, 931)
-    assert {k for k in old if old[k] != new[k]} == {(2, shape) for shape in (0x10E, 0x20A, 0x409)}  # mode 2 is Motion JPEG's
-    for k, (last, end, latch, _, rest) in new.items():
-        if k[0] in (0, 1, 2):
-            assert last < end < latch < (646 if k[0] == 0 else 1292)
-        at = 0x7412C66C - 0x7412C5D8  # nothing but the two lines is changed
-        assert rest[:at] + rest[at + 4:] == old[k][4][:at] + old[k][4][at + 4:]
-    assert frame_ends(changed("1216x912"), tmp_path, 1, zoom) == (top := frame_ends(without, tmp_path, 1, zoom))
-    assert top[2, 0x10E][1:3] == (18, 36)
-
-
-@needs_stock
-@needs_toolchain
-@pytest.mark.parametrize("zoom", (0, 2, 3, 4))
-def test_the_valid_lines_reach_the_sensors_last_row(tmp_path, zoom):
-    """Stock's range ends at 1030 in the fine modes, before a 4:3 picture does. The sensor's last row is at 42 + 3092 / 3 = 1072."""
-    without = changed("1216x912", without=gf1.GATE_VALID)
-    old, new = frame_ends(without, tmp_path, 0, zoom), frame_ends(changed("1216x912"), tmp_path, 0, zoom)
-    assert old[2, 0x10E][3] == 1030 and new[2, 0x10E][3] == 1080
-    assert {k for k in old if old[k] != new[k]} == {(2, shape) for shape in (0x10E, 0x20A, 0x409)}  # so not HD and WVGA
-    at = 0x7412C65A - 0x7412C5D8  # nothing but this one line is changed
-    assert all(new[k][4][:at] + new[k][4][at + 2:] == old[k][4][:at] + old[k][4][at + 2:] for k in old)
 
 
 def recorder(fw: Firmware, size: int) -> dict:

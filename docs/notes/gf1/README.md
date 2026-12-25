@@ -34,7 +34,7 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 - Why this is read as the tone curve: the slopes fall from shadows to highlights like a gamma curve. All 29 curves listed for modes 0 to 5 share one segment layout, and the slopes move steadily from level to level. The flags that switch the curve on are 1 in the file for both live view and stills.
 - Nine modes fits the menu's six colour and three black and white modes, and 6, 7 and 8 are the black and white ones: they get colour kind 3, whose fixed colour is (0, 0). Names: next section.
 - There is one curve per mode, not one per colour channel.
-- **Movies:** how the sensor is read for them, measured with a chart (GF1 test 9: the looks reach movies too); manual exposure on C1 and open gate, both on the camera (GF1 tests 14 and 15), open gate with black rows at the bottom, cause not found yet; a plan for 1080p: [15-video.md](15-video.md).
+- **Movies:** how the sensor is read for them, measured with a chart (GF1 test 9: the looks reach movies too); manual exposure on C1, on the camera (GF1 test 14); open gate, tried and dropped, an experimental option (GF1 tests 14 to 17); a plan for 1080p: [15-video.md](15-video.md).
 - The film mode also moves auto exposure: Vibrant +1/3 stop, Smooth -1/3, Smooth B&W +2/3, seen on the camera ([14-cross-check.md](14-cross-check.md)).
 
 ### Which number is which film mode (Dec 19)
@@ -203,7 +203,7 @@ uv run gf1fw check out/gf1/GF1__122.bin --camera ../firmware/gf1-1.22/GF1__122.b
   A test compares the list with the table addresses in the film mode code that lie in those three areas; it would not see a table elsewhere. An earlier version of these notes ended the second area at
   0x4A3C1D; it missed the fifth level of mode 4 (`FUN_7bc871d6`).
 - Also the black and white tint and, since Dec 24, Nostalgic's two white balance bytes at 0x7F96F8 and one change of code, with its exact bytes only: a red and a blue gain for each film mode ([12-warmth.md](12-warmth.md)). Since Dec 25 also three 2-byte edits that take out a film mode's own exposure shift ([14-cross-check.md](14-cross-check.md)).
-- Since Dec 25 two changes for movies, each whole and with its exact bytes only: `--manual-movies` and `--open-gate 960x720|1216x912|1344x1008` ([15-video.md](15-video.md)). On the camera since image 0x38, open gate at 960 x 720 and 1216 x 912.
+- Since Dec 25 two changes for movies, each whole and with its exact bytes only: `--manual-movies` and `--open-gate 960x720|1216x912|1344x1008` ([15-video.md](15-video.md)). Open gate is experimental: black rows at the bottom, off in `looks/gf1.toml` since image 0x3C.
 - Not included: tables shared with other features or not read (block +0x0C, +0x10, +0x1C, +0x20, +0x2C, +0x30). The My Color tints at 0x7F94A0 and 0x7F94A8 stay shut too.
 - A second patch for a camera that already has one needs another `--build` (0x32 and up).
 - With no edit and `--stock-header` it gives Panasonic's file back byte for byte. One edit changes its own frame, the header frame and the last frame only. The tests (`tests/gf1/test_gf1.py`) repeat the camera's checksums separately.

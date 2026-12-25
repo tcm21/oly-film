@@ -365,3 +365,9 @@ def test_the_page(maker, tmp_path):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_open_gate_is_an_experiment_and_off():
+    assert gf1slots.parse(KEPT).open_gate == ""
+    on = gf1slots.parse(KEPT.replace('open_gate = ""', 'open_gate = "1216x912"', 1))
+    assert [name for name in gf1slots.movie_edits(on) if name.startswith("EXPERIMENTAL")]

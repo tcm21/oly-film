@@ -1,17 +1,17 @@
 # GF1: open gate, 1080p and manual exposure in movies
 
-Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **Manual exposure
-and open gate work on the camera (images 0x38 and 0x39, GF1 tests 14 and 15), but the last 3 to 5 % of the open gate rows are black: the camera ends the frame at line 990, made for 16:9. Image 0x3A, meant to move that end, changed nothing in its first clips: so the frame end is not the cause; the range of valid lines (0x3B) is not either, and **both changes spoil the black level** (step 5 below). Most likely the sensor itself stops there. Next: a smaller picture without the two. Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
+Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **Manual exposure works on the camera
+(image 0x38, GF1 test 14). Open gate was tried in tests 14 to 17 and is dropped (the author, Dec 25): not worth it, reasons in part 2.** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
 
 ## Answer
 
 | Wish | Verdict | Size of the change | How sure |
 |---|---|---|---|
 | **Manual exposure** | Yes. The GH1's movie P, A, S and M are still in the GF1's exposure, dial and screen code. The dial never switches them on | 20 bytes in place | On the camera (GF1 test 14). A hack gave GF1 owners manual movies in 2010; how it did so is not known |
-| **Open gate** | Yes: 4:3 Motion JPEG at 30 fps, up to about 1216 x 912, from 95 % of the sensor's width and height | About 50 bytes: numbers and two jumps, and 22 for the frame end | On the camera at 960 x 720 and 1216 x 912 (GF1 tests 14 and 15), with black rows at the bottom until the frame end is moved |
+| **Open gate** | **Dropped, not worth it** (part 2). It runs at 960 x 720 and 1216 x 912, with black rows at the bottom | About 50 bytes: numbers and two jumps | On the camera (GF1 tests 14 to 17) |
 | **1080p** | A 1920 x 1080 file: probably. 1080p detail: no. The sensor gives movies 1334 x 750, so it is enlarged 1.44 times | About 7 bytes for a trial at 25 fps | The readout: read in the code. The result: not known |
 
-Best order: manual exposure and a small open gate size in one image, then the full open gate size, then a trial of 1080p. The first step needs no flash (below).
+Left to try: 1080p.
 
 ## How the sensor is read for movies
 
@@ -108,6 +108,26 @@ and +0x14C): the dial sets them. C1 is then a movie position; C2 and Motion Pict
 
 ## 2. Open gate
 
+**Dropped on Dec 25, by the author. Why it is not worth it:**
+
+- **The sensor gives no picture after line 992 in the fine drive,** very likely its own limit. A 4:3 picture of the whole sensor needs lines 58 to 1057. The two camera numbers that could have explained it were moved (images 0x3A, 0x3B): no change to the black rows, and a wrong black level.
+- **What fits inside the good lines gains almost nothing over stock HD.** The figures for 1152 x 864 are calculated; it never ran on the camera:
+
+  | | Stock HD, 1280 x 720 | 1152 x 864 |
+  |---|---|---|
+  | Width x height of the 4:3 photo | 100 % x 74 % | about 86 % x 86 % |
+  | Area of the photo | about 74 % | about 74 % |
+  | Pixels | 0.92 million | 1.00 million (+8 %) |
+  | Sensor readout, so fine detail | every third line | the same |
+  | Cropped to 16:9 | 1280 x 720 | 1152 x 648 |
+  | Plays in the camera | yes | no |
+
+- **The larger sizes need a crop of every clip:** 0x39 keeps 876 of its 912 rows, about 95 % x 90 % of the photo. That is more than HD, but with that work each time, no playback, and VGA gone.
+
+**It stays as an experimental option, off** (the author, Dec 25): `open_gate` under `[movie]` in `looks/gf1.toml`, or `gf1fw patch --open-gate`. It builds what image 0x39 had, black rows included, without the changes of 0x3A and 0x3B and without 1152 x 864. Since image 0x3C the author's images leave it out.
+
+The rest of this part, and steps 3 to 5 below, are kept as the record.
+
 Motion JPEG VGA is already 4:3 everywhere (window, screen, file), so it is the setting to raise. Its size code is 2, its quality code 7.
 
 | File | Stock | 960 x 720 | 1216 x 912 | 1344 x 1008 | What |
@@ -176,7 +196,7 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
    - **GF1 test 17 (Dec 25, 0x3B on the camera): the strip is where it was, row 884, and the colours are wrong.** So the range is not the cause either, and most likely the sensor sends nothing after line 992.
      Against HD of the same scene, shadows of 0x38 and 0x39 are within 4 of 255 and steady. In 0x3A they start 12 too dark, drift for 4 seconds and end up greenish; that was missed in test 16. In 0x3B they do the same, and at the end of the clip red is 85 too low; on C1 the whole clip is near black, with green in the lights.
      So both numbers have a part in the black level. **Take both out (`GATE_END`, `GATE_VALID`).** HD and photos keep stock's numbers and look right.
-   - **Next (needs the author's go-ahead):** the stock numbers again, and a picture inside the good lines: window 1152 x 864, lines 126 to 989, 86 % of the width and height.
+   - **Next: nothing.** A picture inside the good lines (1152 x 864, lines 126 to 989) was planned as image 0x3C and dropped, see part 2.
    - How 0x3B was made (GF1 test 17, `flashtest/gf1/17-valid-lines-0x3B/`). The range ends at height / 4 + 843: 1030 for 16:9 as in stock, 1080 for open gate, just after the sensor's last row. 19 bytes at file 0x0CA37A, `fca444711474 f8c402 fac04b03 fa709000 cbcb`; the height is
      the one before digital zoom. If the strip moves or goes, it was the range. If not, it is the sensor,
      and the cure is a picture inside the good lines, for example 1152 x 864 (lines 126 to 989, 86 % of the width and height).

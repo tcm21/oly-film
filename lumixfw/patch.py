@@ -84,17 +84,12 @@ MANUAL_FLAG, MANUAL_KEEP, MANUAL_SHOWN = 0x01697B, 0x02FF77, (0x05A542, 0x05A7CE
 # Open gate: Motion JPEG VGA takes the sensor drive that reads every third line of the 4:3 frame instead of every fifth, and the
 # recorder keeps it at one of these sizes (whole blocks of 16, and 4:3). On a camera since Dec 25, 960x720 without
 # GATE_PART (GF1 test 14) and 1216x912 with it (GF1 test 15). Both have black rows at the bottom, from
-# sensor line 992 on, cause not found yet. GATE_END, the end of the frame, was made against them and did not help (GF1 test 16): it
-# follows the picture's height, + 240 and + 280, stock's 990 and 1030 for 16:9. GATE_VALID is the next try, not on a camera yet: the
-# range of valid lines ends at 1080, after the sensor's last row, and stays 1030 for 16:9. GATE_PART is the part of the sensor; the
-# camera puts it in the middle. No stock movie uses this entry (docs/notes/gf1/15-video.md, step 5).
+# sensor line 992 on, most likely the sensor's own limit in this drive. The author dropped open gate for that (Dec 25); it stays here as
+# an experimental option, off in looks/gf1.toml. GATE_PART only takes the last lines away, up to 1031; the camera puts the smaller window in the middle. No stock movie uses
+# this entry. Leave the two line numbers in FUN_400c9f8b alone (end of the frame, valid lines): moving them did not help and spoiled the
+# black level (GF1 tests 16 and 17, docs/notes/gf1/15-video.md, step 5).
 OPEN_GATE = ("960x720", "1216x912", "1344x1008")
 GATE_PART, SENSOR_PART = 0x49F958, (36, 26, 1264, 948)  # of the fine drive in 4:3: left, top, width, height
-# In FUN_400c9f8b: mov (0x74126b64),a0; mov (0x74147144),d0; add 240,d0; movhu d0,(128,a0); add 40,d0. Stock's next one stores d0.
-# The height is the one before digital zoom: the zoomed one (0x7414d930) would end the frame too early, in HD too.
-GATE_END, FRAME_END = 0x0CA33E, bytes.fromhex("fca0646b1274 fca444711474 fac0f000 fa708000 2828")
-# Also there, the table still in a0: mov (0x74147144),d0; lsr 2,d0; add 843,d0; movhu d0,(144,a0); nop; nop.
-GATE_VALID, VALID_END = 0x0CA37A, bytes.fromhex("fca444711474 f8c402 fac04b03 fa709000") + NOP * 2
 GATE_DRIVE, GATE_WINDOW = 0x0B1794, 0x55B3D3  # jumps in FUN_400b175e and FUN_7bc4b3a6
 GATE_WIDTH, GATE_HEIGHT = 0x151012, 0x15101B  # in FUN_40150f67
 GATE_BUFFER, GATE_LINE, GATE_ROOM = 0x1523B3, 0x1523B8, 0x1523C4  # in FUN_4015234d
@@ -292,7 +287,7 @@ def open_gate(size: str) -> list[tuple[int, bytes]]:
     steps = [(left, round(kb * width * height / (1280 * 720)), table) for left, kb, table in HD_STEPS]
     # The encoder may fill twice the first step's KB, and the first frame goes here: stock's 256 KB, or as much as that takes.
     room = max(0x40000, -(-2 * steps[0][1] * 1024 // 0x20000) * 0x20000)
-    return [(GATE_DRIVE, b"\x17"), (GATE_END, FRAME_END), (GATE_VALID, VALID_END), (GATE_WIDTH, struct.pack("<H", width)), (GATE_HEIGHT, struct.pack("<H", height)),
+    return [(GATE_DRIVE, b"\x17"), (GATE_WIDTH, struct.pack("<H", width)), (GATE_HEIGHT, struct.pack("<H", height)),
             (GATE_BUFFER, struct.pack("<I", buffer)), (GATE_LINE, struct.pack("<H", line)), (GATE_ROOM, struct.pack("<I", room)),
             (GATE_PART, struct.pack("<4I", *SENSOR_PART)), (GATE_STEPS, b"".join(struct.pack("<IHH", *step) for step in steps)),
             (GATE_WINDOW, b"\x10")]
@@ -388,8 +383,8 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
     if any(at == MANUAL_FLAG for at, _ in edits):
         out.append("this file changes code (movies keep the set exposure with the dial on C1)")
     if any(at == GATE_DRIVE for at, _ in edits):
-        out.append("this file changes code (Motion JPEG VGA records the 4:3 frame, larger); its range of "
-                   "valid lines, against black rows at the bottom, has never run on a camera; the camera will not play these clips")
+        out.append("this file changes code (Motion JPEG VGA records the 4:3 frame, larger); the last rows of these clips are black "
+                   "(docs/notes/gf1/15-video.md), and the camera will not play them")
     usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
     if usual and not pasm:
         out.append(f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "
@@ -429,7 +424,7 @@ def main(argv: list[str] | None = None) -> None:
                    "such as nature=16,-8; repeatable")
     p.add_argument("--manual-movies", action="store_true", help="movies keep the set exposure with the mode dial on C1: aperture "
                    "and shutter if M is saved there, one of them with A or S (a change of code)")
-    p.add_argument("--open-gate", choices=OPEN_GATE, metavar="SIZE", help="Motion JPEG VGA records the 4:3 frame at this size: "
+    p.add_argument("--open-gate", choices=OPEN_GATE, metavar="SIZE", help="experimental: Motion JPEG VGA records the 4:3 frame at this size: "
                    f"{', '.join(OPEN_GATE)} (a change of code)")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--build", type=lambda s: int(s, 0), default=PATCHED_BUILD,
