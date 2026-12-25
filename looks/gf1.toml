@@ -41,11 +41,11 @@ open_gate = ""
 #          look, and the camera keeps it. The slots above are only the first choice, until something is picked.
 # "on": the same, and FILMFX.CFG on the card is read at switch-on. It says which looks the dial offers; without it, all of them.
 # With "trial" or "on", Standard B&W is a slot of its own: add  standard-bw = "AcrosR"  under [slots].
-looks = ""
+looks = "trial"
 # The looks the dial offers, in its order, for "uv run looklab gf1card", which writes FILMFX.CFG. Look files of your own can be in it.
 # []: every look.
 menu = []
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
-last_build = 0x3c
+last_build = 0x3d

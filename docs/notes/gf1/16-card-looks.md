@@ -1,7 +1,7 @@
 # GF1: picking looks in the camera, with their names on the screen
 
 Dec 25, 2026. The author's wishes: put looks in the film mode slots without a flash each time, show a look's name in place of Panasonic's, and pick the look in the camera, as on the XZ-1.
-**Written and tested in the simulator (Dec 25). No image with it was built for the camera, and nothing of it ran on one.** Read from the 1.22 firmware (Ghidra). Each claim is marked *read* (in the code), *seen* (on the camera) or *open*.
+**Written and tested in the simulator (Dec 25). Image 0x3D with it is built (Dec 25), not flashed: nothing of it ran on a camera.** Read from the 1.22 firmware (Ghidra). Each claim is marked *read* (in the code), *seen* (on the camera) or *open*.
 
 ## Answer
 
@@ -129,17 +129,18 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 **Phase 0, on the computer: done (Dec 25).**
 
 - **Camera code:** `lumixfw/card/` (`card.c`, `stubs.S`, `link.ld`), 3.5 KB. Its bytes are in `card/code.txt`; `uv run python -m lumixfw.cardlooks` makes them again (toolchain), a test compares.
-- **Computer side:** `lumixfw/cardlooks.py`. `gf1fw` takes the change whole, with its exact bytes, and no film mode tables or older code changes beside it. `[card] looks` in `looks/gf1.toml`: `""` (as image 0x3C, the setting now), `"trial"` (dial and names, phase 1) or `"on"` (and the card, phase 2).
+- **Computer side:** `lumixfw/cardlooks.py`. `gf1fw` takes the change whole, with its exact bytes, and no film mode tables or older code changes beside it. `[card] looks` in `looks/gf1.toml`: `""` (as image 0x3C), `"trial"` (dial and names, phase 1; the setting now) or `"on"` (and the card, phase 2).
   `[card] menu` is the dial's list for `FILMFX.CFG`, which `looklab gf1card` and the button "Save and write FILMFX.CFG" of `gf1pick` write. A look of your own there takes over a flashed look that is not in the list. `standard-bw` under `[slots]` for Standard B&W.
 - **Tests** (`tests/gf1/test_gf1_card.py`, Panasonic's functions in the simulator, a pretend card):
   - The author's six looks give the same picture as the way of image 0x3C: curve, colours, gains, black levels, exposure, warmth; nine film modes in P, A, S, M and movies, five contrasts in P. A look in every slot stays out of iA, scene modes and My Color. A film mode without a look is Panasonic's to the byte.
   - The dial: through all looks and round, both ways, colour and black and white; everywhere else the same as Panasonic's, key by key. From the click to the tables. The choices come back after a start, also with other first looks and the looks in another order; spoilt ones do not count.
   - Card: missing, not readable, no file, too long, other cameras' lines, wrong lines; the list's order; looks of your own whole or not at all with 15 kinds of fault. The held tasks and the semaphore are given back each time.
   - Every other text in all 23 languages is unchanged.
-- **Not covered by it:** the real card driver and its timing, the two cores and the cache, what else uses the RAM, the look of the names on the screen.
+- **The two cores:** the menu hands its settings to the camera side through ordinary memory, with a lock and without emptying a cache (`FUN_7bc46b41`, `FUN_7bc468bb`; both caches are write-back), so the kept choices can be read the same way (*read*).
+- **Not covered by it:** the real card driver and its timing, what else uses the RAM, the look of the names on the screen.
 - **The film mode icon** of the shooting screen was not traced: phase 1 shows whether it follows the name.
 
-**Phase 1, trial image A (`looks = "trial"`): dial, names and kept choices, no card reading.** Nothing of it runs at switch-on.
+**Phase 1, trial image A (`looks = "trial"`): dial, names and kept choices, no card reading.** Nothing of it runs at switch-on. **Built Dec 25: image 0x3D**, sha256 `021156d8...157ee7`, `out/gf1/slots-0x3D/`; steps in `flashtest/gf1/20-dial-picker-0x3D/` (GF1 test 20, not run yet).
 
 - One chart scene in each slot against image 0x3C, a movie, live view. The dial in every film mode: does live view follow, does the name, is the direction right. Photograph every screen that names a film mode, in English and Japanese.
 - Pick looks, switch off and on: still there? Also after taking the battery out, and after a pick with no other change.
