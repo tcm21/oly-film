@@ -166,6 +166,9 @@ Task 6 needs a camera.
    in the simulator (Dec 25). The stock clips are as the firmware says (GF1 test 9), and both changes work on the camera (GF1 tests 14 and 15), but open gate is dropped, as it gains too little over HD (15-video.md, part 2). 1080p last, as a trial: the sensor gives movies only
    1334 x 750.
 
+11. **Looks from the card, and their names on the screen: planned (Dec 25), nothing built** ([16-card-looks.md](16-card-looks.md)). A text file on the card says which look each film mode holds, read at switch-on; the film mode texts show the look's name.
+   Next: phase 0, on the computer (converter, camera code, simulator tests). It needs no camera and no go-ahead; the two images after it do.
+
 ## Not done / unknowns
 
 - Colour: both sets of tables are decoded (tests 2 and 4); the blend between them is not measured.
