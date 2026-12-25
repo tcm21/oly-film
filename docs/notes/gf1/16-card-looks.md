@@ -1,7 +1,7 @@
 # GF1: picking looks in the camera, with their names on the screen
 
 Dec 25, 2026. The author's wishes: put looks in the film mode slots without a flash each time, show a look's name in place of Panasonic's, and pick the look in the camera, as on the XZ-1.
-**The dial and the names work on the camera (image 0x3D, GF1 test 20, Dec 25). Reading the card is written and tested in the simulator only.** Read from the 1.22 firmware (Ghidra). Each claim is marked *read* (in the code), *seen* (on the camera) or *open*.
+**The dial, the names and the screen work on the camera (images 0x3D to 0x3F, GF1 tests 20 to 22, Dec 25). Reading the card is written and tested in the simulator only.** Read from the 1.22 firmware (Ghidra). Each claim is marked *read* (in the code), *seen* (on the camera) or *open*.
 
 ## Answer
 
@@ -83,7 +83,7 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
   | 0x7BC7C954, `FUN_7bc7c50f` | Nostalgic's warmth: the same. Its two bytes stay as they are, as `FUN_400c7131` may write that memory to the flash |
   | 0x4000199C, the startup task | Reads the card. Not in a trial image |
   | 0x4007DB98, `FUN_4007db98` | Names |
-  | 0x40062CEC, `FUN_40062a94` | The look beside the film mode (not in image 0x3D) |
+  | 0x40062CEC, `FUN_40062a94` | The look beside the film mode (right since image 0x3F) |
 
   Black and white tint and manual movies go in the image as before.
 
@@ -122,7 +122,7 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 - **Image 0x3D puts the look's name in the box between the arrows.** The author found that confusing (GF1 test 20): the arrows change the film mode, the dial the look, and nothing says which film mode it is.
 - **GF1 test 21 (Dec 25, image 0x3E): the box is right, the panel beside it is missing.** Our code looked for the shooting mode at the wrong place in the drawing task's copy (it is the first byte of the block at the pointer 0x74134528), and the test had put it there. Fixed (simulator); the tests now go the camera's way, from the menu's
   variables through `FUN_40019331` and its copies, and fail with 0x3E's code. The picks outlived the update.
-- **As it should be (image 0x3F, built Dec 25, not flashed):** the box has the film mode's own name again, with its arrows. The look stands at the right edge of the same line, **with the camera's own sign for the rear dial (character 0x1615) in the arrows' yellow before it**, "Original" for Panasonic's own. On the other rows, where
+- **On the camera since image 0x3F (GF1 test 22, Dec 25; the author's photo is as the simulator drew it):** the box has the film mode's own name again, with its arrows. The look stands at the right edge of the same line, **with the camera's own sign for the rear dial (character 0x1615) in the arrows' yellow before it**, "Original" for Panasonic's own. On the other rows, where
   the dial changes that row, the sign is gone and the name stays. If the two names do not fit on a line, the look goes to the next. In Japanese, the author's language, they always fit. MULTI FILM, My Film, scene modes and My Color: no look there, and nothing drawn.
 - How: a jump at the end of `FUN_40062a94` (0x40062CEC), then the camera's own functions for a panel (`FUN_4008dada`), a text's width (`FUN_4007ddd2`) and a text (`FUN_7bc4840b`), with text numbers of ours (0x2000 and up) that `FUN_4007db98` answers. The film mode texts give Panasonic's names while screens 0x1005 to 0x1009 are drawn.
 - **Seen before a flash:** the camera's own drawing code runs in the simulator and its screen memory (384 bytes a line at 0xB464D000) becomes a picture (`screen.py`, `new.py` in the dumps folder). For the old screen it matches the author's photo. The tests draw it in all 23 languages: our panel covers only empty pixels, all others are Panasonic's.

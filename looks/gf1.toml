@@ -35,7 +35,7 @@ manual = "c1"
 open_gate = ""
 
 [card]
-# Looks picked in the camera instead of by a new image (docs/notes/gf1/16-card-looks.md). "trial" is on the camera (GF1 test 20).
+# Looks picked in the camera instead of by a new image (docs/notes/gf1/16-card-looks.md). "trial" is on the camera (GF1 tests 20 to 22).
 # "": the slots above are built into the image, as up to now.
 # "trial": every look is in the image, and the film modes show the looks' names. On the FILM MODE button's screen the rear dial picks the
 #          look, and the camera keeps it. The slots above are only the first choice, until something is picked.
