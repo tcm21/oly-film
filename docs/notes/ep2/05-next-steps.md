@@ -111,7 +111,7 @@ Open work has its own list: [xz1/05-next-steps.md](../xz1/05-next-steps.md).
 
 ## 10. Repository
 
-- A GitHub remote, when wanted. Nothing has been pushed. Before any push, push only `main` by name, never `--all` or
+- The GitHub remote (`origin`) has the first commit only (`2749307`, Dec 21); everything after it is local. Never push without the author's go-ahead. Then push only `main` by name, never `--all` or
   `--mirror`: the branches `archive/pre-squash` and `tone-curve-card` have the old author address.
 - A native Windows mn10300-elf toolchain: the code path exists (`EP2_TOOLCHAIN`) but is untested. A different GCC build may
   not give identical bytes, which the hash check would show.

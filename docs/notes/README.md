@@ -1,6 +1,6 @@
 # Olympus firmware mod plan (film looks)
 
-Dec 12, 2026 · TCM
+Started Dec 12, 2026 · TCM
 
 Film looks for Olympus cameras. Code and build, test and flash commands are in [oly-film/README.md](../../README.md). This folder holds the status of each camera, the camera test results and the open work.
 
@@ -8,11 +8,11 @@ Film looks for Olympus cameras. Code and build, test and flash commands are in [
 
 | Camera | On the camera now | Last passed camera test | Open work |
 |---|---|---|---|
-| PEN E-P2 (firmware 1.3) | Image `fc3c36f8…` flashed (test 93): the photo on RAW Data Edit's dialog changes to the picked look, the camera's own grain texture in full-size JPEGs, also of RAW + JPEG, the Fn panel stays shut while an ISO, AF, WB or Drive menu is open, no longer flickers on a change (rarely), Highlight, Shadow and toning from the card file, split toning, the look pick on RAW Data Edit, the look tag, and the look name in each photo's EXIF, also on a shot right after switch-on. Its plugin is `8f6eb1e8…`. Its card files are `FILMFX.CFG` and `FILMFX.LKS`. The hashes are `[known.*]` in `cameras/ep2/camera.toml`. | Test 93 | [ep2/05-next-steps.md](ep2/05-next-steps.md) |
+| PEN E-P2 (firmware 1.3) | Image `fc3c36f8…` flashed (test 93): the photo on RAW Data Edit's dialog changes to the picked look, the camera's own grain texture in full-size JPEGs, also of RAW + JPEG, the Fn panel stays shut while an ISO, AF, WB or Drive menu is open and flickers only rarely on a change, Highlight, Shadow and toning from the card file, split toning, the look pick on RAW Data Edit, the look tag, and the look name in each photo's EXIF, also on a shot right after switch-on. Its plugin is `8f6eb1e8…`. Its card files are `FILMFX.CFG` and `FILMFX.LKS`. The hashes are `[known.*]` in `cameras/ep2/camera.toml`. | Test 93 | [ep2/05-next-steps.md](ep2/05-next-steps.md) |
 | XZ-1 (firmware 1.5) | Image `18b8fcdc…` flashed: the film looks (`plugin/xzlook`, `70fb1658…`) with Highlight, Shadow, toning and the camera's own grain texture (HIGH, full-size photos up to ISO 800), picked by the picture mode (Portrait is Reggie Portra), in photos, live view, movies and RAW Data Edit. Film Look and Grain rows on the Picture Mode pages of the menu, kept over power-off; Grain is grey without a look. | XZ-1 test 14 (Dec 24) | [xz1/05-next-steps.md](xz1/05-next-steps.md) |
-| Lumix GF1 (firmware 1.22) | The author has one (Dec 23), backed up over USB; recovery from the card works; film looks work on it: it runs image 0x3F (test 22), all 25 looks, picked with the rear dial on the FILM MODE screen, with their own warmth, Velvia with a shadow tint, auto exposure as in Standard, and manual exposure in movies on C1 (open gate was tried and dropped). The film mode curves and colour tables are traced to the hardware (saturation, hue and colour regions, no per-channel curves), every film mode is matched to its tables, and an image patcher exists (`gf1fw` in `lumixfw/`). `looklab gf1` turns a look's tone and colour into a film mode's curves and colour tables. It fixes the two checksums and the updater's header check (no crypto). The firmware can also reflash itself from the card at power-on, if it still starts, `gf1usb` can back up its flash over USB, and `gf1ahx` makes the recovery file. | GF1 test 22 (Dec 25) | [gf1/05-next-steps.md](gf1/05-next-steps.md) |
+| Lumix GF1 (firmware 1.22) | The author has one (Dec 23), backed up over USB; recovery from the card works; film looks work on it: it runs image 0x3F (test 22), all 25 looks, picked with the rear dial on the FILM MODE screen, with their own warmth, Velvia with a shadow tint, auto exposure as in Standard, and manual exposure in movies on C1 (open gate was tried and dropped). The film mode curves and colour tables are traced to the hardware (saturation, hue and colour regions, no per-channel curves), every film mode is matched to its tables, and an image patcher exists (`gf1fw` in `lumixfw/`). `looklab gf1` turns a look's tone and colour into a film mode's curves and colour tables. `gf1fw` sets the two checksums and the build number the updater's header check wants (no crypto). The firmware can also reflash itself from the card at power-on, if it still starts, `gf1usb` can back up its flash over USB, and `gf1ahx` makes the recovery file. | GF1 test 22 (Dec 25) | [gf1/05-next-steps.md](gf1/05-next-steps.md) |
 
-Camera test results, with dates and hashes: [ep2/04-camera-tests.md](ep2/04-camera-tests.md) (XZ-1 results are in `xz1/`).
+Camera test results, with dates and hashes: E-P2 in [ep2/04-camera-tests.md](ep2/04-camera-tests.md), XZ-1 in the test notes in `xz1/`, GF1 in [gf1/18-done.md](gf1/18-done.md).
 
 ## Contents
 
@@ -25,7 +25,6 @@ Shared (`common/`):
 | [20-risks.md](common/20-risks.md) | Risks |
 | [21-fallback.md](common/21-fallback.md) | Film looks without a firmware mod |
 | [22-editor-curve.md](common/22-editor-curve.md) | Highlight and Shadow, and toning, in the look editor and the card: built Dec 20, passed camera test 64 |
-| [23-remove-fovea-names.md](common/23-remove-fovea-names.md) | Removing the fovea name from code and config naming: done (camera test 63) |
 
 Olympus PEN E-P2 (`ep2/`):
 
@@ -48,13 +47,28 @@ Olympus PEN E-P2 (`ep2/`):
 | [19-toning.md](ep2/19-toning.md) | Split toning: built and flashed (tests 57, 58, 62) |
 | [20-done.md](ep2/20-done.md) | Done, decided and shelved items, moved out of the open work |
 
+Records of finished or dropped work, kept for reference:
+
+| File | What it holds |
+|---|---|
+| [23-remove-fovea-names.md](common/23-remove-fovea-names.md) | Removing the fovea name from code and config naming: done (camera test 63) |
+| [artlooks/README.md](ep2/artlooks/README.md) | Film looks in place of the Art Filters, by tables only: worked, removed Dec 13 |
+| [artlooks/pasm-route-a.md](ep2/artlooks/pasm-route-a.md) | The same looks in P/A/S/M through the Picture Mode: a static map, never built |
+| [menurow/README.md](ep2/menurow/README.md) | The first FILM LOOK row, in Custom Menu A (the rows are in Shooting Menu 1 now) |
+
 Olympus XZ-1 (`xz1/`): [README.md](xz1/README.md), [05-next-steps.md](xz1/05-next-steps.md) (open work), [15-done.md](xz1/15-done.md) (done work), tests [01](xz1/01-stock-reflash-test.md), [02](xz1/02-loader-hello-test.md) and [03](xz1/03-memory-and-colour-test.md) (memory and colour, both passed), [04](xz1/04-first-look-test.md) (first film looks, passed), [05](xz1/05-flash-looks-test.md) (flash them, passed), [06](xz1/06-highlight-shadow-test.md) (Highlight and Shadow, flashed, passed), [07](xz1/07-toning-test.md) (toning, flashed, passed), [08](xz1/08-grain-room-test.md) (room for grain, passed), [09](xz1/09-grain-test.md) (grain in colour photos, passed), [10](xz1/10-grain-looks-test.md) (the looks with grain, flashed, passed), [11](xz1/11-menu-map.md) (the menu and the buttons, static), [12](xz1/12-menu-rows-test.md) (Film Look and Grain in the menu, from the card, passed), [13](xz1/13-kept-choices-test.md) (the choices kept over power-off, flashed, passed), [14](xz1/14-grey-grain-test.md) (Grain grey without a look, flashed, passed).
 
 Panasonic Lumix GF1 (`gf1/`): [README.md](gf1/README.md), [05-next-steps.md](gf1/05-next-steps.md) (open work), [18-done.md](gf1/18-done.md) (done work, settled facts, tools), [10-recovery.md](gf1/10-recovery.md), [11-grain.md](gf1/11-grain.md), [12-warmth.md](gf1/12-warmth.md), [13-toning.md](gf1/13-toning.md), [14-cross-check.md](gf1/14-cross-check.md), [17-language.md](gf1/17-language.md) (menu languages on a Japanese camera, read only), [15-video.md](gf1/15-video.md) (movies: manual exposure, on the camera; open gate, tried and dropped; 1080p, a plan), [16-card-looks.md](gf1/16-card-looks.md) (looks picked with the rear dial, and their names on the screen: on the camera; reading the card: not yet).
 
 ## Dated history
 
-Each note says what it covers, not when it was last changed. Dated results of every camera test are in [ep2/04-camera-tests.md](ep2/04-camera-tests.md); failures, dead ends and renames are in [ep2/07-lessons.md](ep2/07-lessons.md). For the rest, use `git log` in `plan/` and `` (the `oly-film` history up to Dec 20 may be squashed; the lessons file says what each named commit was).
+Each note says what it covers, not when it was last changed. Dated results of every camera test:
+
+- E-P2: [ep2/04-camera-tests.md](ep2/04-camera-tests.md); failures, dead ends and renames are in [ep2/07-lessons.md](ep2/07-lessons.md).
+- XZ-1: the test notes in `xz1/`, listed above.
+- GF1: [gf1/18-done.md](gf1/18-done.md).
+
+For the rest, use `git log`. The history before Dec 21, 2026 was squashed into the first commit; the lessons file says what each named commit was.
 
 ## What is not here
 

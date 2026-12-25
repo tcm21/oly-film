@@ -1,7 +1,7 @@
 # Look editor and .cube / XMP conversion
 
 Added Dec 13, 2026. A computer tool to make and change looks, and to move them to and from `.cube` and Lightroom
-`.xmp`. Step 1 (look files) is built (Dec 14); the rest is not.
+`.xmp`. Built: look files (Dec 14), `.cube` and Lightroom profile export, fitting, and the editor. How to use them: [oly-film/README.md](../../../README.md).
 
 ## The limit that shapes it
 
@@ -14,7 +14,7 @@ to the camera, only approximated.
 | Sharpness, contrast, saturation (picture mode -2..+2) | Sharpness and contrast passed (test 10); saturation is Cb/Cr gains in the colour unit, x0.80 0.90 1.00 1.10 1.20 for -2..+2 (tables read Dec 16; +1 was measured as 1.09). The model has 0 and +1 only |
 | Tone curve, 256 entries (curve block +0xE0) | filmlook sets a look's Highlight and Shadow (tests 53, 56). The editor, `.cube` and `.xmp` carry it since Dec 20; from the card since camera test 64 ([22](22-editor-curve.md)) |
 | R, G and B curves (0x9B610400 / 0800 / 0C00) | Static only; the camera uses them for Cross Process |
-| White balance shift | Not built ([next steps](../ep2/05-next-steps.md), strength and warmth) |
+| White balance shift | A look's `warmth` scales the red and blue gains (tests 40 to 43); the recipe's own `wb_shift` is only stored |
 
 The camera also has a 6-colour saturation and hue stage. It runs in the colour unit for every Picture Mode, not only
 for Art Filters (static, Dec 16: below).
