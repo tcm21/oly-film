@@ -63,6 +63,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   known to be zero. See README, "What else changes the colour of a shot". The other cited functions were read the same day (not places the notes give only as an address, such as 0x4004A9B0). Wrong or missing: the MD5 and 0x760000 claims, and
   **Standard's second set of colour tables in P, A, S and M** (README). `gf1fw` covers that set too (0x7F72E0 to 0x7F72FF).
 - C of the functions dumped on Dec 22 (all cited ones and their helpers): `python research/gf1/ghidra-mn103/show.py <address> ...`.
+- **Run the camera's own functions** (Dec 25): `tests/gf1/fwsim.py` puts the whole firmware in the simulator's memory, stock or patched, calls functions in it and reads the memory afterwards; the operating system is stubbed. Even the complete dial handler runs, in
+  a quarter of a second. Examples: `tests/gf1/test_gf1_movie.py`. In WSL only.
 - Compact view of a dump: `python research/gf1/ghidra/show.py <FILE> [maxchars] [func-substr ...]`.
 - Raw little-endian pointer search: `python tools/gf1/gf1_xref.py LO_HEX [HI_HEX]`.
 - `tools/` scripts stay out of git (they live outside the repos).
@@ -150,8 +152,9 @@ Task 6 needs a camera.
 
 9. **Exposure of looks in Vibrant, Smooth and Smooth B&W: done (Dec 25, GF1 test 11)** ([14-cross-check.md](14-cross-check.md)). Two bytes for each mode that holds a look. Vibrant and Smooth B&W get Standard's shutter speed, Smooth (original) stays 1/3 stop darker.
 
-10. **Movies: manual exposure, open gate, 1080p** (planned Dec 25, [15-video.md](15-video.md)). First, no flash: the clips of GF1 test 9 (`flashtest/gf1/09-movies/`). Then edits in `gf1fw` with tests, and on the author's go-ahead an image with C1 as a manual
-   movie position and Motion JPEG VGA raised to 960 x 720 from the fine readout. Then 1344 x 1008. 1080p last, as a trial: the sensor gives movies only 1334 x 750.
+10. **Movies: manual exposure, open gate, 1080p** ([15-video.md](15-video.md)). Manual movies on C1 and open gate from Motion JPEG VGA are in `gf1fw` and in `looks/gf1.toml` (`[movie]`, off), and the camera's own code does what is wanted
+   in the simulator (Dec 25). Next, no flash: the clips of GF1 test 9 (`flashtest/gf1/09-movies/`). Then, on the author's go-ahead, an image with C1 manual and 960 x 720; then 1344 x 1008. 1080p last, as a trial: the sensor gives movies only
+   1334 x 750.
 
 ## Not done / unknowns
 

@@ -51,6 +51,8 @@ class Slots:
     last_build: int
     shadows: bool = False  # toning may use the black levels (gf1fw.levels), which change the RAW files too
     bw_tint: str = ""  # of the three black and white film modes together, as gf1fw's --bw-tint takes it, or ""
+    manual: str = ""  # "c1": gf1fw.manual_movies
+    open_gate: str = ""  # a size of gf1fw.open_gate, or ""
 
 
 def parse(text: str) -> Slots:
@@ -75,7 +77,22 @@ def parse(text: str) -> Slots:
     toning = data.get("toning", {})
     if not isinstance(toning, dict) or set(toning) - {"shadows"} or not isinstance(toning.get("shadows", False), bool):
         raise SlotError("[toning] holds only shadows = true or false")
-    return Slots({m: picks[m] for m in NAMES}, last, toning.get("shadows", False), tint.get("bw", ""))
+    movie = data.get("movie", {})
+    if (not isinstance(movie, dict) or set(movie) - {"manual", "open_gate"} or movie.get("manual", "") not in ("", "c1")
+            or movie.get("open_gate", "") not in ("", *gf1fw.OPEN_GATE)):
+        raise SlotError(f'[movie] holds only manual = "c1" or "", and open_gate = "{'", "'.join(gf1fw.OPEN_GATE)}" or ""')
+    return Slots({m: picks[m] for m in NAMES}, last, toning.get("shadows", False), tint.get("bw", ""),
+                 movie.get("manual", ""), movie.get("open_gate", ""))
+
+
+def movie_edits(slots: Slots) -> dict[str, list[tuple[int, bytes]]]:
+    """What the slots file asks for movies, in words, and its edits."""
+    out = {}
+    if slots.manual:
+        out["Movies on C1: manual exposure (not tried on a camera yet)"] = gf1fw.manual_movies()
+    if slots.open_gate:
+        out[f"Motion JPEG VGA: the whole 4:3 frame at {slots.open_gate} (not tried on a camera yet)"] = gf1fw.open_gate(slots.open_gate)
+    return out
 
 
 def tint_edit(tint: str) -> tuple[int, bytes] | None:
@@ -202,9 +219,11 @@ class Maker:
         """The update file of the slots file at `path`, with the next build number, which is then written back."""
         text = path.read_text(encoding="utf-8")
         slots = parse(text)
-        if not any(slots.picks.values()) and not slots.bw_tint:
+        movies = movie_edits(slots)
+        if not any(slots.picks.values()) and not slots.bw_tint and not movies:
             raise SlotError("every slot is original: to go back, use Panasonic's own GF1__122.bin")
-        lines = self.edits(slots.picks, slots.bw_tint, slots.shadows)
+        lines = "\n".join([self.edits(slots.picks, slots.bw_tint, slots.shadows)]
+                          + [f"# {what}\n" + "".join(f"{at:#08x}={new.hex()}\n" for at, new in edits) for what, edits in movies.items()])
         now = replace(slots, last_build=slots.last_build + 1)
         out.mkdir(parents=True, exist_ok=True)
         table = out / "edits.txt"
@@ -213,9 +232,9 @@ class Maker:
         image = out / "GF1__122.bin"
         image.write_bytes(data)
         path.write_text(rewrite(text, now), encoding="utf-8", newline="\n")
-        return {"path": str(image), "sha256": hashlib.sha256(data).hexdigest(), "build": now.last_build,
-                "slots": [f"{NAMES[m]}: {n or 'original'}" for m, n in now.picks.items()]
-                + [f"Black and white tint: {now.bw_tint}"] * bool(now.bw_tint)}
+        more = [f"Black and white tint: {now.bw_tint}"] * bool(now.bw_tint) + list(movies)
+        return {"path": str(image), "sha256": hashlib.sha256(data).hexdigest(), "build": now.last_build, "more": more,
+                "slots": [f"{NAMES[m]}: {n or 'original'}" for m, n in now.picks.items()] + more}
 
 
 # --- previews ----------------------------------------------------------------------------------

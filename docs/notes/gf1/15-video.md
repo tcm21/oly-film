@@ -1,14 +1,14 @@
 # GF1: open gate, 1080p and manual exposure in movies
 
-Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **A plan: nothing
-here is built, and nothing has been on a camera.** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
+Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **Manual exposure
+and open gate are in `gf1fw` and work in the simulator (step 2 below). No image is built, and nothing has been on a camera.** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
 
 ## Answer
 
 | Wish | Verdict | Size of the change | How sure |
 |---|---|---|---|
-| **Manual exposure** | Yes. The GH1's movie P, A, S and M are still in the GF1's exposure, dial and screen code. The dial never switches them on | 20 bytes in place | Read in the code. A hack gave GF1 owners manual movies in 2010; how it did so is not known |
-| **Open gate** | Yes: 4:3 Motion JPEG at 30 fps, up to about 1344 x 1008, from a readout of 1334 x 1000 | About 45 bytes: numbers and two jumps | Read in the code. No stock movie combines this readout with 4:3 |
+| **Manual exposure** | Yes. The GH1's movie P, A, S and M are still in the GF1's exposure, dial and screen code. The dial never switches them on | 20 bytes in place | The camera's own code does it in the simulator, from the dial to the exposure. A hack gave GF1 owners manual movies in 2010; how it did so is not known |
+| **Open gate** | Yes: 4:3 Motion JPEG at 30 fps, up to about 1344 x 1008, from a readout of 1334 x 1000 | About 45 bytes: numbers and two jumps | In the simulator the camera's own code picks the fine readout, the 4:3 window and buffers that fit. The sensor and the encoder are not simulated, and no stock movie combines this readout with 4:3 |
 | **1080p** | A 1920 x 1080 file: probably. 1080p detail: no. The sensor gives movies 1334 x 750, so it is enlarged 1.44 times | About 7 bytes for a trial at 25 fps | The readout: read in the code. The result: not known |
 
 Best order: manual exposure and a small open gate size in one image, then the full open gate size, then a trial of 1080p. The first step needs no flash (below).
@@ -41,12 +41,12 @@ Best order: manual exposure and a small open gate size in one image, then the fu
 
 - A flag, here "movie exposure on": 0x74276E8A for the exposure code, 0x7412FA5B in the menu state, byte +0x105 of the saved settings. With it on, the shooting mode decides: A takes the set aperture, S the set shutter, M both
   (`FUN_7bc56c78`, `FUN_7bc5bd97`, `FUN_7bc5b5b9`), and a set ISO is kept. The maker note gives these movies four codes of their own (`FUN_7bc82d50`).
-- The dial works on aperture and shutter by shooting mode (`FUN_40030e25`), so it should work here too. The slowest shutter is 1/30 (`FUN_400190ee`).
+- The rear dial works on aperture and shutter by shooting mode (`FUN_40030e25`). The slowest shutter is 1/30 (`FUN_400190ee`).
 - A menu item EXPOSURE MODE (0x2D) stores P, A, S or M at +0x104 (`FUN_4003e8ab`). Whether the GF1 ever shows it was not traced. The plan does not need it.
 - **What is missing:** the dial handler `FUN_4002ff0a` passes 0 for every position except C1 and C2, where it takes the flag from the saved custom set. It is 0 there too: checked in the backup of the author's camera, where the set has just this layout.
 
 **Plan: C1 becomes the manual movie position.** Set the camera to M, save it as C1, and C1 is then M for movies; with A or S saved, it is those. Aperture and shutter are not part of a custom set (it holds 0x120 bytes, they are at +0x14A
-and +0x14C): the dial sets them. C1 is then no longer a photo set; C2 and Motion Picture P stay as they are.
+and +0x14C): the dial sets them. C1 is then a movie position; C2 and Motion Picture P stay as they are.
 
 | File | Stock | New | What |
 |---|---|---|---|
@@ -54,6 +54,25 @@ and +0x14C): the dial sets them. C1 is then no longer a photo set; C2 and Motion
 | 0x02FF77 | `fc ab d9 1d 00 74` | `cb` x 6 | Keep that answer when the set has just been loaded |
 | 0x05A542, 0x05A7CE, 0x091151, 0x091444 | `fa d0 04 01` | `fa d0 02 00` | Aperture and shutter on the screen: go by the real mode, not by the unused +0x104, which would hide them |
 
+**What the camera's own code does with this, in the simulator** (`tests/gf1/test_gf1_movie.py`; operating system, lens and light are made up):
+
+| Saved in C1 | Aperture | Shutter | On the screen | Stock |
+|---|---|---|---|---|
+| M | As set | As set | Both | Everything follows the light, whatever is saved in C1 |
+| A | As set | Follows the light | Aperture | The same |
+| S | Follows the light | As set | Shutter | The same |
+| P | Follows the light | Follows the light | Neither | The same |
+
+- **The rear dial sets the values as for photos, also while recording:** a turn is a third of a stop, a press goes from shutter to aperture and back. While a movie runs the camera takes the dial only on a movie position (`FUN_40026b10`),
+  so stock ignores it on C1. The shutter goes from 1/30 to 1/4000; a slower one, or B, becomes 1/30.
+- **ISO:** a set ISO holds, which stock ignores in movies. With AUTO, M leaves the ISO wherever it last was. So set one.
+- **C1 counts as a movie position,** by the test that also decides for Motion Picture P (`FUN_40018952`, asked by 35 functions). So the live view takes the shape of the movie, the shutter is never slower than 1/30, and the flash is very
+  likely off (0x7412F95C gets the same 4).
+- **The other positions leave the camera's memory as stock does:** 28 positions, each before and after C1 (settings, menu, recorder and exposure state; for seven of them all 5 MB of working memory). What is left after C1 is only what the screen last showed: the shape of the live view, as after Motion Picture P, and the shutter speed.
+  M and S get their own shutter back, also one slower than 1/30.
+- **Nothing found takes the flag away on C1.** None of the 18 button handlers changes the mode or the flag; the one that switches Flicker Reduction in Motion Picture P asks for the flag first and does nothing. Only the scene menu passes 0
+  (`FUN_4003f655`, `FUN_40049e4a`).
+- Each edit is needed: without the second the flag is lost when the set loads, without one of the last four its number is missing on the screen.
 - Another way: the Motion Picture P position itself. It needs new code in `FUN_40016986` and `FUN_4002ff0a` and a way to pick P, A, S or M. Later, if C1 is not good enough.
 - **Without a flash (idea, not tried):** the flag of C1 is one byte in the settings, file 0x7F1725 and 0x7F3725, which have no checksum. It would take a write over USB (14-cross-check.md) or a recovery file. The patch is the safer way: the
   update menu has worked every time.
@@ -63,22 +82,23 @@ and +0x14C): the dial sets them. C1 is then no longer a photo set; C2 and Motion
 
 Motion JPEG VGA is already 4:3 everywhere (window, screen, file), so it is the setting to raise. Its size code is 2, its quality code 7.
 
-| File | Stock | 960 x 720 | 1344 x 1008 | What |
-|---|---|---|---|---|
-| 0x0B1794 | `14` | `17` | `17` | VGA at 30 fps takes drive 2 (the fine one) instead of 1 |
-| 0x55B3D3 | `4b` | `10` | `10` | The picture window goes by the format, not by the drive (`FUN_7bc4b3a6`). Without it a movie started from a photo mode gets the 16:9 window for the whole clip. Same answer as stock for every stock format |
-| 0x151012 | `80 02` | `c0 03` | `40 05` | Width (`FUN_40150f67`) |
-| 0x15101B | `e0 01` | `d0 02` | `f0 03` | Height |
-| 0x1523B3 | `80 3a 09 00` | `80 12 13 00` | `80 86 23 00` | Bytes of one picture buffer (`FUN_4015234d`) |
-| 0x1523B8 | `20 03` | `60 04` | `e0 05` | Its line length |
-| 0x1523C4 | `00 00 04 00` | as stock | `00 00 06 00` | Room for one finished frame before it is filed: 256 KB, 384 KB |
-| 0x4C8AB0, 32 bytes | 48, 40, 36, 32 KB | 96, 82, 75, 69 KB | 188, 162, 147, 135 KB | Largest frame in the four quality steps, with HD's thresholds and tables (133, 146, 150, 155) |
+| File | Stock | 960 x 720 | 1216 x 912 | 1344 x 1008 | What |
+|---|---|---|---|---|---|
+| 0x0B1794 | `14` | `17` | `17` | `17` | VGA at 30 fps takes drive 2 (the fine one) instead of 1 |
+| 0x55B3D3 | `4b` | `10` | `10` | `10` | The picture window goes by the format, not by the drive (`FUN_7bc4b3a6`). Without it a movie started from a photo mode gets the 16:9 window for the whole clip. Same answer as stock for every stock format |
+| 0x151012 | `80 02` | `c0 03` | `c0 04` | `40 05` | Width (`FUN_40150f67`) |
+| 0x15101B | `e0 01` | `d0 02` | `90 03` | `f0 03` | Height |
+| 0x1523B3 | `80 3a 09 00` | `80 12 13 00` | `80 7a 1d 00` | `80 86 23 00` | Bytes of one picture buffer (`FUN_4015234d`) |
+| 0x1523B8 | `20 03` | `60 04` | `60 05` | `e0 05` | Its line length |
+| 0x1523C4 | `00 00 04 00` | as stock | `00 00 06 00` | `00 00 06 00` | Room for one finished frame before it is filed: 256 KB, 384 KB |
+| 0x4C8AB0, 32 bytes | 48, 40, 36, 32 KB | 96, 82, 75, 69 KB | 154, 132, 120, 111 KB | 188, 162, 147, 135 KB | Largest frame in the four quality steps, with HD's thresholds and tables (133, 146, 150, 155) |
 
 - **Buffer rule:** line length = (floor((width + 128) / 32) + 1) x 32, bytes = line length x (height + 24) x 1.5. It gives all four stock sizes to the byte (640 x 480, 848 x 480, 1280 x 720, and 1920 x 1080 in the AVCHD code).
-- **Memory:** the recorder has 54 MB (pool 11) and uses three such buffers. The rest is for the finished frames: 46 MB at 1344 x 1008, 48 MB in stock HD. The raw frame needs 1.3 MB of a 2 MB buffer.
+- **Memory:** the recorder has 54 MB (pool 11) and uses three such buffers. The rest is for the finished frames: 46 MB at 1344 x 1008, 48 MB in stock HD. At the lowest quality step that is 23 seconds of movie at 960 x 720, 14 at 1216 x 912,
+  11 at 1344 x 1008 and 17 in stock HD: how long the card may stall. Every half second the camera picks the step by the space left: under 4, 3 and 2 seconds it goes one down. The raw frame needs 1.3 MB of a 2 MB buffer.
 - **The tight place is the room for one finished frame:** the encoder may use twice the KB of the first quality step (`FUN_40151062`), and the first try goes to a fixed 256 KB (0x401523C2), exactly stock HD's 2 x 128. So 188 KB needs the edit above;
   96 KB does not. The other steps are never larger than the first.
-- **Not 1280 x 960:** three places take a width of 1280 or 848 to mean 16:9 (`FUN_401520af`, `FUN_40152611`, `FUN_40152c7d`). 1344 x 1008 is exactly 4:3, whole 16 x 16 blocks, and within 1 % of the readout. 1216 x 912 is the step down if it is too much.
+- **Not 1280 x 960:** three places take a width of 1280 or 848 to mean 16:9 (`FUN_401520af`, `FUN_40152611`, `FUN_40152c7d`). 1344 x 1008 is exactly 4:3, whole 16 x 16 blocks, and within 1 % of the readout. 1216 x 912 is the step down if it is too much. In `gf1fw` all numbers follow from the size, with stock HD's bytes for a pixel.
 - **Card:** 188 KB a frame is 46 Mbit/s (5.8 MB/s; stock HD 31 Mbit/s). A file ends at 2 GB: about 6 minutes, in stock HD 8.5.
 - **Playback in the camera:** `FUN_40156370` only accepts the four stock sizes, so these clips play on a computer only. Changing its 640 x 480 (file 0x156399, 0x15639F) would let the new size in and shut old VGA clips out; the playback buffers are not traced.
 - VGA itself is gone while this is in the image. QVGA stays: it shares the buffer numbers, and a larger buffer does it no harm.
@@ -102,20 +122,22 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
 ## Order of work
 
 1. **Clips, no flash** (GF1 test 9, `flashtest/gf1/09-movies/`): stock clips and stills of one scene. **Stop** if VGA does not show the same picture as a 4:3 photo: then the drive table is read wrongly.
-2. **Code, no camera:** `gf1fw` gets the edits as named options that take only these exact bytes, with tests; in the simulator the dial handler for every dial position, and `FUN_400b175e` and `FUN_7bc4b3a6` for every format, quality and state, against Panasonic's code. The
-   options go in `looks/gf1.toml` (`[movie]`), or the next look build would drop them.
-3. **First image** (needs the author's go-ahead; the looks of 0x35, build 0x37): C1 manual, and open gate at 960 x 720, which stays below stock HD's data rate. Independent of GF1 test 8.
-   - Manual passes if exposure holds still while panning from dark to bright **with ISO set, not AUTO**, and blur at 1/30 and 1/250 differs. With AUTO the ISO may move, which would look like a failure.
+2. **Code, no camera: done Dec 25.** `gf1fw patch --manual-movies --open-gate 960x720` (or 1216x912, 1344x1008), and `manual` and `open_gate` under `[movie]` in `looks/gf1.toml`, both off, so `gf1build` gives the same file as before. Each change is
+   taken whole and with its exact bytes, or refused. The tests run whole functions of the camera, with and without the change, with all of the firmware in the simulator's memory (`tests/gf1/fwsim.py`).
+3. **First image** (needs the author's go-ahead; the looks of 0x37, the next build number): C1 manual, and open gate at 960 x 720, which stays below stock HD's data rate. Set the two options, then `uv run looklab gf1build`. Use film mode Standard for the clips.
+   - Manual passes if exposure holds still while panning from dark to bright **with ISO set, not AUTO**, blur at 1/30 and 1/250 differs, and the rear dial changes the brightness during a clip. With AUTO the brightness depends on what the ISO last was.
    - Open gate passes if the picture is the 4:3 photo's and the chart shows more lines than stock VGA, once from C1 and once from P. **Stop** if lines are torn or missing at the top or bottom: then the sensor does not send all 1000.
 4. **Second image:** 1344 x 1008. Passes with 5 minutes without a break in a detailed scene. If the card is too slow, lower the KB first, then the size.
 5. **Third image, a trial:** 1080p by way A, against 720p on the same chart.
 
 ## Risks and the way back
 
-- Each change does something new only in its own place: C1, Motion JPEG VGA, AVCHD SH. So start the camera with the dial on P and another quality chosen. A fault should then show as a hang or a bad clip in that place only; the way back is 0x35 or the
+- Each change does something new only in its own place: C1, Motion JPEG VGA, AVCHD SH. So start the camera with the dial on P and another quality chosen. A fault should then show as a hang or a bad clip in that place only; the way back is 0x37 or the
   stock file from the update menu, and [10-recovery.md](10-recovery.md) if the camera does not get that far.
 - A picture or a finished frame larger than its buffer would run into the recorder's own index and finished frames, inside its 54 MB (0x74A00000 to 0x77FFFFFF, by the address rule the code itself uses). The settings and adjustment data lie below that (up to 0x7400BCB3), and buffers fill upwards. So the data that the
   camera saves to flash should not be in reach.
+- A custom set that is saved while the dial is on C1 keeps the flag (`FUN_4001b8fb` copies the live state). It then gives manual movies in the stock firmware too, without the numbers on the screen, until the set is saved again from P, A, S or M.
+  Whether the menu offers saving on C1 was not traced.
 - Heat: not known. Stop a long clip if the camera gets hot.
 
 ## From other projects
@@ -132,7 +154,7 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
 
 ## Not known
 
-- Whether photos can still be taken in C1 with the flag on, and what else the menus change there.
+- Whether photos can still be taken in C1: very likely as in Motion Picture P, since one test decides for both. GF1 test 9 asks for that on the stock camera. What the menus change there was not traced.
 - Whether the H.264 encoder takes 1920 x 1080 on this body, and whether 24 fps could be had: the sensor has a program of its own for 25, so it may not be one number.
 - Whether the film modes' looks and warmth reach movies (the clips of step 1 show it).
 - The stock GH1 1.32 image could be compared for its movie dial code. Not needed for this plan, and it would be a download.

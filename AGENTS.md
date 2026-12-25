@@ -23,6 +23,7 @@ uv run pytest -rs
 - MN10300 toolchain (GCC 16.2) lookup order: `EP2_TOOLCHAIN`, `PATH`, `/opt/mn10300-elf`. On Windows the plugin step runs in WSL on its own.
 - On Windows the simulator tests skip. To run all tests:
   `wsl -- bash -lc 'UV_PROJECT_ENVIRONMENT=$HOME/.cache/oly-film-venv uv run pytest -rs'`
+  In another worktree use another name there: the environment links to one folder, so the tests would run that folder's code.
 - The tests are in four parts, picked with `-m`: `looks`, `plugin`, `firmware`, `gf1`. While working, run only the parts the change can break:
   - `looklab/`: `-m "looks or gf1 or (plugin and not sim)"`
   - `plugin/`, `sdk/`, `olyfw/`, `cameras/`: `-m "plugin or firmware"` (on Windows, in WSL)

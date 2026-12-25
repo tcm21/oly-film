@@ -1,15 +1,16 @@
-"""gf1fw: patch bytes in the Panasonic Lumix GF1 1.22 update file. Nothing it makes has run on a camera.
+"""gf1fw: patch bytes in the Panasonic Lumix GF1 1.22 update file.
 
     uv run gf1fw patch --stock GF1__122.bin --edit 0x7FA00E=1234 [--edit OFFSET=@file] [--build 0x31] [--out FILE]
     uv run gf1fw patch --stock GF1__122.bin --bw-tint sepia|monochrome|RED,BLUE [--out FILE]
+    uv run gf1fw patch --stock GF1__122.bin --manual-movies --open-gate 960x720 [--out FILE]
     uv run gf1fw tables
     uv run gf1fw check FILE [--camera STOCK_OR_PATCHED_FILE]
     uv run gf1fw deframe FILE OUT
 
-`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and three
-pieces of code, with their exact bytes only (`gains`, `levels`, `exposure`). Offsets are in the deframed image (as in docs/notes/gf1 and
-Ghidra: file 0 runs at 0x40000000). The format is unrelated to the Olympus one, so this shares nothing with the
-rest of olyfw.
+`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and five things that
+need a change of code, with their exact bytes only (`gains`, `levels`, `exposure`, `manual_movies`, `open_gate`).
+Offsets are in the deframed image (as in docs/notes/gf1 and Ghidra: file 0 runs at 0x40000000). The format is
+unrelated to the Olympus one, so this shares nothing with the rest of olyfw.
 
 The file is 34-byte frames: 32 data bytes and a big-endian u16 that brings the frame's word sum to zero.
 The last frame's data brings each of the 16 word columns of the whole image to zero, as in Panasonic's file
@@ -73,6 +74,21 @@ LEVEL_MOST = 32
 # Standard. Scene modes and My Color have their own branches (docs/notes/gf1/14-cross-check.md). Not on a camera yet.
 EXPOSURE_AT = {"vibrant": 0x566DDF, "smooth": 0x566DE3, "smooth-bw": 0x566DE7}
 FILM_MODES = ("standard", "dynamic", "nature", "smooth", "nostalgic", "vibrant", "standard-bw", "dynamic-bw", "smooth-bw")
+
+# Manual exposure in movies, with the mode dial on C1. The GH1's movie P, A, S and M are still in the code, behind a flag that each
+# custom set has and the GF1 never sets. C1's now reads as 1 (FUN_4001694f), also right after the set is loaded (FUN_4002ff0a), and
+# the four places that show aperture and shutter go by the shooting mode, not by a setting the GF1 leaves at P. Not on a camera
+# yet (docs/notes/gf1/15-video.md).
+MANUAL_FLAG, MANUAL_KEEP, MANUAL_SHOWN = 0x01697B, 0x02FF77, (0x05A542, 0x05A7CE, 0x091151, 0x091444)
+
+# Open gate: Motion JPEG VGA takes the sensor drive that reads 1000 lines of the whole 4:3 frame instead of 600, and the recorder
+# keeps them at one of these sizes (whole blocks of 16, and 4:3). Not on a camera yet (docs/notes/gf1/15-video.md).
+OPEN_GATE = ("960x720", "1216x912", "1344x1008")
+GATE_DRIVE, GATE_WINDOW = 0x0B1794, 0x55B3D3  # jumps in FUN_400b175e and FUN_7bc4b3a6
+GATE_WIDTH, GATE_HEIGHT = 0x151012, 0x15101B  # in FUN_40150f67
+GATE_BUFFER, GATE_LINE, GATE_ROOM = 0x1523B3, 0x1523B8, 0x1523C4  # in FUN_4015234d
+GATE_STEPS = 0x4C8AB0  # VGA's four quality steps: with less buffer left than this, KB a frame at most, compression table
+HD_STEPS = ((0, 128, 133), (8, 110, 146), (6, 100, 150), (4, 92, 155))  # the same of stock Motion JPEG HD, 1280 x 720
 
 # Standard's gains and cross terms: the usual ten tables, and the pair some cameras use instead in P, A, S and M, at
 # every contrast level (FUN_7bc7d896; docs/notes/gf1/README.md). Curves and the 24-byte tables have no second set, but
@@ -243,6 +259,37 @@ def _is_levels(edits: list[tuple[int, bytes]]) -> list[tuple[int, bytes]]:
     return pair
 
 
+def manual_movies() -> list[tuple[int, bytes]]:
+    """The edits that make movies keep the set exposure with the dial on C1: both values with M saved there, one with A or S."""
+    return [(MANUAL_FLAG, bytes.fromhex("8501") + NOP * 4), (MANUAL_KEEP, NOP * 6),
+            *((at, bytes.fromhex("fad00200")) for at in MANUAL_SHOWN)]
+
+
+def movie_buffer(width: int, height: int) -> tuple[int, int]:
+    """Line length and bytes of one of the movie recorder's picture buffers, by the rule that gives all the stock ones."""
+    line = ((width + 128) // 32 + 1) * 32
+    return line, line * (height + 24) * 3 // 2
+
+
+def open_gate(size: str) -> list[tuple[int, bytes]]:
+    """The edits that make Motion JPEG VGA record the whole 4:3 frame at this size, with as many bytes a pixel as stock HD."""
+    if size not in OPEN_GATE:
+        raise Gf1Error(f"no open gate size {size}: want {', '.join(OPEN_GATE)}")
+    width, height = map(int, size.split("x"))
+    line, buffer = movie_buffer(width, height)
+    steps = [(left, round(kb * width * height / (1280 * 720)), table) for left, kb, table in HD_STEPS]
+    # The encoder may fill twice the first step's KB, and the first frame goes here: stock's 256 KB, or as much as that takes.
+    room = max(0x40000, -(-2 * steps[0][1] * 1024 // 0x20000) * 0x20000)
+    return [(GATE_DRIVE, b"\x17"), (GATE_WIDTH, struct.pack("<H", width)), (GATE_HEIGHT, struct.pack("<H", height)),
+            (GATE_BUFFER, struct.pack("<I", buffer)), (GATE_LINE, struct.pack("<H", line)), (GATE_ROOM, struct.pack("<I", room)),
+            (GATE_STEPS, b"".join(struct.pack("<IHH", *step) for step in steps)), (GATE_WINDOW, b"\x10")]
+
+
+def _is_movie(edits: list[tuple[int, bytes]]) -> list[tuple[int, bytes]]:
+    """The edits among these that are what `manual_movies` or `open_gate` makes, if none of theirs is missing."""
+    return [e for change in (manual_movies(), *map(open_gate, OPEN_GATE)) if set(change) <= set(edits) for e in change]
+
+
 def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATCHED_BUILD) -> bytes:
     """The stock update file with `edits` (offset, bytes) made. build=None leaves the header stock: a 1.22
     camera is then expected to refuse the file."""
@@ -251,7 +298,7 @@ def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATC
     original = deframe(stock)[:BODY]
     body = bytearray(original)
     done: list[tuple[int, int]] = []
-    code = _is_levels(edits) + exposure(EXPOSURE_AT)
+    code = _is_levels(edits) + exposure(EXPOSURE_AT) + _is_movie(edits)
     for at, new in edits:
         end = at + len(new)
         if not new or at < 0 or end > BODY:
@@ -325,6 +372,11 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
         out.append("this file changes code (the red and blue black level of each film mode, in photos and their RAW files)")
     if shifted := [mode for mode, at in EXPOSURE_AT.items() if any(at == a for a, _ in edits)]:
         out.append(f"this file changes code (no exposure shift of its own in {', '.join(shifted)})")
+    if any(at == MANUAL_FLAG for at, _ in edits):
+        out.append("this file changes code (movies keep the set exposure with the dial on C1), which has never run on a camera")
+    if any(at == GATE_DRIVE for at, _ in edits):
+        out.append("this file changes code (Motion JPEG VGA records the whole 4:3 frame, larger), which has never run on a camera; "
+                   "the camera will not play these clips")
     usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
     if usual and not pasm:
         out.append(f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "
@@ -362,6 +414,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--levels", type=_mode_levels, action="append", default=[], metavar="MODE=RED,BLUE",
                    help="move a film mode's red and blue black level in photos (a change of code; one up darkens by 1/4 RAW step), "
                    "such as nature=16,-8; repeatable")
+    p.add_argument("--manual-movies", action="store_true", help="movies keep the set exposure with the mode dial on C1: aperture "
+                   "and shutter if M is saved there, one of them with A or S (a change of code)")
+    p.add_argument("--open-gate", choices=OPEN_GATE, metavar="SIZE", help="Motion JPEG VGA records the whole 4:3 frame at this size: "
+                   f"{', '.join(OPEN_GATE)} (a change of code)")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--build", type=lambda s: int(s, 0), default=PATCHED_BUILD,
                    help=f"build word (default {PATCHED_BUILD:#x}); must differ from the image already on the camera")
@@ -401,6 +457,10 @@ def main(argv: list[str] | None = None) -> None:
             a.edit.append(a.bw_tint)
         if a.levels:
             a.edit += levels(dict(a.levels))
+        if a.manual_movies:
+            a.edit += manual_movies()
+        if a.open_gate:
+            a.edit += open_gate(a.open_gate)
         out = patch(raw, a.edit, None if a.stock_header else a.build)
         old, new = deframe(raw), deframe(out)
         for at, b in sorted(a.edit):

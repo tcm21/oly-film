@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import threading
 import urllib.error
 import urllib.request
@@ -18,7 +19,8 @@ from looklab import camera, gf1, gf1colour, gf1slots, looks  # noqa: E402
 from lumixfw import patch as patcher  # noqa: E402
 
 KEPT = gf1slots.SLOTS.read_text(encoding="utf-8")
-TEXT = KEPT.replace("shadows = true", "shadows = false")  # the tests set it themselves, whatever the kept file has
+# The tests set everything under the slots themselves, whatever the kept file has.
+TEXT = re.sub(r'(?m)^(bw|manual|open_gate) = "[^"]*"', r'\1 = ""', KEPT).replace("shadows = true", "shadows = false")
 EMPTY = dict.fromkeys(gf1slots.NAMES, "")
 
 pytestmark = pytest.mark.xdist_group("gf1slots")  # one process: `maker` keeps what it has worked out
@@ -199,6 +201,51 @@ def test_black_levels_only_when_asked_for(maker, tmp_path):
     on = session.preview(0, "vibrant", "Velvia")
     path.write_text(path.read_text(encoding="utf-8").replace("shadows = true", "shadows = false"), encoding="utf-8", newline="\n")
     assert np.abs(on - session.preview(0, "vibrant", "Velvia")).max() > 0.002
+
+
+def with_movies(path, manual="", size=""):
+    text = path.read_text(encoding="utf-8")
+    text = text.replace('manual = ""', f'manual = "{manual}"', 1).replace('open_gate = ""', f'open_gate = "{size}"', 1)
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return path
+
+
+@needs_stock
+@pytest.mark.parametrize("picks", [{}, {"nature": "Portra400"}])
+@pytest.mark.parametrize("manual, size", [("c1", ""), ("", "1344x1008"), ("c1", "960x720")])
+def test_movie_changes_are_built_and_kept(maker, tmp_path, picks, manual, size):
+    path = with_movies(file(tmp_path, **picks), manual, size)
+    got = maker.build(path, tmp_path / "out")
+    data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
+    for wanted, edits in (manual, patcher.manual_movies()), (size, patcher.open_gate(size or "960x720")):
+        assert all(data[at:at + len(new)] == (new if wanted else maker.image[at:at + len(new)]) for at, new in edits)
+    assert len(got["more"]) == bool(manual) + bool(size) and got["slots"][-len(got["more"]):] == got["more"]
+    slots = gf1slots.parse(path.read_text(encoding="utf-8"))
+    assert (slots.manual, slots.open_gate, slots.last_build) == (manual, size, 0x32)
+    session = gf1slots.Session(maker, path, tmp_path / "out")
+    session.save({**EMPTY, "vibrant": "Velvia"}, session.state()["version"])  # as the page does
+    slots = gf1slots.parse(path.read_text(encoding="utf-8"))
+    assert (slots.manual, slots.open_gate, slots.picks["vibrant"]) == (manual, size, "Velvia")
+
+
+@needs_stock
+def test_movies_stay_panasonics_unless_asked(maker, tmp_path):
+    path = file(tmp_path, nature="Portra400")
+    text = path.read_text(encoding="utf-8")
+    old = tmp_path / "old.toml"
+    old.write_text(text[:text.index("[movie]")] + text[text.index("[image]"):], encoding="utf-8", newline="\n")
+    assert gf1slots.parse(old.read_text(encoding="utf-8")) == gf1slots.parse(text)
+    assert maker.build(old, tmp_path / "a")["sha256"] == maker.build(path, tmp_path / "b")["sha256"]
+    data = patcher.deframe((tmp_path / "b" / "GF1__122.bin").read_bytes())
+    for at, new in patcher.manual_movies() + patcher.open_gate("960x720"):
+        assert data[at:at + len(new)] == maker.image[at:at + len(new)]
+
+
+@pytest.mark.parametrize("old, new", [('manual = ""', 'manual = "c2"'), ('manual = ""', "manual = true"), ('open_gate = ""', 'open_gate = "1280x960"'),
+                                      ('open_gate = ""', "full_hd = true")])
+def test_a_bad_movie_section_is_refused(old, new):
+    with pytest.raises(gf1slots.SlotError, match="movie"):
+        gf1slots.parse(TEXT.replace(old, new, 1))
 
 
 @pytest.mark.parametrize("bad", ["shadows = 1", "highlights = true"])

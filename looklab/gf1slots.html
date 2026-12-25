@@ -150,6 +150,7 @@ $("build").addEventListener("click", async () => {
     const got = await (await post("/build", JSON.stringify({ version: state.version }))).json(), b = got.built;
     state = got.state;
     say(`Built image 0x${b.build.toString(16)}: ${b.path}`, "ok", [
+      ...b.more.map(x => `Also in it: ${x}`),
       "Copy it to the top level of the card, eject, put the card back in, and check the copy: " +
         "uv run gf1fw check J:/GF1__122.bin (J: is your card)",
       `The file's sha256 is ${b.sha256}`,
