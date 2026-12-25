@@ -35,4 +35,4 @@ open_gate = "1216x912"
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
-last_build = 0x3a
+last_build = 0x3b

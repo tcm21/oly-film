@@ -44,6 +44,7 @@ def test_what_they_replace():
     old = {gf1.MANUAL_FLAG: "fca9d9330074", gf1.MANUAL_KEEP: "fcabd91d0074", **dict.fromkeys(gf1.MANUAL_SHOWN, "fad00401"),
            gf1.GATE_DRIVE: "14", gf1.GATE_WINDOW: "4b", gf1.GATE_WIDTH: "8002", gf1.GATE_HEIGHT: "e001", gf1.GATE_BUFFER: "803a0900",
            gf1.GATE_END: "fca0646b12742cde03fa708000fca0646b12742c0604",
+           gf1.GATE_VALID: "fca0646b12742c0604fa709000fca0646b1274",
            gf1.GATE_LINE: "2003", gf1.GATE_ROOM: "00000400", gf1.GATE_PART: struct.pack("<4I", 0, 0, 1334, 1000).hex(),
            gf1.GATE_STEPS: steps((0, 48, 112), (16, 40, 138), (12, 36, 146), (8, 32, 152)).hex()}
     for edits in CHANGES.values():
@@ -195,7 +196,7 @@ def test_the_part_of_the_sensor(tmp_path):
 
 
 def frame_ends(img: bytes, tmp_path, early: int = 0, zoom: int = 0) -> dict:
-    """For each sensor mode and shape: the picture's last line, the two lines that end the frame, and all the front end's values.
+    """For each sensor mode and shape: the picture's last line, the two lines that end the frame, the last valid line, and all the front end's values.
     early=1 sets the flag with which stock ends the frame at its top instead; zoom is the digital zoom (0, 2, 3 or 4)."""
     fw, made = Firmware(img), 0x742B0000
     fw.kernel()
@@ -210,9 +211,9 @@ def frame_ends(img: bytes, tmp_path, early: int = 0, zoom: int = 0) -> dict:
             fw.poke(0x74126394, 1, 1)
             fw.poke(0x74276E0A, shape, 2)
             fw.call(0x400B619F, d0=1, a0=made)
-            out[mode, shape] = fw.peek(made + 0x12A, 2), fw.peek(0x7412C66C, 4), fw.peek(0x7412C5D8, 0x340)
+            out[mode, shape] = fw.peek(made + 0x12A, 2), fw.peek(0x7412C66C, 4), fw.peek(0x7412C65A, 2), fw.peek(0x7412C5D8, 0x340)
     fw.run(tmp_path)
-    return {k: (*struct.unpack("<3H", last.raw + end.raw), rest.raw) for k, (last, end, rest) in out.items()}
+    return {k: (*struct.unpack("<4H", last.raw + end.raw + valid.raw), rest.raw) for k, (last, end, valid, rest) in out.items()}
 
 
 @needs_stock
@@ -227,13 +228,26 @@ def test_the_frame_ends_after_the_picture(tmp_path, zoom):
     assert old[2, 0x307][1:3] == new[2, 0x307][1:3] == (990, 1030)
     assert zoom or (new[2, 0x10E][0], new[2, 0x307][0]) == (1031, 931)
     assert {k for k in old if old[k] != new[k]} == {(2, shape) for shape in (0x10E, 0x20A, 0x409)}  # mode 2 is Motion JPEG's
-    for k, (last, end, latch, rest) in new.items():
+    for k, (last, end, latch, _, rest) in new.items():
         if k[0] in (0, 1, 2):
             assert last < end < latch < (646 if k[0] == 0 else 1292)
         at = 0x7412C66C - 0x7412C5D8  # nothing but the two lines is changed
-        assert rest[:at] + rest[at + 4:] == old[k][3][:at] + old[k][3][at + 4:]
+        assert rest[:at] + rest[at + 4:] == old[k][4][:at] + old[k][4][at + 4:]
     assert frame_ends(changed("1216x912"), tmp_path, 1, zoom) == (top := frame_ends(without, tmp_path, 1, zoom))
     assert top[2, 0x10E][1:3] == (18, 36)
+
+
+@needs_stock
+@needs_toolchain
+@pytest.mark.parametrize("zoom", (0, 2, 3, 4))
+def test_the_valid_lines_reach_the_sensors_last_row(tmp_path, zoom):
+    """Stock's range ends at 1030 in the fine modes, before a 4:3 picture does. The sensor's last row is at 42 + 3092 / 3 = 1072."""
+    without = changed("1216x912", without=gf1.GATE_VALID)
+    old, new = frame_ends(without, tmp_path, 0, zoom), frame_ends(changed("1216x912"), tmp_path, 0, zoom)
+    assert old[2, 0x10E][3] == 1030 and new[2, 0x10E][3] == 1080
+    assert {k for k in old if old[k] != new[k]} == {(2, shape) for shape in (0x10E, 0x20A, 0x409)}  # so not HD and WVGA
+    at = 0x7412C65A - 0x7412C5D8  # nothing but this one line is changed
+    assert all(new[k][4][:at] + new[k][4][at + 2:] == old[k][4][:at] + old[k][4][at + 2:] for k in old)
 
 
 def recorder(fw: Firmware, size: int) -> dict:
