@@ -18,7 +18,7 @@ the camera (image 0x35, GF1 test 7, below).
 - With auto white balance `FUN_7bc7c50f` works out the red and blue gains, and **when the film mode is 4 (Nostalgic) multiplies them by two bytes and divides by 100**: red RAM 0x740093AC, file 0x7F96F8, stock 108; blue
   the byte after it, stock 90. So Panasonic's Nostalgic has red +8 % and blue -10 %. The test at 0x7BC7C957 is `cmp 4`; the other film modes have nothing like it. My Color effect 1 has its own pair (0x7F9702: 108, 65).
 - Each byte is named once in the image, by that function. The place is in the block copied to RAM at boot and outside what an update keeps from the camera (0x7F4000 to 0x7F6DFF), like the film tables.
-- Live view (parameters 0 and 1) and photos (3, and 4 when bit 3 of 0x74275E88 is set, which is probably flash) both go through it. In live view the light estimate that blends the tungsten and daylight colour tables is worked out again from the changed gains; for photos it is not.
+- Live view (parameters 0 and 1) and photos (3, and 4 when bit 3 of 0x74275E88 is set, which is probably flash) both go through it. In live view the light estimate that blends the tungsten and daylight colour tables is worked out again from the gains changed by these two bytes; for photos it is not. A look has 100, 100 there, and the gains of section 3 come later, so this does not touch looks.
 - **The other white balance settings do not get it, with one exception:** parameters 2 and 5 take the gains from `FUN_7bc77ffb` and skip the multiplication. The photos agree: in tests 2 to 6 every shot has a preset, and Nostalgic's RAW files
   have the same gains as Standard's (508, 263, 370 in daylight; 341, 263, 547 incandescent).
 - The exception, by the code (`FUN_7bc7be59`): a photo with setting 2, 3, 6, 7 or 10 and that flag set takes parameter 4, so it gets the two bytes as well. A white balance adjustment set by hand would then add to them. Settings
@@ -79,4 +79,4 @@ The same scene, contrast 0, fixed exposure per film mode, RAW + JPEG (P1050052 t
 - The camera's own adjustment still works: A5 gives +8.9 %, -7.4 %, as its table says (279 and 237 of 256). So does the bracket: one shot plain, one amber, one blue.
 - **Colours, daylight preset, about 3800 patches of a colourful scene:** Teal Orange in Dynamic is 1.5 of 255 from the model and 2.2 from the look on average (strong reds 10); Bleach Bypass in Nostalgic 0.5 and 0.7. In test 5, another
   scene in lamp light, they missed the look by 12.7 and 15.2. So the corrected colour model (test 6) is right on the camera.
-- Not measured: live view, My Film, flash photos. Movies: right in Nature (GF1 test 9).
+- Live view: the same warmth against Standard by the code ([README.md](README.md), "The looks in live view"), not yet seen on the camera. Not measured: My Film, flash photos. Movies: right in Nature (GF1 test 9).

@@ -102,8 +102,8 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
   or 104, 86, 118, 113 (second), each divided by 128, and adds 24, 4, -4, -16 to the cross terms. File 0x7F8C00 to 0x7F8C5F, the same for modes 0 to 5; the other
   modes are left alone.
 - **White balance past 272** (0x74275E1A) lowers the first gain only, down to 116/128 from 286 on.
-- **Live view gains are not the stills' gains:** they are also multiplied by 125/128 and by 0x74275DBC / 100 (100 at start), and by 224/255 when
-  0x74275ADC is 1 and a second byte is 0. So a live view on the screen is not an exact measure of a photo's saturation.
+- **Live view gains are not the stills' gains:** they are also multiplied by 125/128. The two other factors are no loss of saturation (corrected Dec 25): 0x74275DBC / 100 goes with the brightness of live view (0x74275DB0 / 128, `FUN_7bc5c8f2`; never above 128 in its table),
+  and 224/255, when 0x74275ADC is 1, comes with 219/255 and + 16 for brightness, so it is the usual video range. The clips agree: AVCHD starts at 16, Motion JPEG uses 0 to 255. Next section.
 - **A switch that turns the film mode's colours off for stills:** with bit 0x200 of 0x74276CB2 set (not identified), the four gains are all 0x40, the cross terms 0x28,
   0x28, 0x54, 0x54, and the 12 + 12 values are off. A patched colour table would then do nothing.
 - The 12 + 12 values also have an on bit, bit 0 of file 0x7F975A. It is 1 in Panasonic's file, so they are in use.
@@ -112,6 +112,20 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 - My Color changes the saturation bytes too: effect 9 by its own setting (-5 to 5), effects 0, 1 and 7 by fixed values.
 
 So test shots for matching colours need sRGB, Intelligent exposure off, one fixed white balance and no My Color.
+
+**The looks in live view (Dec 25, by the code; not yet seen on the camera)**
+
+The camera's own functions for live view (`FUN_7bc86081`, `FUN_7bc7e061`, `FUN_7bc98888`, called by `FUN_7bc48ee8`) and for a photo (`FUN_7bc860f4`, `FUN_7bc7e0c1`, `FUN_7bc98929`, called by `FUN_7bc4ab07`) ran in the simulator for the nine film modes and
+seven white balance presets, in P with contrast and saturation 0, with Panasonic's image and with 0x3C, both with the author's camera's own adjustment data (`flashtest/gf1/19-live-view/chains.py`, `looks.py`). With junk in memory before each
+run, and with the photo first, the colours come out the same (`order.py`). What they hand to the image hardware:
+
+- **The same in live view and photo, in every case:** tone curve, the 12 + 12 values, cross terms, the fixed colour of black and white.
+- **Saturation:** the four gains are 2 to 4 % lower in live view, 3 steps at most, about 2 of 255 on a strong colour. Panasonic's own film modes have the same gap.
+- **White balance:** live view has its own base values, up to 5 % from the photo's, in every film mode alike. Whether that shows is not known: it may only make up for the other way the sensor is read. A look's warmth against Standard is the same in both, to 0.8 % at worst.
+- **Not in live view:** a look's shadow tint by black levels (only Velvia has one; 13-toning.md). It is worth about 2 of 255 on dark greys.
+- **Movies very likely use the live view functions:** the photo ones run only for a shot, and AVCHD clips have the video range that only the live view branch makes. GF1 test 9 (Portra 400 in a Motion JPEG clip, 2 of 255 from the model) then measured this
+  path once already, and the looks should reach AVCHD too.
+- Not covered: auto white balance (its sensor statistics are not in the simulator), sharpness and noise reduction (they differ, not part of a look), what the screen itself does, and the brightness of live view, which need not be the photo's.
 
 **Measured on the camera (Dec 23, GF1 test 2: a 192 patch chart on a monitor, six film modes, daylight white balance)**
 
