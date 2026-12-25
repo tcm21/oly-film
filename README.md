@@ -1,7 +1,12 @@
 # oly-film
 
-Film looks for Olympus cameras, flashed into the camera's firmware. Done so far: the PEN E-P2 on firmware 1.3
-(the rest of this page). Started: the XZ-1 (`cameras/xz1/`, firmware 1.5), with its first looks flashed. Status of both: [docs/notes/README.md](docs/notes/README.md).
+Film looks for Olympus cameras, flashed into the camera's firmware, and an experiment on a Panasonic. Status of each camera: [docs/notes/README.md](docs/notes/README.md).
+
+| Camera | State |
+|---|---|
+| Olympus PEN E-P2, firmware 1.3 | Done: most of this page |
+| Olympus XZ-1, firmware 1.5 | Works: looks picked by the picture mode, grain, menu rows ([docs/notes/xz1/](docs/notes/xz1/README.md)) |
+| Panasonic Lumix GF1, firmware 1.22 | Works, as an experiment: looks in its film modes ([below](#panasonic-lumix-gf1)) |
 
 ## Warning: use at your own risk
 
@@ -11,7 +16,7 @@ and notes are provided as they are, without any warranty (see `LICENSE`). **The 
 damage to your camera, memory cards, photos or anything else, including a bricked camera.** Back up what you need,
 read the notes first (start with [docs/notes/README.md](docs/notes/README.md) and the card flash procedure in
 [docs/notes/common/03-card-flash-procedure.md](docs/notes/common/03-card-flash-procedure.md)), and flash only if you accept
-that risk. The code has run only on the PEN E-P2 with firmware 1.3 and on the XZ-1 with firmware 1.5, where the first film looks are flashed (Dec 23, `docs/notes/xz1/`), and patched images with film looks run on one Lumix GF1 with firmware 1.22 (Dec 24, `docs/notes/gf1/`).
+that risk. The code has run only on the PEN E-P2 with firmware 1.3 and on the XZ-1 with firmware 1.5, and patched images run on one Lumix GF1 with firmware 1.22.
 
 This is an independent project, not made, approved or supported by Olympus, OM Digital Solutions or Panasonic.
 Their firmware images are not included and must not be redistributed.
@@ -24,7 +29,7 @@ Their firmware images are not included and must not be redistributed.
   menu-row code is still in `olyfw/menurow.py` (it moves under `cameras/ep2/` when a second camera needs one).
 - `olyfw/`: the image builder (`uv run olyfw --camera ep2 build ...`; `ep2fw` is the old name of the command).
   `looklab/`: the looks, `.cube` / XMP export and the editor (old name `ep2look`). `plugin/`, `sdk/`: the plugins
-  and their runtime (so far E-P2 only). `looks/`, `card/`, `tests/`, `docs/`.
+  and their runtime (the XZ-1's plugins start with `xz`). `looks/`, `card/`, `tests/`, `docs/`.
 - Panasonic GF1 work is kept apart from the Olympus code: see the next section.
 - `docs/notes/`: the project notes: status of each camera, the camera-test log, how each feature works, what failed and what is open (start with [docs/notes/README.md](docs/notes/README.md)).
 - Not in this repository: the stock firmware images (Olympus's files, never committed; put them under `../firmware/<camera>-<version>/`, see the build section), and the author's own research folders (Ghidra project, test cards, analysis scripts). Notes that mention `flashtest/`, `research/` or `tools/` mean those.
@@ -34,18 +39,32 @@ camera that has no image builder yet.
 
 ## Panasonic Lumix GF1
 
-An experiment, not an Olympus camera: the E-P2 and XZ-1 camera tests and hashes do not cover it. Code in `lumixfw/`, tests in `tests/gf1/`, analysis scripts in `../tools/gf1/`, notes in `docs/notes/gf1/`.
+An experiment, not an Olympus camera: the E-P2 and XZ-1 camera tests and hashes do not cover it. Code in `lumixfw/`, tests in `tests/gf1/`, analysis scripts in `../tools/gf1/`, notes in [docs/notes/gf1/](docs/notes/gf1/README.md).
 
-- `lumixfw/patch.py` (`uv run gf1fw`): byte patcher for the Panasonic GF1 1.22 update file, a separate format. One patched image ran
-  on a camera; see `docs/notes/gf1/README.md`.
-- `looklab/gf1.py` and `gf1colour.py`, which stay in `looklab/` because they use the looks and the E-P2 camera model (`uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>`): a look's tone and
-  colour as a GF1 film mode's curves and colour tables, in a text file for `gf1fw patch --edits`. Do not commit those files: they are computed from
-  the cameras' own curves. Same limits.
-- `looks/gf1.toml`: which look each GF1 film mode gets. Edit it by hand, or with `uv run looklab gf1pick [GF1 JPEG ...]`, a page on this computer that also shows the looks on
-  photos taken in Standard, contrast 0. `uv run looklab gf1build` (or the page's button) makes `out/gf1/slots/GF1__122.bin`, each time with the next build number. Code: `looklab/gf1slots.py`.
-- `lumixfw/ahx.py` (`uv run gf1ahx`): GF1 recovery file from the stock file or a backup. Same limits.
-- `lumixfw/usbread.py` (`uv run --group usb gf1usb`): read-only backup of a GF1's flash over USB. Used on a GF1;
-  see `docs/notes/gf1/10-recovery.md`.
+Works on one camera (image 0x37, Dec 25):
+
+- **A look in each film mode.** Eight slots: six colour film modes, and two black and white ones for the tone of a black and white look. No loader and no plugin: the looks are the film modes' own curves and colour tables. A change of look is a flash.
+  Portra 400 on a colour chart is about 3 of 255 from the look on average, in daylight and in lamp light; strong reds, blues and cyans miss most.
+- **A look's warmth and toning,** by small changes of code (`gains.S`, `levels.S`). See [What each camera applies](#what-each-camera-applies).
+- **Grain without a flash:** NOISE REDUCTION -2 at ISO 1600 to 3200 leaves most of the sensor's own noise, nearly all in brightness (GF1 test 13, [docs/notes/gf1/11-grain.md](docs/notes/gf1/11-grain.md)). Its size cannot be chosen. There is no grain at low ISO.
+- **Backup and recovery:** the whole flash read over USB, and written back from the card with keys held at power-on. This does not help after a flash that stopped halfway.
+- Not tried: the looks in live view and movies.
+
+How to use it, from the repository's root:
+
+1. Back up the camera first: `uv run --group usb gf1usb read --stock <GF1__122.bin>`, and make a recovery file from the backup with `uv run gf1ahx make` ([docs/notes/gf1/10-recovery.md](docs/notes/gf1/10-recovery.md)).
+2. Pick the looks in `looks/gf1.toml`, by hand or with `uv run looklab gf1pick [GF1 JPEG ...]`: a page on this computer that shows them on photos taken in Standard, contrast 0. Looks saved in the look editor can be used too.
+3. `uv run looklab gf1build` (or the page's button) makes `out/gf1/slots/GF1__122.bin`. It counts the build number up each time, since the camera takes only an image with another number than its own.
+4. Copy the file to the card, put the card back in and check the copy with `uv run gf1fw check`. Then install it from the camera's update question in playback, with a full battery.
+   Panasonic's own file goes back on the same way.
+
+The tools:
+
+- `looklab/gf1slots.py`, `gf1.py`, `gf1colour.py`: the slots, a look's tone as curves, its colour as colour tables. They stay in `looklab/` because they use the looks and the E-P2 camera model. `uv run looklab gf1` converts a single look to a text file.
+  Do not commit such files: they are computed from the cameras' own curves.
+- `lumixfw/patch.py` (`uv run gf1fw`): patches and checks the update file, a separate format. It changes the film modes' tables and a few known pieces of code, nothing else.
+- `lumixfw/usbread.py` (`uv run --group usb gf1usb`): read-only backup of the flash over USB.
+- `lumixfw/ahx.py` (`uv run gf1ahx`): recovery file from a backup or the stock file.
 
 ## The E-P2
 
@@ -201,9 +220,9 @@ change to what a camera applies.
 | **Applied** | **9** | **9** | **9** |
 | Looks from a card file (`FILMFX.LKS`) | Yes, the same 9 | No | No |
 
-- The Olympus cameras add grain at the level set in the menu (on the XZ-1 also in `FILMFX.CFG`), not the look's own.
+- The Olympus cameras add grain at the level set in the menu (on the XZ-1 also in `FILMFX.CFG`), not the look's own. The GF1 adds none; its NOISE REDUCTION setting decides how much of the sensor's noise stays.
 - The GF1's black and white film modes take the tone only, not the matrix or saturation. One tint for all of them can be set by hand (`bw` in `looks/gf1.toml`).
-- The GF1's warmth and toning need a change of code (`lumixfw/gains.S`). They work on a camera (GF1 test 7, Dec 24); the black and white tint is measured on Panasonic's own setting (Dec 25), not yet built into an image. A second one (`lumixfw/levels.S`), tints the shadows of photos apart from the highlights (GF1 test 8, Dec 25: right on the camera). It changes the RAW files too, so it is off by default.
+- The GF1's warmth and toning need a change of code (`lumixfw/gains.S`). They work on a camera (GF1 test 7, Dec 24); the black and white tint is measured on Panasonic's own setting (Dec 25), not yet built into an image. A second one (`lumixfw/levels.S`) tints the shadows of photos apart from the highlights (GF1 test 8, Dec 25: right on the camera). It changes the RAW files too, so it needs `shadows = true` in `looks/gf1.toml` (on in the file kept here).
 - On the GF1, auto exposure has a shift of its own in Vibrant (+1/3 stop), Smooth (-1/3) and Smooth B&W (+2/3). A build takes it out of a slot that holds a look (GF1 test 11, Dec 25: right on the camera).
 - `wb_shift` is not counted: it only records the recipe's value.
 
