@@ -34,7 +34,7 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 - Why this is read as the tone curve: the slopes fall from shadows to highlights like a gamma curve. All 29 curves listed for modes 0 to 5 share one segment layout, and the slopes move steadily from level to level. The flags that switch the curve on are 1 in the file for both live view and stills.
 - Nine modes fits the menu's six colour and three black and white modes, and 6, 7 and 8 are the black and white ones: they get colour kind 3, whose fixed colour is (0, 0). Names: next section.
 - There is one curve per mode, not one per colour channel.
-- **Movies:** how the sensor is read for them; manual exposure on C1 and open gate, in `gf1fw` and tested in the simulator only (Dec 25, no image built); a plan for 1080p: [15-video.md](15-video.md).
+- **Movies:** how the sensor is read for them, measured with a chart (GF1 test 9: the looks reach movies too); manual exposure on C1 and open gate, in `gf1fw` and tested in the simulator only (Dec 25, no image built); a plan for 1080p: [15-video.md](15-video.md).
 - The film mode also moves auto exposure: Vibrant +1/3 stop, Smooth -1/3, Smooth B&W +2/3, seen on the camera ([14-cross-check.md](14-cross-check.md)).
 
 ### Which number is which film mode (Dec 19)
@@ -134,7 +134,7 @@ The whole path fits one model. R', G', B' are the RAW values after white balance
 - **Test 4 (Dec 24): the tungsten tables mean the same.** New shots of a more muted chart, 182 patches in six modes with incandescent white balance: with the tungsten tables and test 2's scales the colour miss is 1.7 (median),
   with the daylight tables 3.1, both with the 3x3 matrix fitted again; that matrix is nearly the daylight one. The scales fitted freely come out alike (gain 1.03, saturation 0.94, hue 1.10, start 19 degrees; cross terms 1.40 and 0.84,
   less certain). New daylight shots, nothing fitted: 2.1.
-- Not measured: the blend between the two tables (about 3200 K to 5000 K), live view, movies.
+- Not measured: the blend between the two tables (about 3200 K to 5000 K), live view.
 
 **Likely before test 2 (kept for the reasons)**
 

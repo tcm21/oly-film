@@ -28,14 +28,30 @@ Best order: manual exposure and a small open gate size in one image, then the fu
 
 - The frame rates are 54 MHz / (1394 clocks x lines): 59.97, 29.98 and 25.02. The 54 MHz is worked out from that fit, not read.
 - The sensor module (`FUN_4010a6e7`, `FUN_4010b10a`) gets the drive and the shutter, never the aspect ratio. So it sends all 1000 lines, and the 16:9 band is cut out afterwards. That is why open gate needs no new sensor program.
-- **So stock VGA movies should already show the whole 4:3 picture,** only from the coarse drive. To be checked with a clip.
+- **Stock VGA movies already show the whole 4:3 picture,** only from the coarse drive (GF1 test 9, below).
 - **Why real 1080p is out of reach:** a line at full resolution takes 2925 clocks (54 µs; magnified live view, 616 lines, 30 fps) or 2960 (stills). 1125 such lines take 61 ms: 16 fps. No drive reads 1 in 2. A faster one would need the maker's
   register list of the sensor.
-- Whether "1 in 3" skips or adds up the others is not known. GF1 test 9 tells by the strength of the false lines: strong if skipped, very weak if added up. Reading the full height takes about 26 ms from top to bottom.
+- **The coarse drive skips lines, the fine one very likely averages three (GF1 test 9).** VGA's false lines have 0.6 of the chart's contrast. In HD and SH they have under 0.1, fade out just where the chart has as many lines as the sensor reads, and come back on both
+  sides, as averaging does. The columns are averaged in both. So open gate should have not only more lines than stock VGA, but far less moiré and noise.
+- Reading the full height takes about 26 ms from top to bottom.
+
+**Measured in GF1 test 9 (Dec 25, image 0x37, no flash; a chart on a screen, `flashtest/gf1/09-movies/`)**
+
+| Mode | Part of the 4:3 photo | Sensor lines on a 4:3 height | KB a frame |
+|---|---|---|---|
+| Motion JPEG VGA | 100 % x 99 % | 584 | 42 |
+| Motion JPEG WVGA | 100 % x 74 % | 972 | 45 |
+| Motion JPEG HD | 100 % x 74 % | 975 | 129 |
+| AVCHD SH | 100 % x 74 % | 977 | 62 at 60 frames a second, each picture twice |
+
+- The two counts are 5 : 3, as the drive table says. They are 2.5 % below 600 and 1000, and the columns (990) 1 % below 1000: a picture leaves out some lines and columns at its edges, and is about 1 % taller than true.
+- **M is ignored in movies:** f/8 with 1/250 and with 1/30 both gave f/5.6 at 1/100 (the tags, and the clock strip on the chart), and the same brightness.
+- **The looks reach movies, warmth included:** Portra 400 in Nature, in Motion JPEG HD, is 2 of 255 from the model on average; Panasonic's own Nature would be 15 off.
+- **On Motion Picture P the shutter button starts a movie** instead of taking a photo.
 
 ## 1. Manual exposure
 
-**What stock can do:** Motion Picture P (shooting mode 0x47) takes the aperture from the dial. With Flicker Reduction it becomes mode 0x48, with a fixed 1/100 s. Every other mode is automatic once a movie runs.
+**What stock can do:** Motion Picture P (shooting mode 0x47) takes the aperture from the dial. With Flicker Reduction it becomes mode 0x48, with a fixed 1/100 s. Every other mode is automatic once a movie runs (seen in GF1 test 9).
 
 **What is there but unused**
 
@@ -121,13 +137,13 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
 
 ## Order of work
 
-1. **Clips, no flash** (GF1 test 9, `flashtest/gf1/09-movies/`): stock clips and stills of a chart on a screen. Its lines get finer along a scale, and the false lines open where the chart has as many as the sensor reads: 600 expected of VGA, 1000 of the
-   others. `read.py` there takes that number, the part of the scene and the shutter time from the clips; it was right on simulated shots (Dec 25). **Stop** if VGA does not show the same picture as a 4:3 photo: then the drive table is read wrongly.
+1. **Clips, no flash: done Dec 25** (GF1 test 9, results above). The chart's lines get finer along a scale, and the false lines open where it has as many as the sensor reads. `read.py` in `flashtest/gf1/09-movies/` takes that number, the part of the scene, the
+   colours and the shutter time from a clip. Use the same chart for the images below.
 2. **Code, no camera: done Dec 25.** `gf1fw patch --manual-movies --open-gate 960x720` (or 1216x912, 1344x1008), and `manual` and `open_gate` under `[movie]` in `looks/gf1.toml`, both off, so `gf1build` gives the same file as before. Each change is
    taken whole and with its exact bytes, or refused. The tests run whole functions of the camera, with and without the change, with all of the firmware in the simulator's memory (`tests/gf1/fwsim.py`).
 3. **First image** (needs the author's go-ahead; the looks of 0x37, the next build number): C1 manual, and open gate at 960 x 720, which stays below stock HD's data rate. Set the two options, then `uv run looklab gf1build`. Use film mode Standard for the clips.
    - Manual passes if exposure holds still while panning from dark to bright **with ISO set, not AUTO**, the chart's clock strip shows the set shutter at 1/30 and 1/60, and the rear dial changes the brightness during a clip. With AUTO the brightness depends on what the ISO last was.
-   - Open gate passes if the picture is the 4:3 photo's and the chart's false lines move from 600 to 1000, once from C1 and once from P. **Stop** if lines are torn or missing at the top or bottom: then the sensor does not send all 1000.
+   - Open gate passes if the picture is the 4:3 photo's and the chart's false lines move from 584 to about 975 and get weak, once from C1 and once from P. **Stop** if lines are torn or missing at the top or bottom: then the sensor does not send all 1000.
 4. **Second image:** 1344 x 1008. Passes with 5 minutes without a break in a detailed scene. If the card is too slow, lower the KB first, then the size.
 5. **Third image, a trial:** 1080p by way A, against 720p on the same chart.
 
@@ -155,9 +171,9 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
 
 ## Not known
 
-- Whether photos can still be taken in C1: very likely as in Motion Picture P, since one test decides for both. GF1 test 9 asks for that on the stock camera. What the menus change there was not traced.
+- Whether photos can still be taken in C1: very likely not, as the shutter button starts a movie in Motion Picture P and one test decides for both. What the menus change there was not traced.
 - Whether the H.264 encoder takes 1920 x 1080 on this body, and whether 24 fps could be had: the sensor has a program of its own for 25, so it may not be one number.
-- Whether the film modes' looks and warmth reach movies (the clips of step 1 show it).
+- Whether the looks reach AVCHD movies too (test 9 saw them in Motion JPEG).
 - The stock GH1 1.32 image could be compared for its movie dial code. Not needed for this plan, and it would be a download.
 
 Tools and the full decompiled text: `research/gf1/video/` (`fn.py show|grep|who`, `gf1.py refs|dump`, `dis.sh`), not in git.

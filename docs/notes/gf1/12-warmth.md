@@ -47,7 +47,7 @@ the camera (image 0x35, GF1 test 7, below).
 - **No sum over the changed block:** file 0x510000 to 0x6AB900, never changed on a camera before, is copied to RAM word by word (`FUN_400010e4`) and then jumped to (`FUN_40000700`). The other places that name its ends were read too: none
   adds it up.
 - The black and white modes keep 128: a gain there would change the brightness of colours, not tint them.
-- Left as Panasonic has it: My Color, which leaves the function earlier, and film mode numbers 9 and 10 (probably My Film; if they are not turned into a real mode first, they get no warmth). Movies: not looked at.
+- Left as Panasonic has it: My Color, which leaves the function earlier, and film mode numbers 9 and 10 (probably My Film; if they are not turned into a real mode first, they get no warmth). Movies get it (GF1 test 9, [15-video.md](15-video.md)).
 - The page's preview shows the gains, by the RAW-to-RGB matrix of the chart tests.
 
 ## Camera check, no flash: passed (Dec 24, image 0x33)
@@ -79,4 +79,4 @@ The same scene, contrast 0, fixed exposure per film mode, RAW + JPEG (P1050052 t
 - The camera's own adjustment still works: A5 gives +8.9 %, -7.4 %, as its table says (279 and 237 of 256). So does the bracket: one shot plain, one amber, one blue.
 - **Colours, daylight preset, about 3800 patches of a colourful scene:** Teal Orange in Dynamic is 1.5 of 255 from the model and 2.2 from the look on average (strong reds 10); Bleach Bypass in Nostalgic 0.5 and 0.7. In test 5, another
   scene in lamp light, they missed the look by 12.7 and 15.2. So the corrected colour model (test 6) is right on the camera.
-- Not measured: live view, movies, My Film, flash photos.
+- Not measured: live view, My Film, flash photos. Movies: right in Nature (GF1 test 9).
