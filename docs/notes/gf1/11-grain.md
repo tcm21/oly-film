@@ -1,8 +1,13 @@
 # GF1: grain
 
-Dec 24, 2026. Question from the author: how to get film grain on the GF1? Read from the 1.22 firmware; nothing here has been tried on a camera.
+Dec 24, 2026. Question from the author: how to get film grain on the GF1? Read from the 1.22 firmware; the camera's own setting was measured on Dec 25 (GF1 test 13).
 
 ## Answer
+
+**Use the camera as it is: NOISE REDUCTION -2 at ISO 1600 to 3200, best in black and white (GF1 test 13).** It leaves fine grain in brightness with little colour noise. Switching the noise reduction off would add only about a fifth to a
+half more, so the edit below is not worth a flash for now.
+
+What was thought before the test:
 
 The GF1 has no grain effect: no such text or menu in the firmware (searched as ASCII, UTF-16 and Shift-JIS). Three ways, the easiest first:
 
@@ -28,7 +33,7 @@ The GF1 has no grain effect: no such text or menu in the firmware (searched as A
 - Two hardware blocks take the strengths, four values each: `FUN_7bc9cead` (first ratio, block +0x108) and `FUN_7bc9eb1f` (second ratio, block +0x114). Which is brightness and which is colour noise is not known.
 - Strengths by ISO, eight steps of one stop, blended between them (`FUN_7bca5250`). For photos: first block 0 but for 4 at the seventh step (file 0x7F7400), and 4 at +1 and +2 where the table has 0; second block 0 up to the fifth
   step, then 255 (0x7F7600). If the first step is ISO 50, the second block starts between ISO 800 and 1600. The ISO of the first step is not traced.
-- So below about ISO 800 the setting should change next to nothing. Other processing steps were not read: the camera may also reduce noise elsewhere, where this setting does not reach.
+- So below about ISO 800 the setting should change next to nothing (wrong for ISO 800: test 13; ISO 200 and 400 were not tried). Other processing steps were not read: the camera may also reduce noise elsewhere, where this setting does not reach.
 
 ## The edit (not built)
 
@@ -36,7 +41,22 @@ The GF1 has no grain effect: no such text or menu in the firmware (searched as A
 - With a second word at 0x7F8DEC (such as 0x0101) only the first block goes to 0 and the other stays normal.
 - `gf1fw` refuses these places now (not a film mode table). They are plain data in the area an update writes; the recovery path does not read them.
 
-## Test first, no flash
+## GF1 test 13: measured (Dec 25)
+
+Standard, nine shots. Noise in flat mid tones, standard deviation of 255; "kept" is the brightness noise at half size against the RAW rendered without any noise reduction:
+
+| ISO | -2: brightness, colour, kept | 0 | +2 |
+|---|---|---|---|
+| 800 | 3.3, 0.5, 88 % | 2.8, 0.3, 74 % | 2.0, 0.3, 54 % |
+| 1600 | 4.4, 0.6, 71 % | 3.0, 0.4, 49 % | 2.0, 0.3, 33 % |
+| 3200 | 6.5, 0.9, 60 % | 5.0, 0.4, 48 % | 3.4, 0.4, 38 % |
+
+- The setting does scale the brightness noise reduction, already at ISO 800.
+- **Colour noise is nearly all removed at every setting** (2 to 9 % kept), so another step does that, out of this setting's reach. In deep shadows at ISO 3200 and -2 some colour specks show.
+- The grain is fine: neighbours match by 0.6 at 1 pixel, 0.1 at 2 pixels. The size cannot be chosen.
+- None instead of -2: at most 1 / kept, so up to 1.1, 1.4 and 1.7 times as strong; from the steps between the settings rather 1.2 to 1.4. The camera's sharpening is in the JPEG numbers, not in the RAW ones.
+
+## The test as planned
 
 One scene with a plain wall, Standard, A mode, RAW + JPEG: ISO 800, 1600 and 3200, each with NOISE REDUCTION -2, 0 and +2 (nine shots). It shows what the setting does now, from which ISO, and how much noise the RAW still has to give.
 

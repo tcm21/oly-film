@@ -114,8 +114,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **GF1 test 8 passed (Dec 25): image 0x36**, sha256 `465ea22a...68e628`, `out/gf1/levels-0x36/`. A black level per channel tints the shadows apart from the highlights, as the model says (13-toning.md).
 - **GF1 test 11 passed (Dec 25): image 0x37 is on the camera**, sha256 `51842a89...fb69e95`, `out/gf1/slots-0x37/`. The six looks, Velvia with its shadow tint (13-toning.md), Vibrant and Smooth B&W exposed like Standard (14-cross-check.md), no
   test levels. Photos and script: `flashtest/gf1/11-shadow-tint-exposure/`.
-- **Next** (no flash): the stock movie clips (task 10, GF1 test 9), live view and movies, the nine grain shots ([11-grain.md](11-grain.md)).
-- **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
+- **Next** (no flash): the stock movie clips (task 10, GF1 test 9), live view and movies.
+- **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. **Measured (Dec 25, GF1 test 13): -2 at ISO 1600 to 3200 already gives fine grain in brightness; the edit would add little and is not planned.**
 - **Exposure by film mode (read Dec 24; GF1 test 10, Dec 25, no flash: all nine film modes as the code says):** [14-cross-check.md](14-cross-check.md). Auto exposure aims 1/3 stop higher in Vibrant, 2/3 higher in Smooth B&W and 1/3 lower in Smooth, so Velvia
   and HP5 come out too bright in P, A and S. Corrected since image 0x37 (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
 - Not started: task 6 below.
