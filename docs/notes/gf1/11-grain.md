@@ -39,3 +39,31 @@ The GF1 has no grain effect: no such text or menu in the firmware (searched as A
 ## Test first, no flash
 
 One scene with a plain wall, Standard, A mode, RAW + JPEG: ISO 800, 1600 and 3200, each with NOISE REDUCTION -2, 0 and +2 (nine shots). It shows what the setting does now, from which ISO, and how much noise the RAW still has to give.
+
+## Fovea's way (grain added to the raw image): is it feasible? (Dec 25, read only)
+
+**Verdict: possible in principle, not fast enough to be worth it as it is.** The raw image is very likely compressed in the GF1's memory, so the pass would have to unpack and repack every pixel.
+
+**What it costs elsewhere**
+
+| Camera | Raw in memory | Grain on the whole image |
+|---|---|---|
+| E-PL3 (fovea) | 12-bit, two pixels in 3 bytes | 8.5 to 9.2 s on one core, 32 instructions a pixel |
+| E-P2 (test 32) | the same | 5.8 to 9.7 s; 2.5 s only to read and write it |
+
+**On the GF1**
+
+- *For it:* a photo is captured into a frame in memory and developed in a separate step (`FUN_400b39ba`, messages 0x30 to 0x39; `FUN_400b422e`, then `FUN_7bc98929`). So there is a moment for a hook. The flash image has empty places that
+  code could run from: 171,308 bytes at 0x4E62D4, 42,508 at 0x6A12F4, 32,734 at 0x758022.
+- *Against it, 1: the raw is compressed.* The pool for photo frames (pool 1 at file 0x4D7854 + 0x24, taken by `FUN_400cae69`) has eight frames of 16 MB. 4060 x 3016 pixels are 17.5 MB at 12 bits, and 13.3 MB in Panasonic's format of 14 pixels
+  in 16 bytes. The RW2 files have 16.016 bytes for 14 pixels. That the frame already has this format is concluded from the sizes, not seen.
+  In it, most pixels are stored as a difference from the one before, with a shared shift, so a pixel cannot be changed alone.
+- *Against it, 2: the frames are not at plain addresses.* They are at virtual addresses (0x40000000, 0x50000000 ...) with 1 MB pages mapped by registers at 0x9C00F000 and 0x9C00F200. The processor would have to look every page up.
+- *Against it, 3: no loader.* Every version of the code would be a flash, and a hang in this place would stop the camera on every photo.
+- **Time, estimated:** 6 to 10 s if the raw were as simple as on the E-P2 and the processor alike; two to three times that with unpacking and repacking, so 15 to 30 s for each photo. The GF1's processor speed was not measured, and no second
+  processor that could help was looked for.
+
+**Cheaper ideas, not looked into further**
+
+- Changing the stored differences in pairs (+n on one, -n on the next of the same colour) would move one pixel without unpacking. Perhaps as quick as fovea's pass; the strength would follow the block's shift, not the brightness.
+- Letting the hardware blend, as on the XZ-1 (0.37 s). The firmware has a menu text MULTI EXPO. (0x39FDD2) and AUTO GAIN; whether the GF1 shows that item is not checked. If it does, the hardware can add two raw images.
