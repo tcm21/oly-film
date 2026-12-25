@@ -21,7 +21,7 @@ from lumixfw import patch as patcher  # noqa: E402
 
 KEPT = gf1slots.SLOTS.read_text(encoding="utf-8")
 # The tests set everything under the slots themselves, whatever the kept file has.
-TEXT = re.sub(r'(?m)^(bw|manual|open_gate|looks) = "[^"]*"', r'\1 = ""', KEPT).replace("shadows = true", "shadows = false")
+TEXT = re.sub(r'(?m)^(bw|manual|open_gate|looks) = "[^"]*"', r'\1 = ""', re.sub(r"(?m)^menu = \[.*\]", "menu = []", KEPT)).replace("shadows = true", "shadows = false")
 EMPTY = dict.fromkeys(gf1slots.NAMES, "")
 
 pytestmark = pytest.mark.xdist_group("gf1slots")  # one process: `maker` keeps what it has worked out
@@ -404,14 +404,16 @@ def mine(maker):
 
 @needs_stock
 def test_an_image_for_the_card(maker, tmp_path):
-    path = with_card(file(tmp_path, nature="Portra400"), "on")
+    path = with_card(file(tmp_path, nature="Portra400", smooth="Velvia"), "on")
     got = maker.build(path, tmp_path / "out")
     data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
     inside = cardlooks.read(data)
     assert [x.id for x in inside] == [x.id for x in looks.load() if x.id != "Off"]
-    assert data[cardlooks.STATE_AT:][:12] == bytes(9) + b"\1\0\0"  # no look before the card is read
+    first = data[cardlooks.STATE_AT:][:9]
+    assert [inside[n - 1].id if n else "" for n in first] == ["", "", "Portra400", "Velvia", "", "", "", "", ""]
+    assert data[cardlooks.LOAD_AT:][:5] != maker.image[cardlooks.LOAD_AT:][:5]
     assert data[0x7F9C00:0x7FABF7] == maker.image[0x7F9C00:0x7FABF7] and data[0x4A3640:0x4A3C4E] == maker.image[0x4A3640:0x4A3C4E]
-    assert "FILMFX.CFG" in got["slots"][0]
+    assert "until the dial" in got["slots"][-2] or "until the dial" in got["slots"][-1]
     portra = next(x for x in inside if x.id == "Portra400")
     curves, colours = maker.make("nostalgic", maker.find("Portra400"))
     assert portra.curves == b"".join(gf1.encode(c.new) for c in curves) and portra.gain == (131, 123)
@@ -440,20 +442,43 @@ def test_a_trial_image_has_the_picks_and_reads_no_card(maker, tmp_path, mine):
     assert "Standard B&W: AcrosR" in got["slots"]
 
 
+def with_menu(path, *names):
+    path.write_text(path.read_text(encoding="utf-8").replace("\nmenu = []", f"\nmenu = {json.dumps(names)}"), encoding="utf-8", newline="\n")
+    return path
+
+
 @needs_stock
 def test_the_files_for_the_card(maker, tmp_path, mine):
-    path, out = by_hand(with_card(file(tmp_path, nature="Portra400"), "on", "Ortho"), smooth=mine, vibrant=mine), tmp_path / "card"
+    out = tmp_path / "card"
     out.mkdir()
-    (out / "FILMFX.CFG").write_bytes(b"xzlook.vivid=TealOrange\r\n")
+    (out / "FILMFX.CFG").write_bytes(b"xzlook.vivid=TealOrange\r\ngf1look.nature=Velvia\r\n")
+    def menu():
+        lines = (out / "FILMFX.CFG").read_text(encoding="ascii").splitlines()
+        assert lines[0] == "xzlook.vivid=TealOrange" and lines[-1] == "gf1look.name=on"
+        assert [x.split("=")[0] for x in lines[1:-1]] == [f"gf1look.menu{n}" for n in range(1, len(lines) - 1)]
+        return [x.split("=")[1] for x in lines[1:-1]]
+    every = [x.id for x in looks.load() if x.id != "Off"]
+    assert [p.name for p in maker.write_card(file(tmp_path, nature="Portra400"), out)] == ["FILMFX.CFG"]
+    assert menu() == every
+    # a look of your own in a film mode: it is offered too, in place of the last colour look
+    path = by_hand(with_card(file(tmp_path, nature="Portra400"), "on", "Ortho"), smooth=mine)
     assert [p.name for p in maker.write_card(path, out)] == ["FILMFX.CFG", "FILMFX.LKG"]
-    cfg = (out / "FILMFX.CFG").read_text(encoding="ascii").splitlines()
-    assert cfg[0] == "xzlook.vivid=TealOrange" and {"gf1look.smooth=Portra400_2", "gf1look.vibrant=Portra400_2", "gf1look.standardbw=Ortho", "gf1look.dynamic=Off"} <= set(cfg)
+    assert menu() == [x for x in every if x != "Aerochrome"] + ["Portra400_2"]
     entries = (out / "FILMFX.LKG").read_text(encoding="ascii").splitlines()[2:]
-    assert len(entries) == 1 and entries[0].startswith("Aerochrome|Portra400_2|Mine|")  # the last colour look that no film mode uses
-    maker.write_card(file(tmp_path, nature="Portra400"), out)
-    assert not (out / "FILMFX.LKG").exists()
+    assert len(entries) == 1 and entries[0].startswith("Aerochrome|Portra400_2|Mine|")
+    # a list: only that, in that order
+    maker.write_card(with_menu(file(tmp_path, nature="Gold200"), "Velvia", mine, "TriX", "Portra400"), out)
+    assert menu() == ["Velvia", "Portra400_2", "TriX", "Portra400"] and (out / "FILMFX.LKG").exists()
+    maker.write_card(with_menu(file(tmp_path), "Velvia"), out)
+    assert menu() == ["Velvia"] and not (out / "FILMFX.LKG").exists()
     session = gf1slots.Session(maker, path, tmp_path / "out", tmp_path / "page")
     assert [p.endswith("FILMFX.CFG") for p in session.card(session.state()["version"])] == [True]
+
+
+@needs_stock
+def test_a_list_with_an_unknown_look(maker, tmp_path):
+    with pytest.raises(gf1slots.SlotError, match="NoSuchLook"):
+        maker.write_card(with_menu(file(tmp_path), "NoSuchLook"), tmp_path)
 
 
 @needs_stock
@@ -466,6 +491,8 @@ def test_a_card_image_that_makes_no_sense(maker, tmp_path, how, picks, extra):
     assert path.read_bytes() == before
 
 
-def test_a_bad_card_section_is_refused():
+@pytest.mark.parametrize("old, new", [('\nlooks = ""', '\nlooks = "yes"'), ("\nmenu = []", '\nmenu = "Velvia"'), ("\nmenu = []", "\nmenu = [3]")])
+def test_a_bad_card_section_is_refused(old, new):
+    assert old in TEXT
     with pytest.raises(gf1slots.SlotError, match="card"):
-        gf1slots.parse(TEXT.replace('\nlooks = ""', '\nlooks = "yes"'))
+        gf1slots.parse(TEXT.replace(old, new))

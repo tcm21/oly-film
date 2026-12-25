@@ -80,7 +80,7 @@ class Firmware:
         """`own`: run addresses from, to, of memory in the block copied to RAM that the image's code may write."""
         self.own = own
         self.image, self.frames = image, frames(image)
-        self.steps, self.fills, self.spied = [], [], set()
+        self.steps, self.fills, self.spied, self.spies = [], [], set(), 0
 
     def _step(self, *words: int, data: bytes = b"") -> None:
         self.steps.append(struct.pack(f"<{len(words)}I", *(w & 0xFFFFFFFF for w in words)) + data + bytes(-len(data) % 4))
@@ -96,6 +96,8 @@ class Firmware:
 
     def spy(self, at: int, value: int = 0) -> None:
         """This function no longer runs: it returns `value`, and `calls` lists its calls."""
+        self.spies += 1
+        assert self.spies <= 512, "run.c has room for 512 of them"
         self.spied.add(at)
         self._step(SPY, at, self._frame(at), value)
 

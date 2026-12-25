@@ -3,6 +3,11 @@ ENTRY(_card_load)
 _flashed = 0x404E8000;		/* the looks, blank flash */
 _state = 0xBBD91300;		/* the padding after the block copied to RAM, 0x7BD91300, past the cache: two cores */
 _room = 0xBBD91400;
+_kept = 0x74003BA4;		/* free bytes of the camera's settings, up to 0x74003CAB */
+p_4001d5e9 = 0x4001d5e9;
+p_4004b152 = 0x4004b152;
+p_4004b159 = 0x4004b159;
+p_4004b15e = 0x4004b15e;
 p_400019a1 = 0x400019a1;
 p_4000224c = 0x4000224c;
 p_400f1010 = 0x400f1010;
@@ -26,6 +31,8 @@ SECTIONS
 {
 	.hook_load 0x4000199C : { *(.hook_load) }
 	.hook_text 0x4007DB98 : { *(.hook_text) }
+	.hook_dial_back 0x4036B338 : { *(.hook_dial_back) }
+	.hook_dial_on 0x4036B340 : { *(.hook_dial_on) }
 	.text 0x404E62E0 : { *(.text .text.*) *(.rodata .rodata.*) }
 	.hook_exposure 0x7BC56DD7 : { *(.hook_exposure) }
 	.hook_gains 0x7BC7A03D : { *(.hook_gains) }

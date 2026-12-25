@@ -1,4 +1,4 @@
-/* Film looks from the card, and their names on the screen, on the GF1. stubs.S calls these functions from Panasonic's code. */
+/* Film looks on the GF1: picked with the dial, their names on the screen, more of them from the card. stubs.S calls these functions from Panasonic's code. */
 #include "card.h"
 
 #define AT(type, address) (*(volatile type *)(address))
@@ -20,23 +20,95 @@ static const struct look *numbered(u32 n)
 	return l;
 }
 
+static int fits(u32 n, u32 film)
+{
+	const struct look *l = numbered(n);
+
+	return l && l->bw == (film >= FIRST_BW);
+}
+
+/* Look number `at` of the list that the dial goes through, or 0 past its end. */
+static u32 offered(u32 at)
+{
+	const u32 count = state.offered;
+
+	if (count && count <= MOST)
+		return at < count ? state.order[at] : 0;
+	return at < flashed.count && at < MOST ? at + 1 : 0;
+}
+
+static int is_offered(u32 n)
+{
+	for (u32 at = 0, look; (look = offered(at)); at++)
+		if (look == n)
+			return 1;
+	return 0;
+}
+
+/* A look by its id, so that a choice outlives another image or list. Never 0. */
+static u32 name_of(const struct look *l)
+{
+	u32 sum = 5381;
+
+	for (u32 i = 0; i < NAME && l->id[i]; i++)
+		sum = sum * 33 + (u8)l->id[i];
+	return sum ? sum : 1;
+}
+
+static u32 sum_of_kept(void)
+{
+	u32 sum = MARK;
+
+	for (u32 film = 0; film < MODES; film++)
+		sum = sum * 33 + kept.look[film];
+	return sum;
+}
+
+/* What was picked in the camera, or the image's choice if nothing was. A look that is gone, or no longer offered, is Panasonic's.
+   At the first use, not at switch-on; both cores may do it at once, with the same result. */
+static void settle(void)
+{
+	if (state.ready == 1)
+		return;
+	const int picked = kept.mark == MARK && kept.sum == sum_of_kept();
+
+	for (u32 film = 0; film < MODES; film++) {
+		u32 n = picked ? 0 : state.first[film];
+
+		if (picked && kept.look[film])
+			for (u32 at = 0, look; (look = offered(at)); at++)
+				if (fits(look, film) && name_of(numbered(look)) == kept.look[film]) {
+					n = look;
+					break;
+				}
+		state.slot[film] = fits(n, film) && is_offered(n) ? n : 0;
+	}
+	state.ready = 1;
+}
+
 static const struct look *held(u32 film)
 {
-	const struct look *l = film < MODES ? numbered(state.slot[film]) : 0;
+	if (film >= MODES)
+		return 0;
+	settle();
+	return fits(state.slot[film], film) ? numbered(state.slot[film]) : 0;
+}
 
-	return l && l->bw == (film >= FIRST_BW) ? l : 0;
+static int chosen_by_hand(u32 shooting)
+{
+	switch (shooting) {
+	case 0x0B: case 0x10: case 0x11: case 0x12:	/* P, A, S, M */
+	case 0x0D: case 0x45: case 0x47: case 0x48:	/* movies */
+		return 1;
+	}
+	return 0;
 }
 
 /* The look to use, or 0 for Panasonic's own. The film mode is the photographer's choice only in P, A, S and M and on the movie
    position; scene modes, My Color and iA bring one of their own, and keep what Panasonic gives them. */
 static const struct look *used(u32 film, u32 shooting)
 {
-	switch (shooting) {
-	case 0x0B: case 0x10: case 0x11: case 0x12:	/* P, A, S, M */
-	case 0x0D: case 0x45: case 0x47: case 0x48:	/* movies */
-		return held(film);
-	}
-	return 0;
+	return chosen_by_hand(shooting) ? held(film) : 0;
 }
 
 /* --- where Panasonic's code asks -------------------------------------------------------------- */
@@ -112,6 +184,37 @@ u32 card_text(u32 id, u32 at)
 		id = 0x1B86;
 	text = ((const u16 *const *const *)0x40372D44)[AT(u32, 0x74133778)];
 	return text[id][at];
+}
+
+/* --- the dial ---------------------------------------------------------------------------------- */
+
+/* A click of the rear dial on the FILM MODE button's screen, over live view: the next look in this film mode, or the one before, with
+   Panasonic's own as the first. 0: not ours, and the dial does what it does in Panasonic's firmware. */
+int card_dial(int back)
+{
+	const u32 film = AT(u8, 0x7412E820);
+	u32 list[MOST + 1], count = 1, now = 0;
+
+	if (AT(u16, 0x7412F88A) || film >= MODES || !chosen_by_hand(AT(u8, 0x7412E7F4)))	/* the row, the film mode, the shooting mode */
+		return 0;
+	settle();
+	list[0] = 0;
+	for (u32 at = 0, look; (look = offered(at)); at++)
+		if (fits(look, film)) {
+			if (look == state.slot[film])
+				now = count;
+			list[count++] = look;
+		}
+	if (count == 1)
+		return 0;
+	now = back ? (now ? now : count) - 1 : now + 1 == count ? 0 : now + 1;
+	state.slot[film] = list[now];
+	for (u32 i = 0; i < MODES; i++)
+		kept.look[i] = state.slot[i] ? name_of(numbered(state.slot[i])) : 0;
+	kept.mark = MARK;
+	kept.sum = sum_of_kept();
+	fw_send_settings();	/* live view follows */
+	return 1;
 }
 
 /* --- the card, once at switch-on --------------------------------------------------------------- */
@@ -271,12 +374,13 @@ static void read_looks(void *file)
 	}
 }
 
-/* A line of the settings file, ended by 0. What it does not know belongs to another camera. */
-static void setting(char *line)
+/* A line of the settings file, ended by 0: gf1look.menu1=Portra400 is the first look the dial offers. What it does not know belongs to
+   another camera, or is left out. */
+static void setting(char *line, u8 *place)
 {
-	static const char modes[MODES][11] = { "standard", "dynamic", "nature", "smooth", "nostalgic", "vibrant", "standardbw", "dynamicbw", "smoothbw" };
 	const char *p = "gf1look.";
 	char *value;
+	u32 n = 0;
 
 	for (; *p; p++, line++)
 		if (*line != *p)
@@ -292,20 +396,26 @@ static void setting(char *line)
 			state.names = 0;
 		return;
 	}
-	for (u32 film = 0; film < MODES; film++)
-		if (same(line, modes[film])) {
-			u32 n = number_of(value);
-
-			/* Off, a look it does not know and one of the wrong kind: Panasonic's own */
-			state.slot[film] = n && numbered(n)->bw == (film >= FIRST_BW) ? n : 0;
-		}
+	for (p = "menu"; *p; p++, line++)
+		if (*line != *p)
+			return;
+	if (*line < '1')
+		return;
+	for (; *line >= '0' && *line <= '9' && n <= MOST; line++)
+		n = n * 10 + *line - '0';
+	if (!*line && n && n <= MOST)
+		place[n - 1] = number_of(value);
 }
 
 static void read_settings(void *file)
 {
 	int n = fw_read(BUFFER, file, SETTINGS_MOST);
 	char *line = BUFFER;
+	u8 place[MOST];
+	u32 count = 0;
 
+	for (u32 i = 0; i < MOST; i++)
+		place[i] = 0;
 	if (n <= 0 || (u32)n >= SETTINGS_MOST)
 		return;
 	BUFFER[n] = '\n';
@@ -314,9 +424,18 @@ static void read_settings(void *file)
 			BUFFER[i] = 0;
 			if (i && BUFFER[i - 1] == '\r')
 				BUFFER[i - 1] = 0;
-			setting(line);
+			setting(line, place);
 			line = BUFFER + i + 1;
 		}
+	for (u32 i = 0; i < MOST; i++) {
+		int twice = 0;
+
+		for (u32 k = 0; k < i; k++)
+			twice |= place[k] == place[i];
+		if (place[i] && !twice)
+			state.order[count++] = place[i];
+	}
+	state.offered = count;		/* none: all of them */
 }
 
 static void with_file(const char *path, void (*read)(void *))
@@ -329,8 +448,8 @@ static void with_file(const char *path, void (*read)(void *))
 	}
 }
 
-/* Every film mode starts as Panasonic's own (the image's `state`), and only a line of the settings file gives it a look: no card,
-   no file or a wrong line leaves it so. In the startup task, after the recovery keys and the battery test, the way recovery reads its file (FUN_400c89f0). */
+/* Looks of your own, and which looks the dial offers. No card or no files: every look of the image. In the startup task, after the
+   recovery keys and the battery test, the way recovery reads its file (FUN_400c89f0). */
 void card_load(void)
 {
 	u32 disk[4];
@@ -351,6 +470,7 @@ void card_load(void)
 			break;
 		}
 	}
+	state.ready = 0;
 	fw_unmount(0);
 	fw_give(5);
 	for (int task = 1; task < 0x35; task++)

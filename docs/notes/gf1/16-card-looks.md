@@ -1,53 +1,43 @@
-# GF1: looks from the card, and their names on the screen
+# GF1: picking looks in the camera, with their names on the screen
 
-Dec 25, 2026. Question from the author: put looks in the film mode slots from config files on the SD card, without a flash each time, and show a look's name in place of Panasonic's.
-**Written and tested in the simulator (phase 0, Dec 25). No image with it was built for the camera, and nothing of it ran on one.** Read from the 1.22 firmware (Ghidra). Each claim is marked *read* (in the code), *seen* (on the camera) or *open*.
+Dec 25, 2026. The author's wishes: put looks in the film mode slots without a flash each time, show a look's name in place of Panasonic's, and pick the look in the camera, as on the XZ-1.
+**Written and tested in the simulator (Dec 25). No image with it was built for the camera, and nothing of it ran on one.** Read from the 1.22 firmware (Ghidra). Each claim is marked *read* (in the code), *seen* (on the camera) or *open*.
 
 ## Answer
 
-Both look possible, with one more flash (two, counting the trial image). After that a slot is changed by editing a text file on the card and switching the camera off and on.
-
 | | How | Limits |
 |---|---|---|
-| Looks from the card | All looks are in the image, converted. At switch-on the camera reads `FILMFX.CFG`, which says which film mode holds which; where it picks a film mode's tables, new code gives it the look's | Read only at switch-on. A look of your own must be converted on the computer first |
+| Picking a look | On the FILM MODE button's screen, over live view: left and right pick the film mode, as before, the rear dial picks the look in it. The camera keeps the choice in its own settings | One more flash (two with card reading) |
 | Names | All text on the screen comes from one function; new code gives it the look's name for the film mode texts | Text only. The film mode **icon** on the shooting screen is probably a picture of its own (open), so it would still show Panasonic's |
+| The card | `FILMFX.CFG` says which looks the dial offers; `FILMFX.LKG` brings looks of your own. Without them the dial offers every look and the choices stay (the author, Dec 25) | Read only at switch-on |
+
+**All 25 looks are in the image**, converted (796 bytes each, 20 KB of the 171 KB free). A converted look does not depend on its film mode, only on colour or black and white (*read* in `gf1.make` and `gf1colour.make`: the base is always Standard).
 
 ## On the card: as on the E-P2 and XZ-1
 
-The author asked for the same names and way of working (Dec 25). The first draft's `GF1LOOKS.TXT` and `GF1LOOKS.BIN` are dropped.
-
-**`FILMFX.CFG`**, the file of the other two cameras, with a line for each film mode as on the XZ-1 (`xzlook.vivid=TealOrange`):
+**`FILMFX.CFG`**, the file of the other two cameras, with lines like the XZ-1's `xzlook.menu1`:
 
 ```
-GF1 film looks: copy to the card root as FILMFX.CFG
-gf1look.standard=Off
-gf1look.standardbw=Off
-gf1look.dynamic=TealOrange
-gf1look.nature=Portra400
-gf1look.smooth=Off
-gf1look.nostalgic=Bleach
-gf1look.vibrant=Velvia
-gf1look.dynamicbw=TriX
-gf1look.smoothbw=HP5
+Film looks: copy to the card root as FILMFX.CFG
+gf1look.menu1=Portra400
+gf1look.menu2=Velvia
+gf1look.menu3=TealOrange
+gf1look.menu4=TriX
 gf1look.name=on
 ```
 
-- Same rules as `sdk/lib/cfg.c`: `name=value` without spaces, exact capitals, look ids as in `looks/`, `Off` for Panasonic's original, under 4,096 bytes, read at switch-on, never written.
-- **Panasonic's look is what a film mode has unless a good line says otherwise** (the author, Dec 25): no card, no `FILMFX.CFG`, one of 4,096 bytes or more, a missing line, a wrong one.
-- **One file can serve all three cameras:** each skips names it does not know (*read*), so `filmlook.`, `xzlook.` and `gf1look.` lines can stand together.
-- `gf1look.name=off` brings Panasonic's names back (as `filmlook.name` turns off the E-P2's name display). The name shown is the look's `label`.
-- A colour look in a black and white film mode, or the other way round, counts as wrong.
+- The dial goes through them by number (1 to 40, gaps do not matter), Panasonic's first. A colour film mode offers the colour looks, a black and white one the others.
+- **It does not say which film mode has which look.** That is done in the camera alone, so the two cannot disagree.
+- No card, no file, one of 4,096 bytes or more, or no good line: every look of the image.
+- A look in use that is not in the list, or no longer in the image: Panasonic's, until something is picked. The choice stays kept, so it is back with the list that has it.
+- Same rules as `sdk/lib/cfg.c`: `name=value` without spaces, exact capitals, look ids as in `looks/`, read at switch-on, never written. **One file can serve all three cameras:** each skips names it does not know (*read*).
+- `gf1look.name=off` brings Panasonic's names back. The name shown is the look's `label`.
 
-**All 25 looks are in the image**, converted (about 800 bytes each, some 20 KB of the 171 KB free), as on the other cameras. So choosing among them needs only `FILMFX.CFG`, and the camera reads one small file at switch-on.
-A converted look does not depend on its film mode, only on colour or black and white (*read* in `gf1.make` and `gf1colour.make`: the base is always Standard).
+**`FILMFX.LKG`**, only for looks of your own: what `FILMFX.LKS` is on the E-P2. Made by the same command, `uv run looklab card --camera gf1 Gold200=out/fits/MyFilm.json`; each entry replaces one flashed look.
 
-**`FILMFX.LKG`**, only for looks of your own: what `FILMFX.LKS` is on the E-P2. Made by the same command, `uv run looklab card --camera gf1 Gold200=out/fits/MyFilm.json`; each entry replaces one flashed look, and `FILMFX.CFG` may then name the new id.
-
-- **Why not the same file:** `.LKS` holds a look's matrix, and the E-P2 works out the picture from it. The GF1 needs finished curves and colour tables from a fit (`gf1colour`) that the camera cannot do, about 100 times the numbers a line, and the E-P2 takes
-  under 8,192 bytes. With another name, both can be on one card.
-- Text, first line `looks=1`, then `replace|id|label|` and the tables in hex, with a sum for each entry. An entry is applied whole or not at all, as on the E-P2.
+- **Why not the same file:** `.LKS` holds a look's matrix, and the E-P2 works out the picture from it. The GF1 needs finished curves and colour tables from a fit (`gf1colour`) that the camera cannot do, about 100 times the numbers a line. With another name, both can be on one card.
+- Text, first line `looks=1`, then `replace|id|label|` and the look in hex, with a sum for each entry. An entry is applied whole or not at all, as on the E-P2.
 - A converted look: five curves (350 bytes), ten gain and cross term tables (160), ten 24-byte tables (240; black and white looks have the curves only), red and blue gain, red and blue black level, colour or black and white, id, label.
-  The computer checks every value against the ranges `gf1colour` and `gf1fw` already use.
 - Computed from Panasonic's curves: never in git, like the other GF1 output.
 
 Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
@@ -58,7 +48,7 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 
 - **Code: file 0x4E62D4 to 0x50FFFF** (run address 0x404E62D4), 171 KB of 0xFF in the part that runs from flash. Blank in Panasonic's file and in the author's backup (*seen*); the updater writes it like the rest (*read*).
 - **Data: RAM 0x7BD912F4 to 0x7BD9B8FF**, 42 KB: the padding at the end of the block copied to RAM at boot (file 0x6A12F4). No address in the firmware points into it (*read*; an address worked out at run time would not show). That it stays
-  untouched while the camera is in use is *open*: phase 1 tests it. It holds the choice for each film mode (from 0x7BD91300) and the looks of a `FILMFX.LKG` (from 0x7BD91400, 32 KB at most); flashed looks are used from flash (file 0x4E8000), where they are.
+  untouched while the camera is in use is *open*: phase 1 tests it. It holds the look of each film mode and the dial's list (from 0x7BD91300) and the looks of a `FILMFX.LKG` (from 0x7BD91400, 32 KB at most); flashed looks are used from flash (file 0x4E8000), where they are.
   The code goes round the cache there (0xBBD91300), as the boot copy does, since the camera has two processor cores. If the memory is overwritten, a film mode is Panasonic's again, not garbage.
 
 ### Reading the card
@@ -68,7 +58,7 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 - **How: as recovery does it**, a few instructions earlier in the same task (`FUN_400c89f0`): hold the other tasks, `FUN_400f1010(0,0,0)`, `FUN_400f19a1`, then open `FUN_7bc46f9e(name, "r")`, size `FUN_7bc47090`,
   read `FUN_7bc4704f(buffer, file, bytes)`, close `FUN_7bc47033`, into the same buffer 0x740114B8, at most 0x1E00 bytes at a time. This read a 25 MB file on the author's camera (*seen*, Dec 23). First the card pin (`FUN_40101c37`), so an empty
   camera loses no time; at the end `FUN_40102660(0)`, which the firmware itself calls before it mounts a card again. Every way out, errors too, closes the file, gives back semaphore 5 and lets the held tasks go on. Never write to the card.
-- Recovery blinks the lamps for a while before it touches the card, and tries the mount up to 11 times. Whether the first try works without that wait is *open*: three tries, then Panasonic's looks.
+- Recovery blinks the lamps for a while before it touches the card, and tries the mount up to 11 times. Whether the first try works without that wait is *open*: three tries, then the looks of the image.
 - **Not in the normal card mount (`FUN_4018274d`):** `FUN_401828fb` skips it when the card details saved in the settings are still valid (`FUN_40184047`), so it may not run at a normal switch-on. It would also run beside the camera task, with live view on.
 - Changing the card while the camera is on changes nothing. That is on purpose: no table moves while a picture is made.
 
@@ -116,70 +106,52 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 - Black and white names keep Panasonic's small B&W sign (character 0x0F1C) at the end, as long as it fits.
 - The photo's maker note still says Panasonic's film mode.
 
-### Picking a look in the camera (traced Dec 25, not written yet)
+### The dial
 
-The author's wish: as on the XZ-1. **Better place than the menu: the screen of the FILM MODE button.** It shows the film mode's name over the live picture, so the look is seen while choosing, which the XZ-1's menu cannot do.
+- **Where:** the screen of the FILM MODE button shows the film mode's name over the live picture, so the look is seen while choosing. On its film mode row left and right pick the film mode; **the rear dial goes through Panasonic's own and the looks that fit**, round and round. The name follows each click.
+- **Nothing is lost:** on that row Panasonic's dial does just what left and right do (*simulator*, all 12 entries). On the other rows, for MULTI FILM and My Film 1 and 2, and in shooting modes where no look is used, the dial is Panasonic's.
+- **How:** the screen's keys go through a jump table (`FUN_4004af74`, `FUN_4004afdc`, table 0x4036B2B4). The dial's two entries, 0x4036B338 and 0x4036B340 (key codes 0x0F and 0x10, sent by `FUN_40026cb5` from the dial's count), point to our code; no instruction changes.
+  The film mode is at 0x7412E820, the row at 0x7412F88A (0: film mode), the shooting mode at 0x7412E7F4.
+- **Live view follows:** the code calls `FUN_4001d5e9`, as each setting does. The camera side then builds its settings again (`FUN_7bc48ee8`, `FUN_7bc86081`), which asks for our tables. Nothing on that way compares with the old value (*read*); from the click to the new tables it runs in the simulator.
+  How quick it looks, and which way round the dial feels right: on the camera.
+- The main menu and the quick menu would work too, but cost more and show less. The quick menu's rows are tables: 24 bytes each at RAM 0x74125520 (file 0x4D61C0); FILM MODE is at 0x74125628. Not followed further.
 
-- **Left and right pick the film mode, as now. The rear dial picks the look in it:** Panasonic's, then every look of the right kind (21 colour looks, or 4 black and white). The name on the screen changes with each click.
-- **Nothing is lost:** on that row the dial does just what left and right do. *Seen in the simulator*, Panasonic's code: for all 12 entries dial and arrows give the same film mode. On the other rows (contrast and so on) the dial stays as it is.
-- **How:** the screen's keys go through a jump table (0x4036B2B4, handler `FUN_4004af74`). The dial has two entries of its own, 0x4036B338 and 0x4036B340 (key codes 0x0F and 0x10, sent by `FUN_40026cb5` from the dial's count). They get our code;
-  no instruction changes. The film mode is at 0x7412E820, the row at 0x7412F88A (0 is the film mode row).
-- **Live view follows by itself:** after a new choice the code calls `FUN_4001d5e9`, as each setting does. *Simulator:* the same film mode sent three times is passed on three times; the camera side then builds its settings again (`FUN_7bc48ee8`, `FUN_7bc86081`), which asks for our
-  tables. Nothing on that way compares with the old value (*read*). `FUN_40019213` asks for the screen, which is drawn whole. How quick it looks, and which way round the dial feels right: on the camera.
-- **MULTI FILM and My Film 1 and 2** (entries 9 to 11) keep the dial as it is.
+### Kept over power-off
 
-**Kept over power-off:** in the camera's own settings, as on the XZ-1.
-
-- The settings are 8 KB at RAM 0x74001CB4, written to two places in the flash. There is no sum over them, only fixed words at 21 places (`FUN_400c7064`). The film mode itself is in there (0x74001D24).
-- **Free: 0x74003BA4 to 0x74003CAB, 264 bytes** (file 0x7F1EF0 and 0x7F3EF0). Zero in both copies of all four dumps of the author's camera and in Panasonic's file; no address in the firmware points there (*read*); the last user before it is the saved card details, to 0x74003BA1. An update keeps
-  them (0x1F8 bytes from 0x7F1E00). Wanted: about 24 bytes, with a mark, a sum, the nine choices, and a number that stands for the `FILMFX.CFG` they were made under.
+- In the camera's own settings, as on the XZ-1: 8 KB at RAM 0x74001CB4, written to two places in the flash. There is no sum over them, only fixed words at 21 places (`FUN_400c7064`). The film mode itself is in there (0x74001D24), and setting it only writes that byte (*read*).
+- **Free: 0x74003BA4 to 0x74003CAB, 264 bytes** (file 0x7F1EF0 and 0x7F3EF0). Zero in both copies of all four dumps of the author's camera and in Panasonic's file; no address in the firmware points there (*read*); the last user before it is the saved card details, to 0x74003BA1. An update keeps them (0x1F8 bytes from
+  0x7F1E00), so the choices outlive a new image. We use 44: a mark, a number made from the look's id for each film mode, and a sum. By id, so another list or image does not turn a choice into another look.
+- **Read at the first use, not at switch-on**, so this needs no code in the start-up. Until something is picked, or if the sum is wrong, the film modes have the image's first looks: the slots of `looks/gf1.toml`.
 - *Open:* that a change of ours alone is saved at a normal power-off (on the XZ-1 it is).
-
-**`FILMFX.CFG` only says which looks the dial offers** (the author, Dec 25). It no longer puts a look in a film mode; that is done in the camera alone, so the two cannot disagree. This replaces the lines `gf1look.nature=...` above, which the code still has.
-
-```
-gf1look.menu1=Portra400
-gf1look.menu2=Velvia
-gf1look.menu3=TealOrange
-gf1look.menu4=TriX
-gf1look.name=on
-```
-
-- As the XZ-1's `xzlook.menu1` to `xzlook.menu11`. The dial goes through them in this order, Panasonic's first; a colour film mode offers the colour looks, a black and white one the others.
-- The choice is kept by the look's id, not its number, so another list or image does not turn it into another look.
-- A look in use that is no longer in the list, or no longer in the image: Panasonic's.
-- **Reading the card is then not needed to use the looks.** It trims and orders the list, and brings looks of your own (`FILMFX.LKG`). So the start-up code, the riskiest part, can wait, or be left out.
-- *To decide with the author:* no card or no file at switch-on. Either every look is offered and the choices stay, or every film mode is Panasonic's, the rule from when the file chose the looks.
-
-**The main menu and the quick menu** would work too, but cost more and show less. The quick menu's rows are tables: 24 bytes each at RAM 0x74125520 (file 0x4D61C0), with the title's text, a list of (value, text) and a setting number; FILM MODE is at 0x74125628. Not followed further.
 
 ## Steps
 
 **Phase 0, on the computer: done (Dec 25).**
 
-- **Camera code:** `lumixfw/card/` (`card.c`, `stubs.S`, `link.ld`), 2.8 KB. Its bytes are in `card/code.txt`; `uv run python -m lumixfw.cardlooks` makes them again (toolchain), a test compares.
-- **Computer side:** `lumixfw/cardlooks.py`. `gf1fw` takes the change whole, with its exact bytes, and no film mode tables or older code changes beside it. `[card] looks` in `looks/gf1.toml`: `""` (as image 0x3C, the setting now), `"trial"` (phase 1) or `"on"` (phase 2).
-  `standard-bw` under `[slots]` for Standard B&W. `looklab gf1card`, and the button "Save and write FILMFX.CFG" of `gf1pick`, write the card files from the slots; a look of your own there takes over a flashed look that no film mode uses. `looklab card --camera gf1 REPLACE=FILE` writes `FILMFX.LKG` alone.
+- **Camera code:** `lumixfw/card/` (`card.c`, `stubs.S`, `link.ld`), 3.5 KB. Its bytes are in `card/code.txt`; `uv run python -m lumixfw.cardlooks` makes them again (toolchain), a test compares.
+- **Computer side:** `lumixfw/cardlooks.py`. `gf1fw` takes the change whole, with its exact bytes, and no film mode tables or older code changes beside it. `[card] looks` in `looks/gf1.toml`: `""` (as image 0x3C, the setting now), `"trial"` (dial and names, phase 1) or `"on"` (and the card, phase 2).
+  `[card] menu` is the dial's list for `FILMFX.CFG`, which `looklab gf1card` and the button "Save and write FILMFX.CFG" of `gf1pick` write. A look of your own there takes over a flashed look that is not in the list. `standard-bw` under `[slots]` for Standard B&W.
 - **Tests** (`tests/gf1/test_gf1_card.py`, Panasonic's functions in the simulator, a pretend card):
-  - The author's six looks give the same picture as the way of image 0x3C: curve, colours, gains, black levels, exposure, warmth; nine film modes in P, A, S, M and movies, five contrasts in P. A look in every slot stays out of iA, scene modes and My Color. `Off` is Panasonic's to the byte.
-  - Card: missing, not readable, no file, too long, other cameras' lines, wrong lines; looks of your own whole or not at all with 15 kinds of fault. The held tasks and the semaphore are given back each time.
+  - The author's six looks give the same picture as the way of image 0x3C: curve, colours, gains, black levels, exposure, warmth; nine film modes in P, A, S, M and movies, five contrasts in P. A look in every slot stays out of iA, scene modes and My Color. A film mode without a look is Panasonic's to the byte.
+  - The dial: through all looks and round, both ways, colour and black and white; everywhere else the same as Panasonic's, key by key. From the click to the tables. The choices come back after a start, also with other first looks and the looks in another order; spoilt ones do not count.
+  - Card: missing, not readable, no file, too long, other cameras' lines, wrong lines; the list's order; looks of your own whole or not at all with 15 kinds of fault. The held tasks and the semaphore are given back each time.
   - Every other text in all 23 languages is unchanged.
 - **Not covered by it:** the real card driver and its timing, the two cores and the cache, what else uses the RAM, the look of the names on the screen.
 - **The film mode icon** of the shooting screen was not traced: phase 1 shows whether it follows the name.
 
-**Phase 1, trial image A (`looks = "trial"`): looks and names from the image, no card reading.** The choice for each film mode sits in the RAM padding, the looks and names in flash. It tests the table pick, the names and the RAM.
+**Phase 1, trial image A (`looks = "trial"`): dial, names and kept choices, no card reading.** Nothing of it runs at switch-on.
 
-- Check against image 0x3C: one chart scene in each slot, a movie, live view. Photograph every screen that names a film mode, in English and Japanese. Use the camera for a while (burst, movies, playback, sleep), and look at the names again: if something
-  overwrote the padding, Panasonic's names and looks are back.
+- One chart scene in each slot against image 0x3C, a movie, live view. The dial in every film mode: does live view follow, does the name, is the direction right. Photograph every screen that names a film mode, in English and Japanese.
+- Pick looks, switch off and on: still there? Also after taking the battery out, and after a pick with no other change.
+- Use the camera for a while (burst, movies, playback, sleep) and look at the names again: if something overwrote the RAM padding, Panasonic's names and looks are back until the next start.
+- This image is enough to use the looks. Phase 2 only adds the list and looks of your own.
 
 **Phase 2, image B (`looks = "on"`): the loader.**
 
-- No card; card without the files; a good `FILMFX.CFG`, then a changed one; a bad line; a good and a bad `FILMFX.LKG`; a card swap while on; sleep and wake; a full card; a card just formatted in the camera; SD and SDHC; write-protected.
+- No card; card without the files; a good `FILMFX.CFG`, then a changed one; a good and a bad `FILMFX.LKG`; a card swap while on; sleep and wake; a full card; a card just formatted in the camera; SD and SDHC; write-protected.
 - **Time from switch-on to the first photo**, with and without the files, against 0x3C. The time the card needs is *open*; `FILMFX.CFG` alone is one read of under 4 KB.
 - That photos still save normally afterwards, above all the first one: the firmware may go on with its saved card details (above).
 - The recovery keys again, with no `.AHX` on the card (lamps blink), before anything else on this image.
-
-**The dial on the film mode screen** (below): proposed for phase 1's image already, as it needs no card and no start-up code; keeping the choice over power-off comes with phase 2.
 
 **Later, only if wanted.** The icon on the shooting screen, if its picture is found; or the look's name drawn there.
 
@@ -205,7 +177,7 @@ Each image needs the author's go-ahead, a full battery and a fresh recovery file
 | 0x7BC4840B | Draws a text |
 | 0x40063663 | Film mode to text number |
 | 0x4004AF74 | Keys of the film mode screens (0x1005 to 0x1009); 3 left, 4 right, 5 up, 6 down, 7 MENU/SET, 9 DISPLAY, 0x0F and 0x10 dial |
-| 0x4004B965 | Sets the film mode (from left, right, dial) |
+| 0x4004B965 | Sets the film mode (from left, right) |
 | 0x4001D5E9, 0x40019213 | Send the settings to the camera side; draw the screen again |
 
 Dumps: `research/gf1/ghidra-mn103/out/names/` (`c.py` shows the C, `calls.py` finds callers, `txt.py` has the texts; `filmscreen.py`, run from this repository in WSL, is the simulator check of the dial).

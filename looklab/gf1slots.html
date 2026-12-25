@@ -168,7 +168,7 @@ $("card").addEventListener("click", async () => {
     const got = await (await post("/card", JSON.stringify({ version: state.version }))).json();
     state = got.state;
     say(`Written: ${got.written.join(", ")}`, "ok", ["Copy to the top level of the card, then switch the camera off and on.",
-      "Only an image with every look in it reads these files ([card] looks = \"on\" in the slots file). None was on a camera yet."]);
+      "They say which looks the camera's dial offers (menu in the slots file), not which film mode has which. Only an image with [card] looks = \"on\" reads them. None was on a camera yet."]);
   } catch (e) { say(e.message, "warn"); }
   $("card").disabled = false;
 });

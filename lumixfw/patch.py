@@ -391,8 +391,8 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
     if any(at == MANUAL_FLAG for at, _ in edits):
         out.append("this file changes code (movies keep the set exposure with the dial on C1)")
     if any(at == cardlooks.LOOKS_AT for at, _ in edits):
-        out.append("this file changes code (looks and their names, " + (f"picked by {cardlooks.CFG} on the card at switch-on)" if any(
-            at == cardlooks.LOAD_AT for at, _ in edits) else "a trial with the choice in the image: the card is not read)"))
+        out.append("this file changes code (looks and their names, " + (f"picked with the dial; {cardlooks.CFG} on the card is read at switch-on)" if any(
+            at == cardlooks.LOAD_AT for at, _ in edits) else "picked with the dial; the card is not read)"))
     if any(at == GATE_DRIVE for at, _ in edits):
         out.append("this file changes code (Motion JPEG VGA records the 4:3 frame, larger); the last rows of these clips are black "
                    "(docs/notes/gf1/15-video.md), and the camera will not play them")

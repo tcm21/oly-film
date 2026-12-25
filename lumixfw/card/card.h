@@ -33,16 +33,28 @@ struct looks {			/* in flash */
 	struct look look[];	/* number 1 is look[0]; number 0 is Off */
 };
 
-struct state {			/* in the RAM that starts as a copy of the image: no looks, names on */
-	u8 slot[MODES];		/* the number of each film mode's look */
+struct state {			/* in the RAM that starts as a copy of the image */
+	u8 first[MODES];	/* the number of each film mode's look while nothing was picked: the image's */
+	u8 slot[MODES];		/* and now; right only when `ready` is 1 */
 	u8 names;		/* show the looks' names */
-	u8 spare[2];
+	u8 ready;
+	u8 offered;		/* how many looks the dial offers, 0: all of them */
+	u8 spare;
+	u8 order[MOST];		/* their numbers, in the dial's order */
+	u8 spare2[2];
 	const struct look *own[MOST + 1];	/* a look from the card in place of the flashed one, or 0 */
+};
+
+struct kept {			/* in the camera's own settings, which it saves at power-off */
+	u32 mark;
+	u32 look[MODES];	/* `name_of` each film mode's look, 0: Panasonic's own */
+	u32 sum;
 };
 
 extern const struct looks flashed;	/* link.ld gives the addresses */
 extern volatile struct state state;
 extern struct look room[MOST];
+extern volatile struct kept kept;
 
 /* Panasonic's functions, by way of stubs.S */
 void *fw_open(const char *path, const char *mode);
@@ -56,5 +68,6 @@ int fw_take(int semaphore);
 int fw_give(int semaphore);
 int fw_hold(int task);
 int fw_go_on(int task);
+void fw_send_settings(void);
 
 #endif

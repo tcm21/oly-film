@@ -55,8 +55,9 @@ class Slots:
     bw_tint: str = ""  # of the three black and white film modes together, as gf1fw's --bw-tint takes it, or ""
     manual: str = ""  # "c1": gf1fw.manual_movies
     open_gate: str = ""  # a size of gf1fw.open_gate, or ""
-    card: str = ""  # "": the picks are built in. "trial": every look and the picks. "on": every look, FILMFX.CFG on the card picks
+    card: str = ""  # "": the picks are built in. "trial": every look, the dial picks, these are the first. "on": and the card is read
     standard_bw: str = ""  # a black and white look for Standard B&W, only with `card`
+    menu: tuple[str, ...] = ()  # the looks the dial offers, for FILMFX.CFG; none: all of them
 
 
 def parse(text: str) -> Slots:
@@ -88,10 +89,12 @@ def parse(text: str) -> Slots:
             or movie.get("open_gate", "") not in ("", *gf1fw.OPEN_GATE)):
         raise SlotError(f'[movie] holds only manual = "c1" or "", and open_gate = "{'", "'.join(gf1fw.OPEN_GATE)}" or ""')
     card = data.get("card", {})
-    if not isinstance(card, dict) or set(card) - {"looks"} or card.get("looks", "") not in ("", "trial", "on"):
-        raise SlotError('[card] holds only looks = "on", "trial" or ""')
+    menu = card.get("menu", []) if isinstance(card, dict) else None
+    if (not isinstance(menu, list) or not all(isinstance(v, str) and v for v in menu) or set(card) - {"looks", "menu"}
+            or card.get("looks", "") not in ("", "trial", "on")):
+        raise SlotError('[card] holds only looks = "on", "trial" or "", and menu = ["Portra400", ...]')
     return Slots({m: picks[m] for m in NAMES}, last, toning.get("shadows", False), tint.get("bw", ""),
-                 movie.get("manual", ""), movie.get("open_gate", ""), card.get("looks", ""), standard_bw)
+                 movie.get("manual", ""), movie.get("open_gate", ""), card.get("looks", ""), standard_bw, tuple(menu))
 
 
 def movie_edits(slots: Slots) -> dict[str, list[tuple[int, bytes]]]:
@@ -242,14 +245,14 @@ class Maker:
         return [self.converted(x.id, x, x.id, shadows) for x in looks.load(self.looks_dir) if x.id != "Off"]
 
     def given(self, slots: Slots) -> dict[str, tuple[str, looks.Look]]:
-        """Film mode -> (id on the card, look) of the slots that hold one."""
+        """Film mode, or place in the dial's list -> (id in the camera, look) of the slots that hold one."""
         choices, out, own = self.choices(), {}, {}
         ids = {x.id for x in looks.load(self.looks_dir)}
-        for mode, name in {**slots.picks, "standard-bw": slots.standard_bw}.items():
+        for mode, name in {**slots.picks, "standard-bw": slots.standard_bw, **dict(enumerate(slots.menu))}.items():
             if not name:
                 continue
             look = self.find(name, choices)
-            if mode.endswith("-bw") != monochrome(look):
+            if isinstance(mode, str) and mode.endswith("-bw") != monochrome(look):
                 raise SlotError(f"{look.label} cannot go in {NAMES.get(mode, mode)}: colour, or black and white")
             ident = look.id
             if name not in ids:  # a look of your own: an id of its own, the same in every slot that has it
@@ -260,28 +263,31 @@ class Maker:
 
     def card_edits(self, slots: Slots) -> list[tuple[int, bytes]]:
         flashed = self.flashed(slots.shadows)
-        if slots.card == "on":
-            return cardlooks.edits(flashed)
-        given = self.given(slots)
+        given = {m: v for m, v in self.given(slots).items() if isinstance(m, str)}
         have = {x.id for x in flashed}
         for ident, look in given.values():
             if ident not in have:
                 flashed.append(self.converted(ident, look, ident, slots.shadows))
                 have.add(ident)
-        return cardlooks.edits(flashed, {m: ident for m, (ident, _) in given.items()}, load=False)
+        return cardlooks.edits(flashed, {m: ident for m, (ident, _) in given.items()}, load=slots.card == "on")
 
     def card_files(self, slots: Slots, template: str = "") -> tuple[str, str | None]:
-        """FILMFX.CFG and, for looks of your own, FILMFX.LKG. Each of those takes over a flashed look that no film mode uses."""
+        """FILMFX.CFG, the looks the dial offers, and FILMFX.LKG for looks of your own among them. Each of those takes over a flashed
+        look that is not in the list; if the list names none, one that no film mode starts with."""
         given, flashed = self.given(slots), self.flashed(slots.shadows)
-        used, have, entries = {ident for ident, _ in given.values()}, {x.id for x in flashed}, []
+        have = [x.id for x in flashed]
+        wanted = list(dict.fromkeys(ident for place, (ident, _) in given.items() if not slots.menu or isinstance(place, int)))
+        menu = wanted if slots.menu else have + [ident for ident in wanted if ident not in have]
+        entries, taken = [], set()
         for ident, look in dict(given.values()).items():
-            if ident not in have:
-                free = [x.id for x in reversed(flashed) if x.bw == monochrome(look) and x.id not in used]
+            if ident not in have and ident in menu:
+                free = [x.id for x in reversed(flashed) if x.bw == monochrome(look) and x.id not in taken and x.id not in wanted]
                 if not free:
-                    raise SlotError(f"no flashed look is left for {look.label} to replace")
-                used.add(free[0])
+                    raise SlotError(f"no flashed look is left for {look.label} to replace: take one out of the list")
+                taken.add(free[0])
                 entries.append((free[0], self.converted(ident, look, ident, slots.shadows)))
-        return cardlooks.settings({m: ident for m, (ident, _) in given.items()}, True, template), cardlooks.generate(flashed, entries) if entries else None
+        text = cardlooks.settings([ident for ident in menu if ident not in taken], True, template)
+        return text, cardlooks.generate(flashed, entries) if entries else None
 
     def write_card(self, path: Path, out: Path = CARD) -> list[Path]:
         """The card files of the slots file. What an earlier FILMFX.CFG there says for other cameras stays."""
@@ -307,7 +313,7 @@ class Maker:
             raise SlotError("every slot is original: to go back, use Panasonic's own GF1__122.bin")
         parts, changes = [], dict(movies)
         if slots.card:
-            what = {"on": f"every look, picked by {cardlooks.CFG} on the card", "trial": "a trial: every look, picked here, the card is not read"}
+            what = {"on": f"every look, picked with the dial; {cardlooks.CFG} says which it offers", "trial": "every look, picked with the dial; the card is not read"}
             changes = {what[slots.card]: self.card_edits(slots), **movies}
             if tint := tint_edit(slots.bw_tint):
                 changes[f"tint of the black and white film modes: {slots.bw_tint}"] = [tint]
@@ -327,8 +333,8 @@ class Maker:
         held = [f"{NAMES[m]}: {n or 'original'}" for m, n in now.picks.items()]
         if now.standard_bw:
             held.append(f"Standard B&W: {now.standard_bw}")
-        if now.card == "on":
-            held = [f"Every look is in the image; {cardlooks.CFG} on the card says which film mode has which (looklab gf1card writes it)"]
+        if now.card:
+            held.append("Every look is in the image; these are the first, until the dial on the FILM MODE button's screen picks others")
         return {"path": str(image), "sha256": hashlib.sha256(data).hexdigest(), "build": now.last_build, "more": more, "slots": held + more}
 
 

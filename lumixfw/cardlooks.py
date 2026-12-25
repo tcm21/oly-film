@@ -1,10 +1,10 @@
-"""Looks in the GF1's image, picked by FILMFX.CFG on the card, and their names on the screen (docs/notes/gf1/16-card-looks.md).
+"""Looks in the GF1's image, picked with the dial on the FILM MODE button's screen, and their names (docs/notes/gf1/16-card-looks.md).
 
 The camera's side is lumixfw/card/: card.c, stubs.S and link.ld. Its bytes are kept in card/code.txt, so a build needs no
 compiler; `uv run python -m lumixfw.cardlooks` makes them again, and a test compares. Layouts are those of card/card.h.
 
 The files on the card:
-- FILMFX.CFG, shared with the E-P2 and the XZ-1: gf1look.dynamic=TealOrange and so on. A film mode without a good line is Panasonic's.
+- FILMFX.CFG, shared with the E-P2 and the XZ-1: gf1look.menu1=Portra400 and so on, the looks the dial offers. Without it: all of them.
 - FILMFX.LKG, for looks of your own: each entry replaces a flashed look, as FILMFX.LKS does on the E-P2.
 """
 
@@ -20,6 +20,7 @@ SOURCE = Path(__file__).with_name("card")
 CODE = SOURCE / "code.txt"
 MARK = 0x314B4C47
 MODES = ("standard", "dynamic", "nature", "smooth", "nostalgic", "vibrant", "standard-bw", "dynamic-bw", "smooth-bw")  # by number
+KEPT = 0x74003BA4, 44  # in the camera's own settings: what was picked
 MOST, NAME = 40, 14
 LOOKS_AT, LOOKS_RUN = 0x4E8000, 0x404E8000
 STATE_AT, STATE_ROOM = 0x6A1300, 0x100  # run address 0x7BD91300
@@ -120,22 +121,21 @@ def code() -> tuple[tuple[int, bytes], ...]:
     return tuple(out)
 
 
-def _state(slots: dict[str, int], names: bool) -> bytes:
-    return (bytes(slots.get(m, 0) for m in MODES) + bytes([names, 0, 0])).ljust(STATE_ROOM, b"\0")
+def _state(first: dict[str, int], names: bool) -> bytes:
+    return (bytes(first.get(m, 0) for m in MODES) + bytes(9) + bytes([names])).ljust(STATE_ROOM, b"\0")
 
 
-def edits(looks: list[CardLook], slots: dict[str, str] | None = None, load: bool = True, names: bool = True) -> list[tuple[int, bytes]]:
-    """The edits that put these looks and the code in the image. `slots` (film mode -> id) is for a trial: the card, if it is read,
-    gives them, and every film mode starts as Panasonic's. load=False leaves the card alone."""
+def edits(looks: list[CardLook], first: dict[str, str] | None = None, load: bool = True, names: bool = True) -> list[tuple[int, bytes]]:
+    """The edits that put these looks and the code in the image. `first` (film mode -> id): the looks until one is picked in the
+    camera. load=False leaves the card alone: the dial then offers every look."""
     _need(0 < len(looks) <= MOST, f"1 to {MOST} looks, not {len(looks)}")
     ids = [x.id for x in looks]
     _need(len(set(ids)) == len(ids), "two looks have the same id")
     numbers = {}
-    for mode, name in (slots or {}).items():
+    for mode, name in (first or {}).items():
         _need(mode in MODES and name in ids, f"{mode} = {name}: no such film mode or look")
         _need(looks[ids.index(name)].bw == mode.endswith("-bw"), f"{name} cannot go in {mode}: colour, or black and white")
         numbers[mode] = ids.index(name) + 1
-    _need(not (load and numbers), "with the card read, the card says which look goes where")
     return [*((at, new) for at, new in code() if load or at != LOAD_AT),
             (LOOKS_AT, struct.pack("<2I", MARK, len(looks)) + b"".join(x.pack() for x in looks)), (STATE_AT, _state(numbers, names))]
 
@@ -156,7 +156,7 @@ def known(given: list[tuple[int, bytes]]) -> list[tuple[int, bytes]]:
     try:
         looks = read(bytes(LOOKS_AT) + block)
         slots = {m: looks[n - 1].id for m, n in zip(MODES, state) if n}
-        want = edits(looks, slots, any(at == LOAD_AT for at, _ in ours), state[9] == 1)
+        want = edits(looks, slots, any(at == LOAD_AT for at, _ in ours), state[18] == 1)
     except (CardError, struct.error, IndexError, UnicodeDecodeError):
         return []
     return ours if ours == sorted(want) else []
@@ -164,28 +164,33 @@ def known(given: list[tuple[int, bytes]]) -> list[tuple[int, bytes]]:
 
 # --- the files on the card ---------------------------------------------------------------------
 
-def key(mode: str) -> str:
-    return "gf1look." + mode.replace("-", "")
-
-
-def settings(slots: dict[str, str], names: bool = True, template: str = "") -> str:
-    """FILMFX.CFG: `template` with the GF1's lines set. Its other lines, those of the other cameras, stay."""
-    want = {**{key(m): slots.get(m) or "Off" for m in MODES}, "gf1look.name": "on" if names else "off"}
-    out, seen = [], set()
-    for line in template.splitlines():
-        name = line.split("=")[0]
-        if name.startswith("gf1look."):
-            if name not in want or name in seen:
-                continue
-            line = f"{name}={want[name]}"
-            seen.add(name)
-        out.append(line)
+def settings(menu: list[str], names: bool = True, template: str = "") -> str:
+    """FILMFX.CFG: `template` with the GF1's lines set, for a dial that offers these looks (ids) in this order. Its other lines, those
+    of the other cameras, stay."""
+    _need(len(menu) <= MOST and len(set(menu)) == len(menu), f"at most {MOST} looks for the dial, each once")
+    out = [line for line in template.splitlines() if not line.startswith("gf1look.")]
     if not out:
         out = ["Film looks: copy to the card root as " + CFG]
-    out += [f"{k}={v}" for k, v in want.items() if k not in seen]
+    out += [f"gf1look.menu{n}={ident}" for n, ident in enumerate(menu, 1)] + [f"gf1look.name={'on' if names else 'off'}"]
     text = "".join(line + "\r\n" for line in out)
     _need(text.isascii() and len(text) < CFG_LIMIT, f"{CFG} must be plain text under {CFG_LIMIT} bytes")
     return text
+
+
+def _name_of(ident: str) -> int:
+    total = 5381
+    for v in ident.encode():
+        total = (total * 33 + v) & 0xFFFFFFFF
+    return total or 1
+
+
+def kept(picks: dict[str, str]) -> bytes:
+    """What the camera keeps for these picks (film mode -> id)."""
+    look = [_name_of(picks[m]) if m in picks else 0 for m in MODES]
+    total = MARK
+    for v in look:
+        total = (total * 33 + v) & 0xFFFFFFFF
+    return struct.pack("<11I", MARK, *look, total)
 
 
 def _sum(look: CardLook) -> int:

@@ -45,8 +45,8 @@ on a camera.
 
 `gf1pick` serves a page on this computer that puts looks in the GF1's film modes and shows them on GF1 JPEGs (taken
 in Standard, contrast 0). It writes looks/gf1.toml, which can be edited by hand too. `gf1build` makes the update file
-of that slots file; so does the page's button. `gf1card` writes the slots file's looks as FILMFX.CFG for the card, for an image
-with every look in it ([card] in the slots file; docs/notes/gf1/16-card-looks.md: not on a camera yet).
+of that slots file; so does the page's button. `gf1card` writes FILMFX.CFG for the card, the looks the
+GF1's dial offers, for an image with every look in it ([card] in the slots file; docs/notes/gf1/16-card-looks.md: not on a camera yet).
 """
 
 import argparse
@@ -279,7 +279,7 @@ def card_file_gf1(a: argparse.Namespace) -> None:
         raise SystemExit(f"looklab: {e}")
     for old, x in entries:
         print(f"{old} -> {x.id} ({x.label})")
-    print(f"{out}: copy it to the card root. A FILMFX.CFG line then names the new id: gf1look.nature={entries[0][1].id}")
+    print(f"{out}: copy it to the card root. A FILMFX.CFG line can then name the new id: gf1look.menu1={entries[0][1].id}")
 
 
 def card_file(a: argparse.Namespace) -> None:

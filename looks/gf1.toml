@@ -35,13 +35,16 @@ manual = "c1"
 open_gate = ""
 
 [card]
-# Looks picked on the card instead of by a new image (docs/notes/gf1/16-card-looks.md). NOT ON A CAMERA YET.
+# Looks picked in the camera instead of by a new image (docs/notes/gf1/16-card-looks.md). NOT ON A CAMERA YET.
 # "": the slots above are built into the image, as up to now.
-# "trial": every look is in the image, the slots above pick, and the film modes show the looks' names. The card is not read.
-# "on": every look is in the image, and FILMFX.CFG on the card picks at switch-on ("uv run looklab gf1card" writes it from the slots
-#       above). Without the card, the file or a good line a film mode is Panasonic's own.
+# "trial": every look is in the image, and the film modes show the looks' names. On the FILM MODE button's screen the rear dial picks the
+#          look, and the camera keeps it. The slots above are only the first choice, until something is picked.
+# "on": the same, and FILMFX.CFG on the card is read at switch-on. It says which looks the dial offers; without it, all of them.
 # With "trial" or "on", Standard B&W is a slot of its own: add  standard-bw = "AcrosR"  under [slots].
 looks = ""
+# The looks the dial offers, in its order, for "uv run looklab gf1card", which writes FILMFX.CFG. Look files of your own can be in it.
+# []: every look.
+menu = []
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.

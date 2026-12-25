@@ -1,4 +1,4 @@
-"""Looks in the GF1's image, picked by FILMFX.CFG on the card, and their names on the screen (lumixfw/cardlooks.py, lumixfw/card/).
+"""Looks in the GF1's image, picked with the dial, and their names on the screen (lumixfw/cardlooks.py, lumixfw/card/).
 Panasonic's own functions run in the simulator (fwsim.py) with the new code in the image, and a pretend card. Not on a camera yet."""
 
 import struct
@@ -64,13 +64,17 @@ def test_a_look_packs_and_reads_back():
 @needs_stock
 def test_where_it_goes_is_blank_or_known():
     old = {0x00199C: "cdb008c010", 0x07DB98: "821efaca86", 0x566DD7: "fca84e6e2774", 0x58A03D: "f8bc105c08", 0x58C954: "f8411ea004",
-           0x59623A: "cd2601f014", 0x5B892E: "f89304f893"}
+           0x59623A: "cd2601f014", 0x5B892E: "f89304f893", 0x36B338: "52b10440", 0x36B340: "59b10440"}
     for at, new in card.edits(LOOKS):
         if at in old:
             assert plain()[at:at + len(new)].hex() == old.pop(at)
         else:
             assert set(plain()[at:at + max(len(new), card.STATE_ROOM)]) == {0xFF}
     assert not old
+    assert struct.unpack_from("<I", plain(), 0x36B334)[0] == 16 and struct.unpack_from("<I", plain(), 0x36B33C)[0] == 17  # key codes 15, 16
+    for copy in 0x7F0000, 0x7F2000:  # what is kept: free in the settings, and in what an update keeps
+        assert not any(plain()[copy + card.KEPT[0] - 0x74001CB4:][:card.KEPT[1]])
+    assert 0x1E00 <= card.KEPT[0] - 0x74001CB4 < 0x1FF8 - card.KEPT[1]
     assert 8 + card.MOST * card.SIZE + card.LOOKS_AT <= 0x510000 and 0x7BD91400 + card.MOST * card.SIZE <= OWN[1]
     assert set(plain()[OWN[0] - RAM:OWN[1] - RAM]) == {0xFF}
 
@@ -98,7 +102,7 @@ def test_it_is_let_in_whole_or_not_at_all():
 
 @pytest.mark.parametrize("bad", [
     lambda: card.edits([]), lambda: card.edits(LOOKS + [LOOKS[0]]), lambda: card.edits(LOOKS, {"nature": "TriX"}, False),
-    lambda: card.edits(LOOKS, {"dynamic-bw": "Velvia"}, False), lambda: card.edits(LOOKS, SLOTS), lambda: card.edits(LOOKS, {"nature": "No"}, False),
+    lambda: card.edits(LOOKS, {"dynamic-bw": "Velvia"}, False), lambda: card.edits(LOOKS, {"nature": "No"}, False), lambda: card.settings(["A", "A"]),
     lambda: made("Off").pack(), lambda: made("a b").pack(), lambda: made("x" * 15).pack(), lambda: made("a", "a|b").pack(),
     lambda: made("a", gain=(63, 128)).pack(), lambda: made("a", level=(0, 33)).pack(),
     lambda: card.generate(LOOKS, [("TriX", made("Mine"))]), lambda: card.generate(LOOKS, [("Gold200", made("Velvia"))]),
@@ -109,13 +113,11 @@ def test_what_makes_no_sense_is_refused(bad):
 
 
 def test_the_settings_file_keeps_the_other_cameras_lines():
-    text = card.settings(SLOTS)
-    assert "gf1look.dynamicbw=TriX\r\n" in text and "gf1look.smooth=Off\r\n" in text and text.endswith("gf1look.name=on\r\n")
-    other = "All cameras\r\nfilmlook.slot1=Gold200\r\ngf1look.nature=Velvia\r\nxzlook.vivid=TealOrange\r\ngf1look.old=1\r\n"
-    new = card.settings(SLOTS, False, other)
-    assert new.startswith("All cameras\r\nfilmlook.slot1=Gold200\r\ngf1look.nature=Portra400\r\nxzlook.vivid=TealOrange\r\n")
-    assert "gf1look.old" not in new and new.count("gf1look.nature") == 1 and "gf1look.name=off" in new
-    assert card.settings(SLOTS, False, new) == new
+    assert card.settings(["Velvia", "TriX"]).splitlines()[1:] == ["gf1look.menu1=Velvia", "gf1look.menu2=TriX", "gf1look.name=on"]
+    other = "All cameras\r\nfilmlook.slot1=Gold200\r\ngf1look.menu7=Velvia\r\nxzlook.vivid=TealOrange\r\n"
+    new = card.settings(["TriX"], False, other)
+    assert new == "All cameras\r\nfilmlook.slot1=Gold200\r\nxzlook.vivid=TealOrange\r\ngf1look.menu1=TriX\r\ngf1look.name=off\r\n"
+    assert card.settings(["TriX"], False, new) == new
 
 
 # --- the camera's functions --------------------------------------------------------------------
@@ -313,28 +315,54 @@ HOLD, GO_ON, TAKE, GIVE, START, MOUNT, UNMOUNT, CARD_IN, BATTERY = (0x7BD04650, 
                                                                     0x40102660, 0x40101C37, 0x4000224C)
 
 
-def switch_on(tmp_path, work, cfg: str | bytes | None = None, lkg: str | bytes | None = None, card_in: int = 1, mount: int = 0, looks=LOOKS):
-    """The start with these files on the card: (film mode -> name shown, film mode -> tables, calls)."""
-    files = [f.encode("ascii") if isinstance(f, str) else f or b"" for f in (cfg, lkg)]
-    data = faked(work, image(card.edits(looks)), *files)
-    # the startup task's code after the changed call: here it ends
-    data = image([(0x19A1, bytes.fromhex("df0008"))], data)
-    fw = firmware(data)
-    for at in HOLD, GO_ON, TAKE, GIVE, START, UNMOUNT, BATTERY:
-        fw.spy(at)
-    fw.spy(CARD_IN, card_in)
-    fw.spy(MOUNT, mount)
-    fw.call(0x4000199C)
-    calls, counts = fw.calls(), fw.peek(0x744F0000, 0x40)
-    names = {m: name_calls(fw, m) for m in card.MODES}
-    blocks, own = {}, fw.peek(0x7BD91400, card.MOST * card.SIZE)
+SCREEN = 0x4004AF74, 0x0F000002  # the keys of the FILM MODE button's screen
+BACK, ON, LEFT, RIGHT = 15, 16, 3, 4
+
+
+def turn(fw: Firmware, film: int, key: int, row: int = 0, shooting: int = 0x0B) -> dict:
+    """A key on that screen: the film mode after it, whether the settings are sent and the screen is drawn."""
+    if 0x40020AF0 not in fw.spied:
+        fw.spy(0x40020AF0, 0x1005)
+    for at, value, size in (0x7412E7F4, shooting, 1), (0x7412E820, film, 1), (0x74001D24, film, 1), (0x7412F88A, row, 2), (0x74132D9C, 0, 1), (0x741310D0, 0, 1):
+        fw.poke(at, value, size)
+    fw.call(SCREEN[0], d0=SCREEN[1], d1=key)
+    fw.calls()  # the list of calls has an end
+    return {"film": fw.peek(0x7412E820, 1), "sent": fw.peek(0x74132D9C, 1), "drawn": fw.peek(0x741310D0, 1)}
+
+
+def look_at(fw: Firmware):
+    """The names shown and the tables taken, film mode by film mode; call what it gives after `run`."""
+    names, blocks, own = {m: name_calls(fw, m) for m in card.MODES}, {}, fw.peek(0x7BD91400, card.MOST * card.SIZE)
     for film, mode in enumerate(card.MODES):
         choose(fw, film, 0x0B)
         fw.call(0x7BC860F4, a0=SETTINGS, a1=BLOCK)
         blocks[mode] = fw.peek(BLOCK, 0x40)
+    return lambda: ({m: shown(c) for m, c in names.items()},
+                    {m: content(image([(0x7BD91400 - RAM, own.raw)], fw.image), b)[0] for m, b in blocks.items()})
+
+
+def switch_on(tmp_path, work, cfg: str | bytes | None = None, lkg: str | bytes | None = None, card_in: int = 1, mount: int = 0, looks=LOOKS,
+              first=SLOTS, picks=None, clicks=()):
+    """The start with these files on the card: (film mode -> name shown, film mode -> curve, calls). `first`: the image's looks, `picks`:
+    what the camera kept, `clicks`: (film mode, key) after the start."""
+    files = [f.encode("ascii") if isinstance(f, str) else f or b"" for f in (cfg, lkg)]
+    data = faked(work, image(card.edits(looks, first)), *files)
+    # the startup task's code after the changed call: here it ends
+    fw = firmware(image([(0x19A1, bytes.fromhex("df0008"))], data))
+    fw.kernel()
+    for at in HOLD, GO_ON, TAKE, GIVE, START, UNMOUNT, BATTERY:
+        fw.spy(at)
+    fw.spy(CARD_IN, card_in)
+    fw.spy(MOUNT, mount)
+    if picks is not None:
+        fw.poke(card.KEPT[0], card.kept(picks))
+    fw.call(0x4000199C)
+    calls = fw.calls()
+    for film, key in clicks:
+        turn(fw, card.MODES.index(film), key)
+    got, kept = look_at(fw), fw.peek(*card.KEPT)
     fw.run(tmp_path)
-    data = image([(0x7BD91400 - RAM, own.raw)], data)
-    return {m: shown(c) for m, c in names.items()}, {m: content(data, b)[0] for m, b in blocks.items()}, [c.at for c in calls], counts
+    return *got(), [c.at for c in calls], kept.raw
 
 
 PLAIN = {"standard": "STANDARD", "dynamic": "DYNAMIC", "nature": "NATURE", "smooth": "SMOOTH", "nostalgic": "NOSTALGIC", "vibrant": "VIBRANT",
@@ -348,45 +376,150 @@ def curves(slots: dict[str, card.CardLook]) -> dict:
 ORDER = [BATTERY, CARD_IN, *[HOLD] * 51, TAKE, START, MOUNT, UNMOUNT, GIVE, *[GO_ON] * 51]
 
 
-@needs_stock
-@needs_toolchain
-def test_the_settings_file_picks_the_looks(tmp_path, work):
-    names, tables, calls, _ = switch_on(tmp_path, work, card.settings(SLOTS | {"standard-bw": "Ortho"}))
-    assert calls == ORDER
-    want = SLOTS | {"standard-bw": "Ortho"}
-    assert names == {m: want[m] + "\u0f1c" * m.endswith("-bw") if m in want else PLAIN[m] for m in card.MODES}
-    assert {m: tables[m] for m in want} == curves({m: OF[k] for m, k in want.items()})
+def named(slots: dict[str, str]) -> dict[str, str]:
+    return PLAIN | {m: OF[x].label + "\u0f1c" * m.endswith("-bw") for m, x in slots.items()}
+
+
+COLOUR, GREYS = [x.id for x in LOOKS if not x.bw], [x.id for x in LOOKS if x.bw]
 
 
 @needs_stock
 @needs_toolchain
-@pytest.mark.parametrize("case", ["no card", "no file", "no mount", "empty", "too long", "other cameras"])
-def test_without_settings_every_film_mode_is_panasonics(tmp_path, work, case):
-    good = card.settings(SLOTS)
+def test_the_image_has_the_first_looks(tmp_path, work):
+    names, tables, calls, kept = switch_on(tmp_path, work)
+    assert calls == ORDER and names == named(SLOTS) and not any(kept)  # nothing is kept before something is picked
+    want = curves({m: OF[k] for m, k in SLOTS.items()})
+    assert {m: tables[m] for m in want} == want and tables["smooth"] == plain()[0x7FA4D2 + 140:][:70]
+
+
+@needs_stock
+@needs_toolchain
+@pytest.mark.parametrize("case", ["no card", "no file", "no mount", "empty", "too long", "other cameras", "only wrong ones"])
+def test_without_a_list_the_picks_stay_and_every_look_is_offered(tmp_path, work, case):
+    good = card.settings(["TriX"])
     cfg, more = {"no card": (good, {"card_in": 0}), "no file": (None, {}), "no mount": (good, {"mount": 0xC201}), "empty": ("\r\n", {}),
-                 "too long": (good.ljust(4096), {}),
-                 "other cameras": ("filmlook.slot1=Portra400\r\nxzlook.vivid=TealOrange\r\nlook.nature=Velvia\r\n", {})}[case]
-    names, tables, calls, _ = switch_on(tmp_path, work, cfg, None, **more)
-    assert names == PLAIN
-    assert tables["dynamic"] == plain()[0x4A3640 + 140:][:70] and tables["nature"] == plain()[0x7FA400:][:70]
+                 "too long": (good.ljust(4096), {}), "only wrong ones": ("gf1look.menu1=No\r\n", {}),
+                 "other cameras": ("filmlook.slot1=Portra400\r\nxzlook.menu1=TealOrange\r\nlook.menu1=Velvia\r\n", {})}[case]
+    picks = {"smooth": "Velvia", "standard-bw": "Ortho"}
+    names, tables, calls, _ = switch_on(tmp_path, work, cfg, None, picks=picks, **more)
+    assert names == named(picks) and tables["smooth"] == OF["Velvia"].curves[140:210]
     assert calls.count(HOLD) == calls.count(GO_ON) and calls.count(TAKE) == calls.count(GIVE)
     assert calls.count(MOUNT) == {"no card": 0, "no mount": 3}.get(case, 1)
 
 
 @needs_stock
 @needs_toolchain
-def test_a_wrong_line_is_panasonics_and_the_others_hold(tmp_path, work):
-    cfg = ("GF1\r\ngf1look.standard=NoSuchLook\r\ngf1look.dynamic=TriX\r\ngf1look.nature = Portra400\r\ngf1look.smooth=velvia\r\n"
-           "gf1look.nostalgic=Bleach\r\ngf1look.nostalgic=\r\ngf1look.vibrant=Velvia\ngf1look.dynamicbw=Velvia\r\ngf1look.smoothbw=HP5")
-    names, tables, _, _ = switch_on(tmp_path, work, cfg)  # the last line has no end
-    assert names == PLAIN | {"vibrant": "Velvia", "smooth-bw": "HP5\u0f1c"}
-    assert tables["vibrant"] == OF["Velvia"].curves[140:210]
+def test_the_dial_goes_through_the_looks_and_back(tmp_path):
+    """Panasonic's, every colour look, Panasonic's again; and the other way. Each click sends the settings and draws the screen."""
+    fw = firmware(image(card.edits(LOOKS, load=False)))
+    fw.kernel()
+    steps = []
+    for film, key, count in (2, ON, 7), (2, BACK, 7), (6, ON, 5), (8, BACK, 2):
+        for _ in range(count):
+            steps.append((film, key, turn(fw, film, key), name_calls(fw, card.MODES[film]), fw.peek(*card.KEPT)))
+    fw.run(tmp_path)
+    got = {}
+    for film, key, state, name, kept in steps:
+        assert (state["film"].u8(), state["sent"].u8(), state["drawn"].u8()) == (film, 1, 1)
+        got.setdefault((film, key), []).append(shown(name))
+    label = [OF[x].label for x in COLOUR]
+    assert got[2, ON] == [*label, "NATURE", label[0]]
+    assert got[2, BACK] == ["NATURE", *label[::-1], "NATURE"]
+    grey = [OF[x].label + "\u0f1c" for x in GREYS]
+    assert got[6, ON] == [*grey, "STANDARD\u0f1c", grey[0]] and got[8, BACK] == grey[:0:-1]
+    assert steps[0][4].raw == card.kept({"nature": COLOUR[0]})
+    assert steps[-1][4].raw == card.kept({"standard-bw": GREYS[0], "smooth-bw": GREYS[1]})
+
+
+@needs_stock
+@needs_toolchain
+def test_elsewhere_the_dial_is_panasonics(tmp_path):
+    """Other rows, MULTI FILM and My Film, scene modes and My Color, and left and right: as without our code."""
+    cases = [(film, key, row, shooting) for film in range(12) for key in (BACK, ON, LEFT, RIGHT, 0x10003) for row in (0, 3)
+             for shooting in (0x0B, 0x12, 0x47, 0x04, 0x44) if key not in (BACK, ON) or row or film > 8 or shooting in (0x04, 0x44)]
+    results = []
+    for name, data in ("old", plain()), ("new", image(card.edits(LOOKS, SLOTS, load=False))):
+        (tmp_path / name).mkdir()
+        fw = firmware(data)
+        fw.kernel()
+        got = [turn(fw, *case) for case in cases]
+        kept = fw.peek(*card.KEPT)
+        fw.run(tmp_path / name)
+        results.append([tuple(x.u8() for x in g.values()) for g in got])
+        assert not any(kept.raw)
+    assert results[0] == results[1]
+
+
+@needs_stock
+@needs_toolchain
+def test_the_camera_builds_the_new_picture(tmp_path):
+    """From the click to the tables: what the menu sends, what the camera side takes, and what it builds from it."""
+    fw = firmware(image(card.edits(LOOKS, load=False)))
+    fw.kernel()
+    turn(fw, 4, RIGHT)  # from Nostalgic to Vibrant
+    turn(fw, 5, ON)
+    turn(fw, 5, ON)
+    fw.call(0x4001D53A)  # sends
+    taken = fw.call(0x7BC468BB, a0=SETTINGS)
+    settings = fw.peek(SETTINGS, 0x20)
+    fw.call(0x7BC86081)
+    block = fw.peek(BLOCK, 0x40)
+    fw.run(tmp_path)
+    assert taken.d0 & 1 and (settings.u8(0), settings.u8(0x1E)) == (0x0B, 5)
+    assert content(fw.image, block) == look_content(OF[COLOUR[1]], settings.u8(0x1A), ())
+
+
+@needs_stock
+@needs_toolchain
+def test_the_picks_outlive_power_off(tmp_path, work):
+    """What the dial kept, put in a camera that starts again; also with other first looks and the looks in another order."""
+    (tmp_path / "a").mkdir()
+    names, _, _, kept = switch_on(tmp_path / "a", work, clicks=[("nature", ON), ("vibrant", BACK), ("dynamic", ON), ("smooth", ON), ("smooth", ON), ("dynamic-bw", BACK)])
+    want = {"dynamic": "Bleach", "nature": "Gold200", "smooth": "Gold200", "nostalgic": "Bleach", "vibrant": "Gold200", "smooth-bw": "HP5"}
+    assert names == named(want) and kept == card.kept(want)
+    for n, (looks, first) in enumerate([(LOOKS, SLOTS), (LOOKS, {}), (LOOKS[::-1], {"smooth": "Velvia"})]):
+        (tmp_path / str(n)).mkdir()
+        again, _, _, still = switch_on(tmp_path / str(n), work, looks=looks, first=first, picks=want)
+        assert again == named(want) and still == kept
+
+
+@needs_stock
+@needs_toolchain
+@pytest.mark.parametrize("at", [0, 5, 20, 41])
+def test_spoilt_picks_do_not_count(tmp_path, at):
+    raw = bytearray(card.kept({"nature": "Velvia", "smooth": "Gold200"}))
+    raw[at] ^= 0x10
+    fw = firmware(image(card.edits(LOOKS, SLOTS, load=False)))
+    fw.poke(card.KEPT[0], bytes(raw))
+    got = look_at(fw)
+    fw.run(tmp_path)
+    assert got()[0] == named(SLOTS)
+
+
+@needs_stock
+@needs_toolchain
+def test_the_settings_file_says_what_the_dial_offers(tmp_path, work):
+    cfg = ("GF1\r\ngf1look.menu3=TriX\r\ngf1look.menu2=Portra400\r\ngf1look.menu12=Velvia\r\ngf1look.menu4=Portra400\r\ngf1look.menu5=NoSuchLook\r\n"
+           "gf1look.menu0=Bleach\r\ngf1look.menu41=Bleach\r\ngf1look.menu=Bleach\r\ngf1look.menu6x=Bleach\r\ngf1look.menu7 = Bleach\r\ngf1look.menu8=bleach\r\n"
+           "gf1look.nature=Bleach\r\ngf1look.name=off\r\ngf1look.name=on\r\ngf1look.menu40=Gold200")  # the last line has no end
+    order = ["Portra400", "Velvia", "Gold200"]
+    for clicks, nature in enumerate([None, *order, None, order[0]]):
+        (tmp_path / str(clicks)).mkdir()
+        names, _, _, _ = switch_on(tmp_path / str(clicks), work, cfg, first={}, clicks=[("nature", ON)] * clicks + [("smooth-bw", ON)])
+        assert names == named({**({"nature": nature} if nature else {}), "smooth-bw": "TriX"})
+
+
+@needs_stock
+@needs_toolchain
+def test_a_look_no_longer_offered_is_panasonics(tmp_path, work):
+    names, _, _, _ = switch_on(tmp_path, work, card.settings(["Velvia", "HP5"]), picks={"nature": "Portra400", "smooth": "Velvia", "smooth-bw": "HP5"})
+    assert names == named({"smooth": "Velvia", "smooth-bw": "HP5"})
 
 
 @needs_stock
 @needs_toolchain
 def test_names_can_be_turned_off(tmp_path, work):
-    names, tables, _, _ = switch_on(tmp_path, work, card.settings(SLOTS, False))
+    names, tables, _, _ = switch_on(tmp_path, work, card.settings(["Portra400"], False))
     assert names == PLAIN and tables["nature"] == OF["Portra400"].curves[140:210]
 
 
@@ -397,8 +530,8 @@ MINE, GREY = made("Mine", "My own look", seed=77), made("Grey", "My grey", True,
 @needs_toolchain
 def test_looks_of_your_own(tmp_path, work):
     lkg = card.generate(LOOKS, [("Gold200", MINE), ("Ortho", GREY)])
-    cfg = card.settings({"nature": "Mine", "smooth": "Mine", "standard-bw": "Grey", "vibrant": "Velvia"}).replace("dynamic=Off", "dynamic=Gold200")
-    names, tables, calls, _ = switch_on(tmp_path, work, cfg, lkg)
+    picks = {"nature": "Mine", "smooth": "Mine", "standard-bw": "Grey", "vibrant": "Velvia", "dynamic": "Gold200"}
+    names, tables, calls, _ = switch_on(tmp_path, work, card.settings(["Velvia", "Mine", "Grey", "Gold200"]), lkg, picks=picks)
     assert calls == ORDER
     assert names == PLAIN | {"nature": "My own look", "smooth": "My own look", "standard-bw": "My grey\u0f1c", "vibrant": "Velvia"}
     want = curves({"nature": MINE, "smooth": MINE, "standard-bw": GREY, "vibrant": OF["Velvia"]})
@@ -428,7 +561,8 @@ def spoilt() -> dict[str, tuple[str, set[str]]]:
 @pytest.mark.parametrize("fault", list(spoilt()))
 def test_a_spoilt_entry_is_dropped_whole(tmp_path, work, fault):
     lkg, left = spoilt()[fault]
-    names, tables, _, _ = switch_on(tmp_path, work, card.settings({"nature": "Mine", "smooth-bw": "Grey", "vibrant": "Velvia"}), lkg.encode("latin-1"))
+    names, tables, _, _ = switch_on(tmp_path, work, None, lkg.encode("latin-1"),
+                                   picks={"nature": "Mine", "smooth-bw": "Grey", "vibrant": "Velvia"})
     want = {"nature": MINE} if "Mine" in left else {}
     want |= {"smooth-bw": GREY} if "Grey" in left else {}
     assert names == PLAIN | {"vibrant": "Velvia"} | {m: x.label + "\u0f1c" * x.bw for m, x in want.items()}
@@ -442,7 +576,8 @@ def test_every_look_replaced(tmp_path, work):
     looks = [made(f"Look{i}", seed=i) for i in range(32)]
     own = [(x.id, made(f"Own{i}", seed=100 + i)) for i, x in enumerate(looks)]
     lkg = card.generate(looks, own)
-    names, tables, _, _ = switch_on(tmp_path, work, card.settings({"nature": "Own0", "smooth": "Own31", "vibrant": "Look5"}), lkg, looks=looks)
+    names, tables, _, _ = switch_on(tmp_path, work, None, lkg, looks=looks, first={},
+                                   picks={"nature": "Own0", "smooth": "Own31", "vibrant": "Look5"})
     assert (names["nature"], names["smooth"], names["vibrant"]) == ("Own0", "Own31", "VIBRANT")
     assert tables["smooth"] == own[31][1].curves[140:210]
 

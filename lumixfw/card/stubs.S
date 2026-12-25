@@ -21,7 +21,26 @@
 	.section .hook_text,"ax"		# 0x4007DB98, FUN_4007db98
 	jmp	text
 
+	.section .hook_dial_back,"ax"		# 0x4036B338 and 0x4036B340, the keys of FUN_4004afdc (FILM MODE button's screen): codes 15, 16
+	.long	dial_back
+	.section .hook_dial_on,"ax"
+	.long	dial_on
+
 	.section .text.stubs,"ax"
+dial_back:					# as left if it is not ours
+	mov	1,d0
+	calls	_card_dial
+	cmp	0,d0
+	bne	1f
+	jmp	p_4004b152
+dial_on:					# as right
+	clr	d0
+	calls	_card_dial
+	cmp	0,d0
+	bne	1f
+	jmp	p_4004b159
+1:	jmp	p_4004b15e			# a handled key: draw the screen again
+
 load:	call	p_4000224c,[d2,d3],16
 	calls	_card_load
 	jmp	p_400019a1
@@ -136,6 +155,12 @@ _fw_mount:
 	clr	d0
 	add	-8,sp
 	call	p_400f19a1,[d2,d3,a2,a3],36
+	add	8,sp
+	rets
+	.global	_fw_send_settings
+_fw_send_settings:
+	add	-8,sp
+	call	p_4001d5e9,[],0
 	add	8,sp
 	rets
 	fw	fw_card_in, p_40101c37, [d2,d3],8

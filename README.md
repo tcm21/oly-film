@@ -65,7 +65,7 @@ The tools:
 - `looklab/gf1slots.py`, `gf1.py`, `gf1colour.py`: the slots, a look's tone as curves, its colour as colour tables. They stay in `looklab/` because they use the looks and the E-P2 camera model. `uv run looklab gf1` converts a single look to a text file.
   Do not commit such files: they are computed from the cameras' own curves.
 - `lumixfw/patch.py` (`uv run gf1fw`): patches and checks the update file, a separate format. It changes the film modes' tables and a few known pieces of code, nothing else.
-- `lumixfw/cardlooks.py` and `lumixfw/card/`: every look in the image, `FILMFX.CFG` on the card picks, and the film modes show the looks' names. **Tested in the simulator only, off in `looks/gf1.toml`** ([docs/notes/gf1/16-card-looks.md](docs/notes/gf1/16-card-looks.md)). `uv run looklab gf1card` writes the file.
+- `lumixfw/cardlooks.py` and `lumixfw/card/`: every look in the image, picked with the rear dial on the FILM MODE button's screen, and the film modes show the looks' names; `FILMFX.CFG` on the card says which looks the dial offers. **Tested in the simulator only, off in `looks/gf1.toml`** ([docs/notes/gf1/16-card-looks.md](docs/notes/gf1/16-card-looks.md)). `uv run looklab gf1card` writes the file.
 - `lumixfw/usbread.py` (`uv run --group usb gf1usb`): read-only backup of the flash over USB.
 - `lumixfw/ahx.py` (`uv run gf1ahx`): recovery file from a backup or the stock file.
 
