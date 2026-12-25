@@ -3,7 +3,7 @@
 Only open work. Finished items, the settled facts and the tools are in [18-done.md](18-done.md); status and the full first look
 are in [README.md](README.md).
 
-- The camera runs image 0x3F (GF1 test 22). The next image needs another build word (`gf1build` counts by itself).
+- The image on the camera: [the status table](../README.md#status). The next image needs another build word (`gf1build` counts by itself).
   `uv run looklab gf1build --check` compares the code with it (`lumixfw/known.toml`; update that after each passed test).
 - Building an image meant for a camera, and flashing, need the author's explicit go-ahead each time.
 - Never commit the Olympus/Panasonic images or any built `.BIN`.

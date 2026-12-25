@@ -1,5 +1,7 @@
 # XZ-1 camera test 14: Grain is grey while Film Look is Off
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Prepared Dec 24, 2026, **both parts passed the same day; the image is on the camera**. Steps: `flashtest/xz1/14-grey-grain/README.txt`. Part A runs the plugin from the card, part B flashes it (done with the author's go-ahead after A).
 
 | File | sha256 |

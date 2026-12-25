@@ -1,5 +1,7 @@
 # XZ-1 camera test 6: flash the first film looks
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Prepared Dec 23, 2026. **Both parts passed** (Dec 23): the looks are flashed. Steps: `flashtest/xz1/6-flash-looks/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |

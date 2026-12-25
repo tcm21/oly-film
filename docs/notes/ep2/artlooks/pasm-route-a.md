@@ -1,5 +1,7 @@
 # Film looks in P/A/S/M via Picture Mode: E-P1 patch against E-P2 1.3 (Dec 13, static)
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../../README.md#status).
+
 > **Shelved:** the Art Filter looks this builds on were removed from `ep2-film` on Dec 13, 2026.
 
 Source: pen-ep-mods `e-p1-no-ibis-peaking-films-pasm-a2` and `research_notes/E-P1 art filters in PASM/`.

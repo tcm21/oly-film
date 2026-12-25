@@ -32,7 +32,7 @@ Their firmware images are not included and must not be redistributed.
   and their runtime (each plugin: [Plugins](#plugins)).
 - `looks/`: the looks, one JSON file each, and their order (see [Looks](#looks)). `cardlooks/`: look files for the card only, not flashed.
 - `card/`: `FILMFX.CFG` with the E-P2's default slots, and `everyday/` (another slot choice).
-- `tests/`: the pytest suite (see [Test](#test)). `docs/`: E-P2 port notes (addresses and evidence), the menu row map, and the notes below.
+- `tests/`: the pytest suite (see [Test](#test)). `docs/`: [E-P2 port notes](docs/ep2-port.md) (addresses and evidence), the [menu row map](docs/menurow.md), and the notes below.
 - `lumixfw/`: the Panasonic GF1 work, kept apart from the Olympus code: see the next section.
 - `docs/notes/`: the project notes: status of each camera, the camera-test log, how each feature works, what failed and what is open (start with [docs/notes/README.md](docs/notes/README.md)).
 - Not in this repository: the stock firmware images (Olympus's files, never committed; put them under `../firmware/<camera>-<version>/`, see the build section), and the author's own research folders (Ghidra project, test cards, analysis scripts). Notes that mention `flashtest/`, `research/` or `tools/` mean those.
@@ -44,7 +44,7 @@ New camera: add `cameras/<id>/camera.toml`, then the loader edits and `arch/`. `
 
 An experiment, not an Olympus camera: the E-P2 and XZ-1 camera tests and hashes do not cover it. Code in `lumixfw/`, tests in `tests/gf1/`, analysis scripts in `../tools/gf1/`, notes in [docs/notes/gf1/](docs/notes/gf1/README.md).
 
-Works on one camera (image 0x3F, GF1 test 22, Dec 25):
+Works on one camera ([status](docs/notes/README.md#status)):
 
 - **A look in each film mode.** Six colour film modes, and three black and white ones for the tone of a black and white look. All 25 looks are in the image, as film mode curves and colour tables; on the FILM MODE button's screen the rear dial picks the look, without a flash, and the camera keeps it. `looks/gf1.toml` gives the first choice. No loader and no plugin as on the Olympus cameras.
   With `looks = ""` under `[card]` there, only the slots' looks are built in (Standard B&W then goes with Standard), and a change of look is a flash.
@@ -397,7 +397,7 @@ Adobe's own profiles expect a RAW on their base profile, so fitting one to the c
 uv run pytest -rs
 ```
 
-The suite has four parts. Each test file is in exactly one (`PARTS` in `tests/conftest.py`; a new file must be added there):
+The suite has five parts. Each test file is in exactly one (`PARTS` in `tests/conftest.py`; a new file must be added there):
 
 | Part | Covers | Run |
 |---|---|---|
@@ -405,6 +405,7 @@ The suite has four parts. Each test file is in exactly one (`PARTS` in `tests/co
 | `plugin` | the plugins and the runtime, in the simulator or built for the host | `uv run pytest -rs -m plugin` (in WSL) |
 | `firmware` | the image builder, the loaders, the checks on built code | `uv run pytest -rs -m firmware` (in WSL) |
 | `gf1` | the Panasonic GF1 | `uv run pytest -rs -m gf1` |
+| `docs` | the Markdown pages against the repository (seconds) | `uv run pytest -rs -m docs` |
 
 While working, run only the parts the change can break:
 
@@ -414,6 +415,7 @@ While working, run only the parts the change can break:
 | `plugin/`, `sdk/` | `-m "plugin or firmware"` |
 | `olyfw/`, `cameras/` | `-m "firmware or plugin"` |
 | `lumixfw/` | `-m gf1` (on Windows also in WSL: the simulator tests) |
+| any `.md` page, or a file added, moved or removed | `-m docs` |
 | `looks/` (the plugin's table is made from it), or several of these | all tests, without `-m` |
 
 Before a commit, and before an image or plugin goes to the camera, all tests must pass. Run them in one command, without `-m`
@@ -459,6 +461,7 @@ the repository.
 | `test_toneprobe.py`, `test_colourprobe.py`, `test_memcheck.py` | The card diagnostics of these names, in the simulator |
 | `test_xz1_image.py`, `test_xz1_loader.py` | The XZ-1's runtime, image and loader edits against its stock image |
 | `test_xzlook.py`, `test_xzgrain.py`, `test_xzmenu.py`, `test_xzsaved.py` | The XZ-1's looks, grain texture, menu rows and kept choices, in the simulator |
+| `test_docs.py` | The Markdown pages: links and headings, every page in an index, the status table against the camera-tested hashes, and paths and commands that exist |
 | `gf1/` | The Panasonic GF1: update file, recovery file, USB backup, curves and colour tables, code changes, looks on the dial |
 
 ## Flash

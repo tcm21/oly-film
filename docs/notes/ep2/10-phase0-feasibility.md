@@ -1,5 +1,7 @@
 # Phase 0: Feasibility check (a few evenings)
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 The E-P2 uses the older TruePic V processor, a generation before the E-PL3. Everything depends on whether its firmware looks enough like the E-PL3's for fovea's tools to apply.
 
 1. **Get the E-P2 firmware image** for the latest body version. *(Done; see [the findings](01-firmware-and-cpu.md).)* As with the E-PL3, it has to come from circulating dumps or from the Olympus updater's download.

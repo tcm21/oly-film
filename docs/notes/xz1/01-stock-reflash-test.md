@@ -1,5 +1,7 @@
 # XZ-1 camera test 1: no-change reflash of the stock firmware
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Prepared Dec 17, 2026. **Passed (Dec 17, 2026)**, see Result. Goal: learn whether the XZ-1 accepts a card update file, which button starts it, and that the stock 1.5 image goes back on without harm. Nothing of ours is in this image.
 
 ## Card

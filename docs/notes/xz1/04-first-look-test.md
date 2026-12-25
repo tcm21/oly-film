@@ -1,5 +1,7 @@
 # XZ-1 camera test 5: the first film looks
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Written and run Dec 23, 2026: **passed**. `plugin/xzlook` from the card as `FILMDEV.BIN`; nothing is flashed. Steps: `flashtest/xz1/5-first-look/README.txt`.
 sha256 `43721715b04fc6f839214503cbca083f9f084449ddf21c3d7ed62dce921efe44`, 8,200 bytes.
 

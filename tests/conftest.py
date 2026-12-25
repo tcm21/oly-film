@@ -27,12 +27,13 @@ needs_toolchain = pytest.mark.skipif(TOOLCHAIN is None, reason="no mn10300-elf t
 STOCK = Path(os.environ.get("EP2_STOCK") or ROOT.parent / "firmware" / "ep2-1.3" / "OLY_E_070_1302_0000_0000.BIN")
 
 
-# The four parts of the suite (`pytest -m looks`); tests/gf1/ is the fourth. Every test file is in exactly one.
+# The five parts of the suite (`pytest -m looks`); tests/gf1/ is the fifth. Every test file is in exactly one.
 PARTS = {
     "looks": "camera chart cube editor fit looks xmp",
     "plugin": "card_files colourprobe ep2_sim filmgrain lookfile memcheck "
               "osdtext preview tonecurve toneprobe toning xzgrain xzlook xzmenu xzsaved",
     "firmware": "align container flashboot fwapi image irqoff isa payload plugin_build xz1_image xz1_loader",
+    "docs": "docs",
 }
 # The tests that take longest, longest first. They start first, so that no part ends with one process busy and seven idle.
 LONG = ("matrix_stays_within_what_the_camera an_exported_chart_fits every_look_comes_back command_writes_profiles exported_cubes_match "

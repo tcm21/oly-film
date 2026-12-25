@@ -1,5 +1,7 @@
 # Port notes (static analysis, Dec 12)
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 The working copy is `fovea/` in the project, branch `ep2-port`, based on fovea commit `2d9d3b8`. The E-P2 files were drafts at first, named so fovea's tools would skip them. Since Dec 12 they are the real target `ep2` (see [Next steps](05-next-steps.md) 2). Nothing is copied from `epl3/`: an address that hasn't been found stays TODO, never a guess.
 
 - **Firmware functions:**

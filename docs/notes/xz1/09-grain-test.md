@@ -1,5 +1,7 @@
 # XZ-1 camera test 10: the camera's own grain in colour photos
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Prepared Dec 24, 2026. **Passed the same day: the grain is exactly the one computed, the colours do not move.** Steps: `flashtest/xz1/10-grain/README.txt`. From the card as `FILMDEV.BIN`, nothing is flashed.
 
 | File | sha256 |

@@ -1,3 +1,5 @@
+> **Record**, not kept up to date. The addresses and evidence still hold; paths and commands are of their day.
+>
 > Moved from the E-P2 project's `fovea sdk/arch/ep2/README.md (branch ep2-port)` on Dec 13, 2026, unchanged then (identifiers since renamed from `fovea_` to `oly_`, card files from `FOVEA.*` to `FILMFX.*` and the printed `[fovea]` to `[olyfw]`, Dec 20). Relative links and script names in it refer to that tree (the menu scripts are now `olyfw/menurow.py` and `olyfw/check.py`).
 
 # E-P2 port (loader done, plugin runtime with the log and cfg libraries)

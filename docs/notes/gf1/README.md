@@ -1,6 +1,6 @@
 # Panasonic Lumix GF1 (firmware 1.22): first look
 
-Dec 19, 2026. Traced without a camera; the author has a GF1 (Dec 23), backed up over USB and restored from that backup with the recovery keys; it now runs one patched image (GF1 test 1). Question: could the film looks be ported?
+Dec 19, 2026. Traced without a camera; the author has a GF1 (Dec 23), backed up over USB and restored from that backup with the recovery keys; it now runs a patched image ([status](../README.md#status)). Question: could the film looks be ported?
 
 Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930 bytes, sha256 `c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3`). Its licence agreement forbids modifying and reverse engineering; the author was shown this before the download.
 
@@ -217,7 +217,7 @@ So an edited film table is written to flash, and at the next boot it is copied t
 
 ## Patcher
 
-`lumixfw/patch.py`, built Dec 19 at the author's request. Run from ``:
+`lumixfw/patch.py`, built Dec 19 at the author's request. Run from the repository's root:
 
 ```
 uv run gf1fw patch --stock ../firmware/gf1-1.22/GF1__122.bin --edit 0x7FA00E=1234
@@ -264,7 +264,7 @@ Open work: [05-next-steps.md](05-next-steps.md). Done work, tools and the settle
 
 ### A look's tone as a curve (Dec 19; on the camera since Dec 23, see GF1 test 1)
 
-`uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>` (from ``) writes a look's tone as the five curves of
+`uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>` writes a look's tone as the five curves of
 one film mode, in a text file for `gf1fw patch --edits`. It makes no update file.
 
 - Curve format: the 28 words are how far the curve rises over each segment; the knots run to 16384 in and 512 out (514 to 528 in a few). Decoding

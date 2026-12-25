@@ -36,7 +36,7 @@ Gold200|MyFilm|My Film|MY FILM|3700,600,-204,150,3800,146,-300,500,3896|127,0,0
 - **A file of its own, not lines in FILMFX.CFG:** FILMFX.CFG must be under 4,096 bytes, and past that the camera
   ignores all of it. 25 looks would come near or past that.
 - **The name matters:** the camera's file loader only finds a name whose characters 5 to 8 read as a number above
-  0 (`fep2_loadable` in `sdk/arch/ep2/file.c`). `FILMFX.xxx` passes; `LOOKS.TXT` or `FILMLOOK.CFG` would never load.
+  0 (`fep2_loadable` in `cameras/ep2/arch/file.c`). `FILMFX.xxx` passes; `LOOKS.TXT` or `FILMLOOK.CFG` would never load.
 
 ## Plugin
 

@@ -1,5 +1,7 @@
 # Remove the "fovea" name from code and config naming
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Asked by the author (Dec 20). **Done.** Phase A (Dec 20, `oly-film` 5884cf2) was byte-identical with test 62. Phase B (`oly-film` 3102669) passed
 camera test 63, flashed ([04](../ep2/04-camera-tests.md)).
 

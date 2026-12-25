@@ -1,3 +1,5 @@
+> **Record**, not kept up to date. The addresses still hold; paths and commands are of their day.
+>
 > Moved from the E-P2 project's old notes (`menurow/README.md`, kept in `docs/notes/ep2/menurow/`) on Dec 13, 2026, unchanged. Relative links and script names in it refer to that tree (the menu scripts are now `olyfw/menurow.py` and `olyfw/check.py`).
 
 # A FILM LOOK row in the Custom Menu: E-P2 map (Dec 13, static)
@@ -32,7 +34,7 @@ pen-ep-mods added a PEAKING row to the E-P1's Custom Menu A by re-enabling a dor
 **Passed on the camera (Dec 13, test 14):** `build.py` now writes `flashtest/ep2/13-fnstep`: the same menu data with the plugin that
 steps the row from the Fn button.
 
-**Passed on the camera (Dec 13, test 13; see [camera tests](../04-camera-tests.md)):** `build.py` now makes a firmware with everything flashed: the row with OFF and eight
+**Passed on the camera (Dec 13, test 13; see [camera tests](notes/ep2/04-camera-tests.md)):** `build.py` now makes a firmware with everything flashed: the row with OFF and eight
 slots (two pages), the filmlook plugin inside the image at its run address 0x6F4F0000 (copied to RAM at boot by the
 FLASH loader, fovea `cameras/ep2/arch/loader/flash.toml`), so the card needs no `FILMFX.BIN`. The eight name records are 22
 bytes each, back to back, and the plugin rewrites them with the slots' looks (`FILMFX.CFG`). `check.py` checks that
@@ -109,4 +111,4 @@ zeroed ranges. No word in block 0 points into 0x6F338420-0x6F338430; the side ch
 - Screens 6 and 7 are reduced Custom Menus (58 and 127 states); the row would be absent there. When they are used is
   not known.
 - Recovery: the edits are block 0 data read when the menu opens; the card updater runs before that. Not checked beyond
-  what [04-camera-tests](../04-camera-tests.md) showed for code.
+  what [04-camera-tests](notes/ep2/04-camera-tests.md) showed for code.

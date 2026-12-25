@@ -1,5 +1,7 @@
 # XZ-1 camera test 11: the looks with grain
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Prepared Dec 24, 2026. **Both parts passed the same day: it is flashed.** Steps: `flashtest/xz1/11-grain-looks/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |

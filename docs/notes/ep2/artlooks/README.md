@@ -1,5 +1,7 @@
 # Art Filter film looks: the static shortcut (Dec 13)
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../../README.md#status).
+
 > **Removed from `ep2-film` on Dec 13, 2026** (not needed any more): the camera's Art Filters stay stock. This page and
 > the scripts here are kept as a record. The ops are also in ep2-film's first commit (`0e36329`, `artlooks/artlooks.json`).
 

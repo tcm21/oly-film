@@ -1,5 +1,7 @@
 # XZ-1 camera test 8: toning
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Prepared Dec 23, 2026. **Both parts passed (Dec 24): it is flashed.** Steps: `flashtest/xz1/8-toning/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |

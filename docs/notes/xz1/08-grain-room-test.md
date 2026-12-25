@@ -1,5 +1,7 @@
 # XZ-1 camera test 9: is there room for the grain?
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Prepared Dec 24, 2026. **Passed the same day: the JPEG heap has room in every photo but a RAW + JPEG sequence.** Steps: `flashtest/xz1/9-poolprobe/README.txt`. From the card as `FILMDEV.BIN`, nothing is flashed.
 
 | File | sha256 |

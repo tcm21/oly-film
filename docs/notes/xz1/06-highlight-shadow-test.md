@@ -1,5 +1,7 @@
 # XZ-1 camera test 7: Highlight and Shadow, Reggie Portra by default
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Prepared Dec 23, 2026. **Both parts passed** (Dec 23): it is flashed. Steps: `flashtest/xz1/7-highlight-shadow/README.txt`. Part A runs the plugin from the card, part B flashes it.
 
 | File | sha256 |

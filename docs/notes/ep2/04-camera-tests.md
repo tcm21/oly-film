@@ -1,5 +1,7 @@
 # Camera tests (Dec 12)
 
+> **Record.** New results are added; old ones stay as written on their day. Now: [the status table](../README.md#status).
+
 All on the one E-P2 body, flashed from the card with the [card flash procedure](../common/03-card-flash-procedure.md). Card files are built by `tools/build_flashtest.py` into `flashtest/ep2/` (see `flashtest/ep2/README.md`); the logs are in `flashtest/ep2/test-result/`.
 
 | # | Image | Result |

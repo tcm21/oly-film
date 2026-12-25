@@ -24,13 +24,32 @@ uv run pytest -rs
 - On Windows the simulator tests skip. To run all tests:
   `wsl -- bash -lc 'UV_PROJECT_ENVIRONMENT=$HOME/.cache/oly-film-venv uv run pytest -rs'`
   In another worktree use another name there: the environment links to one folder, so the tests would run that folder's code.
-- The tests are in four parts, picked with `-m`: `looks`, `plugin`, `firmware`, `gf1`. While working, run only the parts the change can break:
+- The tests are in five parts, picked with `-m`: `looks`, `plugin`, `firmware`, `gf1`, `docs`. While working, run only the parts the change can break:
   - `looklab/`: `-m "looks or gf1 or (plugin and not sim)"`
   - `plugin/`, `sdk/`, `olyfw/`, `cameras/`: `-m "plugin or firmware"` (on Windows, in WSL)
   - `lumixfw/`: `-m gf1` (on Windows also in WSL, for the simulator tests)
+  - any `.md` page, or a file added, moved or removed: `-m docs` (seconds; enough before a commit of notes only)
   - `looks/`, or several of these: all tests, without `-m`
 - Before a commit that changes code, all tests must pass: run them in one command, without `-m` (the WSL command above; about 2 minutes, 8 processes; `-n 0` turns that off). After a failure, rerun only the part that failed, unless the fix touches the others' code.
 - A new test file must be added to `PARTS` in `tests/conftest.py`, or pytest stops.
+
+## Docs
+
+Each fact has one home. Everywhere else, link to it instead of repeating it:
+
+| Fact | Home |
+|---|---|
+| Hashes and test of the last passed image and plugin | `cameras/<id>/camera.toml`, `lumixfw/known.toml` |
+| What is on each camera now | the status table in `docs/notes/README.md` |
+| Test results | `docs/notes/ep2/04-camera-tests.md`, the test notes in `docs/notes/xz1/`, `docs/notes/gf1/18-done.md` |
+| Open work | `docs/notes/<camera>/05-next-steps.md` |
+| How a feature works | its own note in `docs/notes/` |
+| Commands and how to use them | `README.md` |
+| Rules for agents | this file |
+
+- **In every commit:** `git grep` the `.md` pages for the names, commands, options and numbers the change touched, and correct the live pages in the same commit. `tests/test_docs.py` finds broken links, missing paths and a stale status table, but not a wrong sentence.
+- **Live pages** are true today. **Records** (test logs, finished plans) have a line starting `> **Record` near the top: do not rewrite them, only add new results and repair links. When a plan is finished, mark it as a record and move what is still true to a live page.
+- A new page goes into the index, `docs/notes/README.md`.
 
 ## Lumix GF1
 

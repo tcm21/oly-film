@@ -1,5 +1,7 @@
 # E-P2: done, decided and shelved
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Moved out of [05-next-steps.md](05-next-steps.md), which holds only open work. Section numbers are the same as there. Camera
 test results are in [04-camera-tests.md](04-camera-tests.md).
 

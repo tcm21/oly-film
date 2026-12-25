@@ -1,5 +1,7 @@
 # Highlight and Shadow in the look editor (plan)
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Asked for Dec 20, 2026. Steps 1 to 3 built Dec 20 (`oly-film` lookfile.c, card.py, editor.py, editor.html, export.py;
 host tests pass). Step 4, the camera test, passed Dec 20 as test 64 (plugin `ce5cf201…`, flashed). Editor: [14-lut-editor.md](14-lut-editor.md).
 Card file of looks: [16-card-looks](../ep2/16-card-looks.md).

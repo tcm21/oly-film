@@ -1,5 +1,7 @@
 # XZ-1 camera tests 3 and 4: the plugin's memory, and the camera's own colour
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Written Dec 23, 2026. **Part A (test 3) passed on the camera the same day; part B (test 4) too.** Two plugins run from the card as `FILMDEV.BIN`, one after the other in one session. Nothing is flashed and
 no picture changes. The steps for the camera are in `flashtest/xz1/4-memory-and-colour/README.txt`.
 

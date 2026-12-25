@@ -1,5 +1,7 @@
 # Phase 2: Film simulation (first priority)
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Fovea's film simulation has two parts. Colour is changed through the camera's own image pipeline, so live view matches the JPEG. Grain and halation are added to the raw image before the camera develops it. Both need to be found on the E-P2.
 
 **First pass (Dec 12, static only):** the findings and addresses are in `fovea/sdk/arch/ep2/README.md`, under "Image pipeline (Phase 2)". Notes per step below. A second pass the same day mapped the pass, the tone curve and an RGB curve stage ("Second pass" there).

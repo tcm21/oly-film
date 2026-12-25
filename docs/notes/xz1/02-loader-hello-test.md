@@ -1,5 +1,7 @@
 # XZ-1 camera test 2: the flash loader with the `hello` plugin
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Prepared Dec 17, 2026, rebuilt Dec 22. **Passed (Dec 22, 2026)**, see Result. Goal: our first code on the XZ-1. The image is the stock 1.5 with the loader's two edits (hook 7 B at 0x6ED05C28, stub 369 B at 0x6F0457BD) and the 3,076-byte `hello` plugin in the blank run at flash for 0x6F4C0000. Sources: `oly-film` `cameras/xz1/loader`, `plugin/hello`.
 
 ## Card

@@ -28,8 +28,8 @@ needs are here too. Item and task numbers are those of the old single list.
   `FUN_400c89f0`). Covers a bad film table, not a cut-off flash or damaged startup code. Details: [10-recovery.md](10-recovery.md).
 - **Backup over USB: traced (Dec 19).** In service mode the camera is 04DA:2370 and command 0x5C reads any address, 1 KB at a time, so the
   whole flash. Protocol and cautions: [10-recovery.md](10-recovery.md), "Backup over USB".
-  Reader: `uv run --group usb gf1usb info|read|compare` in `` (`lumixfw/usbread.py`, `tests/gf1/test_gf1usb.py`).
-- **Image patcher: done.** `uv run gf1fw patch|check|deframe` in `` (`lumixfw/patch.py`, `tests/gf1/test_gf1.py`). Sets
+  Reader: `uv run --group usb gf1usb info|read|compare` (`lumixfw/usbread.py`, `tests/gf1/test_gf1usb.py`).
+- **Image patcher: done.** `uv run gf1fw patch|check|deframe` (`lumixfw/patch.py`, `tests/gf1/test_gf1.py`). Sets
   the header, frame checks and trailer. Usage: README, Patcher section.
 - **Film mode → tables.** `FUN_7bc86360` reads mode (settings +0x1E, 0..8) and a level (0..4, contrast -2..+2)
   and stores table pointers in a settings block: +0x08 tone curve (70 bytes, 28 segments of 4-bit shift +

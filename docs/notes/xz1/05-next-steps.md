@@ -3,7 +3,7 @@
 Findings: [README.md](README.md). Camera tests: [01](01-stock-reflash-test.md), [02](02-loader-hello-test.md), [03 (both parts passed)](03-memory-and-colour-test.md), [04 (test 5, passed)](04-first-look-test.md), [05 (test 6, passed)](05-flash-looks-test.md), [06 (test 7, passed)](06-highlight-shadow-test.md), [07 (test 8, passed)](07-toning-test.md), [08 (test 9, passed)](08-grain-room-test.md), [09 (test 10, passed)](09-grain-test.md), [10 (test 11, passed)](10-grain-looks-test.md), [12 (test 12, passed)](12-menu-rows-test.md), [13 (test 13, passed)](13-kept-choices-test.md), [14 (test 14, passed)](14-grey-grain-test.md).
 Done work: [15-done.md](15-done.md). Section numbers are those of the old list; missing ones have nothing open.
 
-**Where it stands:** image `18b8fcdc...` is flashed (test 14, plugin `xzlook` `70fb1658...`). The loader still runs a `FILMDEV.BIN`
+**Where it stands:** the image on the camera is in [the status table](../README.md#status). The loader still runs a `FILMDEV.BIN`
 from the card first. Suggested next: the two gaps in the grain (item 6.5), then the look's name in EXIF (item 6.2).
 The fallback of the next flash is `flashtest/xz1/14-grey-grain/DCOLYMP/E0719999.BIN`.
 Every flash needs the author's go-ahead. A plugin run from the card as `FILMDEV.BIN` flashes nothing.

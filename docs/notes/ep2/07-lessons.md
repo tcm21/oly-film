@@ -1,5 +1,7 @@
 # Lessons, dead ends and renames (E-P2)
 
+> **Record.** New lessons are added; old ones stay as written. It names files and commits as they were. Now: [the status table](../README.md#status).
+
 What the `oly-film` commit messages recorded that the other notes would lose when the history is squashed. Results and
 hashes of every camera test are in [04-camera-tests.md](04-camera-tests.md); open work is in
 [05-next-steps.md](05-next-steps.md). The names in old test notes (`FOVEA.BIN`, `FOVEADEV.BIN`, `FOVEA.CFG`) are those of

@@ -140,7 +140,7 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 
 **Phase 0, on the computer: done (Dec 25).**
 
-- **Camera code:** `lumixfw/card/` (`card.c`, `stubs.S`, `link.ld`), 3.5 KB. Its bytes are in `card/code.txt`; `uv run python -m lumixfw.cardlooks` makes them again (toolchain), a test compares.
+- **Camera code:** `lumixfw/card/` (`card.c`, `stubs.S`, `link.ld`), 3.5 KB. Its bytes are in `lumixfw/card/code.txt`; `uv run python -m lumixfw.cardlooks` makes them again (toolchain), a test compares.
 - **Computer side:** `lumixfw/cardlooks.py`. `gf1fw` takes the change whole, with its exact bytes, and no film mode tables or older code changes beside it. `[card] looks` in `looks/gf1.toml`: `""` (as image 0x3C), `"trial"` (dial and names, phase 1; the setting now) or `"on"` (and the card, phase 2).
   `[card] menu` is the dial's list for `FILMFX.CFG`, which `looklab gf1card` and the button "Save and write FILMFX.CFG" of `gf1pick` write. A look of your own there takes over a flashed look that is not in the list. `standard-bw` under `[slots]` for Standard B&W.
 - **Tests** (`tests/gf1/test_gf1_card.py`, Panasonic's functions in the simulator, a pretend card):

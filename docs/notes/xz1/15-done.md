@@ -1,5 +1,7 @@
 # XZ-1: done work
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Moved out of [05-next-steps.md](05-next-steps.md), which holds only open work. Section numbers are the same as there.
 
 ## Where it stood (Dec 24)

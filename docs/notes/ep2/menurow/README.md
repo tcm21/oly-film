@@ -1,5 +1,7 @@
 # A FILM LOOK row in the Custom Menu: E-P2 map (Dec 13, static)
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../../README.md#status).
+
 pen-ep-mods added a PEAKING row to the E-P1's Custom Menu A by re-enabling a dormant setting (their
 `research_notes/E-P1 focus peaking/menu.md`). Every structure that edit touches has a matching one on the E-P2 1.3.
 `map.py` asserts the stock bytes of the sites below on the E-P2 image (all pass).

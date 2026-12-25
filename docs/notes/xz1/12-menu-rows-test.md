@@ -1,5 +1,7 @@
 # XZ-1 camera test 12: Film Look and Grain in the menu
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 Run Dec 24, 2026: **passed.** From the card only (`FILMDEV.BIN`), nothing is flashed. Steps: `flashtest/xz1/12-menu-rows/README.txt`.
 
 Plugin `FILMDEV.BIN`: 18892 bytes, sha256 `6212686c8080856a931d5f7f313c3a5f714b46c4cf40e1e59db50fa07f5eabf6`.

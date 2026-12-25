@@ -1,5 +1,7 @@
 # Phase 1: Loader port (the hard part)
 
+> **Record**, true on its day and not kept up to date. Now: [the status table](../README.md#status).
+
 1. Create `sdk/arch/ep2/` by copying `sdk/arch/epl3/` as a template. *(Done Dec 12, as drafts with only E-P2 values instead of a copy, because the E-PL3 files hold E-PL3 addresses. Renamed to real target files Dec 12, [Next steps](05-next-steps.md) 2.)*
 2. Read `sdk/README.md` and `sdk/docs/` to learn what each loader hook does: where it runs at boot, how it opens `FOVEA.BIN`, and which firmware functions it calls (file I/O, memory allocation, task creation). *(Done.)*
 3. Find those same functions in the E-P2 image. Match on strings such as file names, error messages and log text, and diff against the E-PL3 image with Diaphora or BinDiff. *(Done for the loader; see [Port notes](06-port-notes.md).)*
