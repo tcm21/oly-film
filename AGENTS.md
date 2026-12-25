@@ -12,7 +12,7 @@ All paths here are from the root of this repository, and commands run there. `..
 
 ## Build, check and test
 
-E-P2 is the default camera; others: `--camera xz1`, which has no image builder yet.
+E-P2 is the default camera; others: `uv run olyfw --camera xz1 build ...` (`--camera` before the command).
 
 ```
 uv run olyfw build --stock ../firmware/ep2-1.3/OLY_E_070_1302_0000_0000.BIN
