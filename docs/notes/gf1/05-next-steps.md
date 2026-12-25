@@ -131,8 +131,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **Exposure by film mode (read Dec 24; GF1 test 10, Dec 25, no flash: all nine film modes as the code says):** [14-cross-check.md](14-cross-check.md). Auto exposure aims 1/3 stop higher in Vibrant, 2/3 higher in Smooth B&W and 1/3 lower in Smooth, so Velvia
   and HP5 come out too bright in P, A and S. Corrected since image 0x37 (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
 - Not started: task 6 below.
-- **Image 0x3D is built (Dec 25, the author said to), not flashed**: `out/gf1/slots-0x3D/`, sha256 `021156d8...157ee7`, the rear dial picks looks (task 11). Steps: `flashtest/gf1/20-dial-picker-0x3D/`.
-- The camera now runs image 0x3C. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
+- **GF1 test 20 (Dec 25): image 0x3D is on the camera**, sha256 `021156d8...157ee7`, `out/gf1/slots-0x3D/`. The rear dial picks looks on the FILM MODE screen, and the pictures are right (task 11). `flashtest/gf1/20-dial-picker-0x3D/`.
+- The camera now runs image 0x3D. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
 
 ## Open work (most useful first)
 
@@ -167,9 +167,9 @@ Task 6 needs a camera.
    in the simulator (Dec 25). The stock clips are as the firmware says (GF1 test 9), and both changes work on the camera (GF1 tests 14 and 15), but open gate is dropped, as it gains too little over HD (15-video.md, part 2). 1080p last, as a trial: the sensor gives movies only
    1334 x 750.
 
-11. **Looks picked in the camera, with their names on the screen: written and tested in the simulator (Dec 25), not on a camera** ([16-card-looks.md](16-card-looks.md)). All 25 looks are in the image. On the FILM MODE button's screen the rear dial picks the look of the film mode, over live view; the camera keeps
+11. **Looks picked in the camera, with their names on the screen: on the camera (Dec 25, GF1 test 20, image 0x3D); reading the card only in the simulator** ([16-card-looks.md](16-card-looks.md)). All 25 looks are in the image. On the FILM MODE button's screen the rear dial picks the look of the film mode, over live view; the camera keeps
    it in its settings. `FILMFX.CFG` on the card only says which looks the dial offers; without it all of them. On in `looks/gf1.toml` since image 0x3D (`[card] looks = "trial"`); `""` makes images as before.
-   - Next: GF1 test 20, image 0x3D: the dial, without card reading and without code in the start-up. Flashing it is the author's step. Then, if wanted, phase 2 with the card (`"on"`). Each image needs the author's go-ahead to build and flash.
+   - Open from test 20: are the picks kept over power-off, does the icon on the shooting screen follow, longer use. Then, if wanted, phase 2 with the card (`"on"`). Each image needs the author's go-ahead to build and flash.
 
 ## Not done / unknowns
 

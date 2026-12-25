@@ -1,7 +1,7 @@
 # GF1: picking looks in the camera, with their names on the screen
 
 Dec 25, 2026. The author's wishes: put looks in the film mode slots without a flash each time, show a look's name in place of Panasonic's, and pick the look in the camera, as on the XZ-1.
-**Written and tested in the simulator (Dec 25). Image 0x3D with it is built (Dec 25), not flashed: nothing of it ran on a camera.** Read from the 1.22 firmware (Ghidra). Each claim is marked *read* (in the code), *seen* (on the camera) or *open*.
+**The dial and the names work on the camera (image 0x3D, GF1 test 20, Dec 25). Reading the card is written and tested in the simulator only.** Read from the 1.22 firmware (Ghidra). Each claim is marked *read* (in the code), *seen* (on the camera) or *open*.
 
 ## Answer
 
@@ -140,7 +140,13 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 - **Not covered by it:** the real card driver and its timing, what else uses the RAM, the look of the names on the screen.
 - **The film mode icon** of the shooting screen was not traced: phase 1 shows whether it follows the name.
 
-**Phase 1, trial image A (`looks = "trial"`): dial, names and kept choices, no card reading.** Nothing of it runs at switch-on. **Built Dec 25: image 0x3D**, sha256 `021156d8...157ee7`, `out/gf1/slots-0x3D/`; steps in `flashtest/gf1/20-dial-picker-0x3D/` (GF1 test 20, not run yet).
+**Phase 1, trial image A (`looks = "trial"`): dial, names and kept choices, no card reading.** Nothing of it runs at switch-on. **Built Dec 25: image 0x3D**, sha256 `021156d8...157ee7`, `out/gf1/slots-0x3D/`; `flashtest/gf1/20-dial-picker-0x3D/`.
+
+- **GF1 test 20 (Dec 25): the pictures are right.** The dial picks looks, and the author saw nothing weird in how the camera works. By the RAW files the nine film modes had their first looks, and after one click in Nature Reggie Portra, also in a burst and, by eye, in a movie: colour 0.7 to 1.9 of 255 from what
+  the look's tables give, as in Panasonic's own film modes (1.2 to 1.4). iA, a scene mode and C1 (Standard saved in it) are Panasonic's.
+- *Still open:* kept over power-off, the icon on the shooting screen, longer use of the RAM padding.
+
+What the test asks:
 
 - One chart scene in each slot against image 0x3C, a movie, live view. The dial in every film mode: does live view follow, does the name, is the direction right. Photograph every screen that names a film mode, in English and Japanese.
 - Pick looks, switch off and on: still there? Also after taking the battery out, and after a pick with no other change.
