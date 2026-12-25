@@ -116,6 +116,32 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 - Black and white names keep Panasonic's small B&W sign (character 0x0F1C) at the end, as long as it fits.
 - The photo's maker note still says Panasonic's film mode.
 
+### Picking a look in the camera (traced Dec 25, not written yet)
+
+The author's wish: as on the XZ-1. **Better place than the menu: the screen of the FILM MODE button.** It shows the film mode's name over the live picture, so the look is seen while choosing, which the XZ-1's menu cannot do.
+
+- **Left and right pick the film mode, as now. The rear dial picks the look in it:** Panasonic's, then every look of the right kind (21 colour looks, or 4 black and white). The name on the screen changes with each click.
+- **Nothing is lost:** on that row the dial does just what left and right do. *Seen in the simulator*, Panasonic's code: for all 12 entries dial and arrows give the same film mode. On the other rows (contrast and so on) the dial stays as it is.
+- **How:** the screen's keys go through a jump table (0x4036B2B4, handler `FUN_4004af74`). The dial has two entries of its own, 0x4036B338 and 0x4036B340 (key codes 0x0F and 0x10, sent by `FUN_40026cb5` from the dial's count). They get our code;
+  no instruction changes. The film mode is at 0x7412E820, the row at 0x7412F88A (0 is the film mode row).
+- **Live view follows by itself:** after a new choice the code calls `FUN_4001d5e9`, as each setting does. *Simulator:* the same film mode sent three times is passed on three times; the camera side then builds its settings again (`FUN_7bc48ee8`, `FUN_7bc86081`), which asks for our
+  tables. Nothing on that way compares with the old value (*read*). `FUN_40019213` asks for the screen, which is drawn whole. How quick it looks, and which way round the dial feels right: on the camera.
+- **MULTI FILM and My Film 1 and 2** (entries 9 to 11) keep the dial as it is.
+
+**Kept over power-off:** in the camera's own settings, as on the XZ-1.
+
+- The settings are 8 KB at RAM 0x74001CB4, written to two places in the flash. There is no sum over them, only fixed words at 21 places (`FUN_400c7064`). The film mode itself is in there (0x74001D24).
+- **Free: 0x74003BA4 to 0x74003CAB, 264 bytes** (file 0x7F1EF0 and 0x7F3EF0). Zero in both copies of all four dumps of the author's camera and in Panasonic's file; no address in the firmware points there (*read*); the last user before it is the saved card details, to 0x74003BA1. An update keeps
+  them (0x1F8 bytes from 0x7F1E00). Wanted: about 24 bytes, with a mark, a sum, the nine choices, and a number that stands for the `FILMFX.CFG` they were made under.
+- *Open:* that a change of ours alone is saved at a normal power-off (on the XZ-1 it is).
+
+**Which counts, the camera or `FILMFX.CFG`:** the XZ-1's rule, with the author's for the GF1 on top.
+
+- A changed `FILMFX.CFG` counts over what was picked in the camera. With the same file as before, the camera's pick counts.
+- No card or no `FILMFX.CFG` at switch-on: Panasonic's looks. The dial can still pick one until switch-off; what was picked under the file is there again with the file.
+
+**The main menu and the quick menu** would work too, but cost more and show less. The quick menu's rows are tables: 24 bytes each at RAM 0x74125520 (file 0x4D61C0), with the title's text, a list of (value, text) and a setting number; FILM MODE is at 0x74125628. Not followed further.
+
 ## Steps
 
 **Phase 0, on the computer: done (Dec 25).**
@@ -142,12 +168,7 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 - That photos still save normally afterwards, above all the first one: the firmware may go on with its saved card details (above).
 - The recovery keys again, with no `.AHX` on the card (lamps blink), before anything else on this image.
 
-**Phase 3: pick a look in the camera's menu, as on the XZ-1** (the author's wish, Dec 25). Looks possible, not planned in detail yet:
-
-- The quick menu's rows are plain tables (*read*): 24 bytes each at RAM 0x74125520 (file 0x4D61C0), with the text of the title, a list of (value, text) and a setting number. FILM MODE (0x74125628, setting 0x1D, list 0x40379E6E) is one of 31. They are in RAM, so a row can be changed
-  or its list replaced, and the names of the looks can come from the text function, which is ours already.
-- To trace: how a row reads and writes its setting, the same for the main menu, where a row can be added, and a place in the camera's settings that keeps the choice over power-off.
-- Which wins, the menu or `FILMFX.CFG`: on the XZ-1 the menu's choice is kept. To decide with the author.
+**The dial on the film mode screen** (below): proposed for phase 1's image already, as it needs no card and no start-up code; keeping the choice over power-off comes with phase 2.
 
 **Later, only if wanted.** The icon on the shooting screen, if its picture is found; or the look's name drawn there.
 
@@ -172,5 +193,8 @@ Each image needs the author's go-ahead, a full battery and a fresh recovery file
 | 0x4007DBBD, 0x4007DDD2 | A character's glyph; a text's width |
 | 0x7BC4840B | Draws a text |
 | 0x40063663 | Film mode to text number |
+| 0x4004AF74 | Keys of the film mode screens (0x1005 to 0x1009); 3 left, 4 right, 5 up, 6 down, 7 MENU/SET, 9 DISPLAY, 0x0F and 0x10 dial |
+| 0x4004B965 | Sets the film mode (from left, right, dial) |
+| 0x4001D5E9, 0x40019213 | Send the settings to the camera side; draw the screen again |
 
-Dumps: `research/gf1/ghidra-mn103/out/names/` (`c.py` shows the C, `calls.py` finds callers).
+Dumps: `research/gf1/ghidra-mn103/out/names/` (`c.py` shows the C, `calls.py` finds callers, `txt.py` has the texts; `filmscreen.py`, run from this repository in WSL, is the simulator check of the dial).
