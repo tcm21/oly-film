@@ -25,7 +25,7 @@ bw = ""
 shadows = true
 
 [movie]
-# Changes for movies (docs/notes/gf1/15-video.md). On a camera since Dec 25, open gate at 960x720 only.
+# Changes for movies (docs/notes/gf1/15-video.md). On a camera since Dec 25; the last rows of open gate are black so far.
 # manual = "c1": movies keep the exposure you set while the mode dial is on C1. Save M in C1 for aperture and shutter, A or S for
 # one of them. C1 is then a movie position. "" for none.
 manual = "c1"

@@ -1,5 +1,5 @@
 """Movies on the GF1: manual exposure with the dial on C1, and open gate (manual_movies and open_gate in lumixfw/patch.py). Whole
-functions of Panasonic's firmware run in the simulator (fwsim.py), with the change and without. Both work on a camera (GF1 test 14)."""
+functions of Panasonic's firmware run in the simulator (fwsim.py), with the change and without. Both work on a camera (GF1 tests 14 and 15)."""
 
 import struct
 from functools import cache
@@ -80,7 +80,7 @@ def test_together_with_looks_but_only_one_size():
 
 def test_the_notes_about_them():
     for name, edits in CHANGES.items():
-        assert ["on a camera at 960x720 only" in w for w in gf1.warnings(edits)] == [name != "manual"]
+        assert ["last rows of these clips are black" in w for w in gf1.warnings(edits)] == [name != "manual"]
     assert gf1.warnings([]) == []
     with pytest.raises(gf1.Gf1Error):
         gf1.open_gate("1280x960")
@@ -179,15 +179,16 @@ def sensor_parts(img: bytes, tmp_path) -> dict:
 
 @needs_stock
 @needs_toolchain
-def test_the_picture_ends_where_the_sensors_image_does(tmp_path):
-    """GF1 test 14 had a strip at the bottom: stock's window ends at line 1057 of the sensor's frame, but its image at about 1035."""
+def test_the_part_of_the_sensor(tmp_path):
+    """Stock's window for 4:3 goes to line 1057, ours to 1031. Both are past the end the camera gives the frame in this drive, 990: the
+    rows from there on are black (GF1 test 15; docs/notes/gf1/15-video.md, step 5)."""
     old, new = sensor_parts(image(), tmp_path), sensor_parts(changed("1216x912"), tmp_path)
     fine = {(mode, 0x10E) for mode in (2, 3, 4)}  # every third line, 4:3: no stock movie
     assert {k for k in old if old[k] != new[k]} == fine
     for k in fine:
         (left, right, top, bottom), was = new[k], old[k]
         assert was == (1297, 2630, 58, 1057) and (right - left + 1, bottom - top + 1) == gf1.SENSOR_PART[2:]
-        assert bottom < 1035 and abs(left + right - sum(was[:2])) <= 2 and abs(top + bottom - sum(was[2:])) <= 2
+        assert bottom == 1031 and abs(left + right - sum(was[:2])) <= 2 and abs(top + bottom - sum(was[2:])) <= 2
         assert abs((right - left + 1) / (bottom - top + 1) - 4 / 3) < 1e-3
     assert gf1.SENSOR_PART[:2] == (36, 26) and all(v % 2 == 0 for v in gf1.SENSOR_PART)  # placed as stock's smaller windows are
     assert sensor_parts(changed("1216x912", without=gf1.GATE_PART), tmp_path) == old

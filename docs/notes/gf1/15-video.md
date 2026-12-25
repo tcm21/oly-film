@@ -1,14 +1,14 @@
 # GF1: open gate, 1080p and manual exposure in movies
 
 Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **Manual exposure
-and open gate at 960 x 720 work on the camera since image 0x38 (GF1 test 14, step 3 below); about 10 lines at the bottom of the open gate picture are not image. Image 0x39, not flashed yet, leaves them out and goes to 1216 x 912.** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
+and open gate work on the camera (images 0x38 and 0x39, GF1 tests 14 and 15), but the last 3 to 5 % of the open gate rows are black: the camera ends the frame at line 990, made for 16:9. The fix is known and not built (step 5 below).** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
 
 ## Answer
 
 | Wish | Verdict | Size of the change | How sure |
 |---|---|---|---|
 | **Manual exposure** | Yes. The GH1's movie P, A, S and M are still in the GF1's exposure, dial and screen code. The dial never switches them on | 20 bytes in place | On the camera (GF1 test 14). A hack gave GF1 owners manual movies in 2010; how it did so is not known |
-| **Open gate** | Yes: 4:3 Motion JPEG at 30 fps, up to about 1216 x 912, from 95 % of the sensor's width and height | About 50 bytes: numbers and two jumps | On the camera at 960 x 720 (GF1 test 14) |
+| **Open gate** | Yes: 4:3 Motion JPEG at 30 fps, up to about 1216 x 912, from 95 % of the sensor's width and height | About 50 bytes: numbers and two jumps, and 22 for the frame end | On the camera at 960 x 720 and 1216 x 912 (GF1 tests 14 and 15), with black rows at the bottom until the frame end is moved |
 | **1080p** | A 1920 x 1080 file: probably. 1080p detail: no. The sensor gives movies 1334 x 750, so it is enlarged 1.44 times | About 7 bytes for a trial at 25 fps | The readout: read in the code. The result: not known |
 
 Best order: manual exposure and a small open gate size in one image, then the full open gate size, then a trial of 1080p. The first step needs no flash (below).
@@ -34,6 +34,18 @@ Best order: manual exposure and a small open gate size in one image, then the fu
 - **The coarse drive skips lines, the fine one very likely averages three (GF1 test 9).** VGA's false lines have 0.6 of the chart's contrast. In HD and SH they have under 0.1, fade out just where the chart has as many lines as the sensor reads, and come back on both
   sides, as averaging does. The columns are averaged in both. So open gate should have not only more lines than stock VGA, but far less moiré and noise.
 - Reading the full height takes about 26 ms from top to bottom.
+- **The camera ends a frame at a fixed line, and in the fine drives that is too early for 4:3** (found Dec 25, after GF1 test 15). `FUN_400c9f8b` sets two line numbers (hardware 0x9C001E80 and 82). At the first an interrupt loads the registers for the next frame
+  (`FUN_7bca6a4b`; its first step stops the raw frame on its way to memory), at the second they take effect.
+
+  | Drive | Picture ends at, 4:3 / 3:2 / 16:9 | Frame end | Lines a frame |
+  |---|---|---|---|
+  | Coarse, 60 fps | 613 / 579 / 537 | 633 and 636 | 646 |
+  | Coarse, 30 fps | 613 / 579 / 537 | 1279 and 1282 | 1292 |
+  | Fine | **1057 / 1001** / 931 | **990 and 1030** | 1292 or 1548 |
+
+  Every stock movie in a fine drive is 16:9, so Panasonic never sees it.
+- **The sensor goes on after that.** Its program for the fine drive (number 13, registers 0xF20 to 0xF2F, list at 0x404B1AE4) has a switch from line 40 to 1040, whatever the shape; the coarse one from 8 to 600. Read as "lines are sent", and with the 6 lines from there to the first image line in the coarse
+  drive, the last image line is near 1046. That reading fits stock VGA, whose picture ends at 605, but no clip has shown lines after 990 yet.
 
 **Measured in GF1 test 9 (Dec 25, image 0x37, no flash; a chart on a screen, `flashtest/gf1/09-movies/`)**
 
@@ -102,7 +114,7 @@ Motion JPEG VGA is already 4:3 everywhere (window, screen, file), so it is the s
 |---|---|---|---|---|---|
 | 0x0B1794 | `14` | `17` | `17` | `17` | VGA at 30 fps takes drive 2 (the fine one) instead of 1 |
 | 0x55B3D3 | `4b` | `10` | `10` | `10` | The picture window goes by the format, not by the drive (`FUN_7bc4b3a6`). Without it a movie started from a photo mode gets the 16:9 window for the whole clip. Same answer as stock for every stock format |
-| 0x49F958, 16 bytes | 0, 0, 1334, 1000 | 36, 26, 1264, 948 | the same | the same | The part of the sensor: left, top, width, height. Since 0x39; stock's reaches past the end of the sensor's image (step 3 below) |
+| 0x49F958, 16 bytes | 0, 0, 1334, 1000 | 36, 26, 1264, 948 | the same | the same | The part of the sensor: left, top, width, height. Since 0x39, against the strip; not the right cure (step 4 below), but it keeps the picture before line 1030 |
 | 0x151012 | `80 02` | `c0 03` | `c0 04` | `40 05` | Width (`FUN_40150f67`) |
 | 0x15101B | `e0 01` | `d0 02` | `90 03` | `f0 03` | Height |
 | 0x1523B3 | `80 3a 09 00` | `80 12 13 00` | `80 7a 1d 00` | `80 86 23 00` | Bytes of one picture buffer (`FUN_4015234d`) |
@@ -146,13 +158,20 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
    - **Manual exposure passed in full.** C1 with M at f/5.6 and ISO 400 gave 1/30 and 1/125 as set, two stops apart (the tags and the chart's clock strip). The rear dial changed it while recording, three clicks down and back up, a third of a stop each.
      After a hand over the lens for 3 seconds the brightness was the same at once. The shutter button starts a movie on C1 too.
    - **Open gate works, with one fault.** 960 x 720, all of the 4:3 photo (100 % x 99 %), from Motion Picture P, from P and from C1. The false lines went from 584 to 972 to 975 and from 0.6 to 0.05 of the chart's contrast. Up to 300 frames in a clip, none torn, 97 KB each.
-   - **The fault:** the last 9 lines in the middle and 11 at the sides are a dark purple strip. They are not image: the photos do not show it, and its brightness goes with the gain, not with the light. The picture takes lines 12 to 987 of the window of 1000, and the sensor's image ends
-     at line 972 to 976 (measured against HD, which ends at 866 and so never shows it).
-   - **The fix, in image 0x39:** the window of the fine drive in 4:3, 16 bytes at file 0x49F958, from 0, 0, 1334, 1000 to 36, 26, 1264, 948. The camera centres the window by itself (its capture registers, run in the simulator: lines 58 to 1057 become 84 to 1031, and the image
-     ends at about 1035). With the 12-32 the picture then ends at least 10 lines before the strip. Which part of a window the picture takes is only known to a few lines, and the lens correction moves it, so another lens needs a look of its own. It costs 5 % of the width and height. No stock movie uses this entry.
-4. **Second image: built Dec 25 (0x39), not flashed.** The fix, and 1216 x 912. With the smaller window about 924 lines are in the picture, so 1344 x 1008 would only enlarge them. GF1 test 15, `flashtest/gf1/15-open-gate-0x39/`. Passes without the strip, and with 5 minutes
-   without a break in a detailed scene. If the card is too slow, lower the KB first, then the size.
-5. **Third image, a trial:** 1080p by way A, against 720p on the same chart.
+   - **The fault, as understood since GF1 test 15:** the picture stops at sensor line 990. From there to 1030 it is black (28 of 720 rows, first taken for the dark desk), after 1030 purple junk (10 rows). Against the photo of the same place: at line 986 the clip has all of the photo's
+     detail, at 994 none, at 1035 only noise. So 680 of the 720 rows are good.
+4. **Second image: on the camera since Dec 25 (0x39, GF1 test 15, `flashtest/gf1/15-open-gate-0x39/`). The size passed, the strip did not go.**
+   - It has a smaller window (1264 x 948, lines 84 to 1031), on the wrong idea that the sensor's image ends at about 1035. That took the purple part away and made the black part larger: 27 to 30 of 912 rows with the 12-32, 35 with a 45 mm lens. The edge is straight with the 45, which has next to no distortion to correct:
+     the rows are missing in the raw frame.
+   - 1216 x 912 with 925 to 927 sensor lines, 94.7 % x 94.1 % of the photo. HD and C1 as before.
+   - **The card and the encoder keep up:** 5 min 17 s of a detailed scene, 9510 frames, none damaged, one repeated (at 234 s), 156 KB each from start to end, so the recorder never went a quality step down. 4.8 MB/s.
+5. **Third image, the frame end (needs the author's go-ahead).** The two numbers follow the height of the picture: height + 240 and height + 280. For HD and WVGA that is 990 and 1030, as now; for the window of 0x39 it is 1188 and 1228 of 1292.
+   - In place, in the block of this drive only (drive 2: Motion JPEG HD, WVGA and open gate), 22 bytes at file 0x0CA33E: `fca0646b1274 2cde03 fa708000 fca0646b1274 2c0604` becomes `fca0646b1274 fca430d91474 fac0f000 fa708000 2828` (the height is at 0x7414D930).
+   - Run in the simulator for all 7 sensor modes and 4 shapes: only these two numbers change, only in this drive, and not for 16:9.
+   - The picture then ends at line 1021 with the 12-32 and at about 1028 with the 45, before 1030, where Panasonic's own range of valid lines ends in this drive (0x9C001E9C, left as it is).
+   - Not known before it runs: whether the camera has enough time after a later frame end. Very likely, as the coarse drives have it 13 lines before the end of the frame, and here 104 are left.
+   - If it is clean, a window of 1296 x 972 (97 %, to line 1043) could follow. The full 1000 lines very likely go past the sensor's last line.
+6. **After that, a trial:** 1080p by way A, against 720p on the same chart.
 
 ## Risks and the way back
 

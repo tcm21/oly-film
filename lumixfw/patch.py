@@ -82,9 +82,10 @@ FILM_MODES = ("standard", "dynamic", "nature", "smooth", "nostalgic", "vibrant",
 MANUAL_FLAG, MANUAL_KEEP, MANUAL_SHOWN = 0x01697B, 0x02FF77, (0x05A542, 0x05A7CE, 0x091151, 0x091444)
 
 # Open gate: Motion JPEG VGA takes the sensor drive that reads every third line of the 4:3 frame instead of every fifth, and the
-# recorder keeps it at one of these sizes (whole blocks of 16, and 4:3). On a camera since Dec 25 at 960x720, without GATE_PART:
-# stock's window of 1334 x 1000 reaches past the last line of the sensor's image, about the 977th, which showed as a strip at the
-# bottom (GF1 test 14). The camera puts a smaller window in the middle. No stock movie uses this entry (docs/notes/gf1/15-video.md).
+# recorder keeps it at one of these sizes (whole blocks of 16, and 4:3). On a camera since Dec 25, 960x720 without
+# GATE_PART (GF1 test 14) and 1216x912 with it (GF1 test 15). Both have black rows at the bottom: in this drive the camera ends the frame
+# at line 990, made for 16:9, and 4:3 goes on to 1057. GATE_PART only takes the last lines away, up to 1031; the camera puts the smaller
+# window in the middle. No stock movie uses this entry. The cure, not in here yet: docs/notes/gf1/15-video.md, step 5.
 OPEN_GATE = ("960x720", "1216x912", "1344x1008")
 GATE_PART, SENSOR_PART = 0x49F958, (36, 26, 1264, 948)  # of the fine drive in 4:3: left, top, width, height
 GATE_DRIVE, GATE_WINDOW = 0x0B1794, 0x55B3D3  # jumps in FUN_400b175e and FUN_7bc4b3a6
@@ -380,8 +381,8 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
     if any(at == MANUAL_FLAG for at, _ in edits):
         out.append("this file changes code (movies keep the set exposure with the dial on C1)")
     if any(at == GATE_DRIVE for at, _ in edits):
-        out.append("this file changes code (Motion JPEG VGA records the 4:3 frame, larger), so far on a camera at 960x720 only; the "
-                   "camera will not play these clips")
+        out.append("this file changes code (Motion JPEG VGA records the 4:3 frame, larger); the last rows of these clips are black "
+                   "(docs/notes/gf1/15-video.md), and the camera will not play them")
     usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
     if usual and not pasm:
         out.append(f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "
