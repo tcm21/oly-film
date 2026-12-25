@@ -1,13 +1,22 @@
-# Panasonic Lumix GF1 (firmware 1.22): first look
+# Panasonic Lumix GF1 (firmware 1.22): findings
 
-Dec 19, 2026. Traced without a camera; the author has a GF1 (Dec 23), backed up over USB and restored from that backup with the recovery keys; it now runs a patched image ([status](../README.md#status)). Question: could the film looks be ported?
+What the firmware does with colour and tone, how it takes an update file, and what the camera tests measured. Traced from Dec 19, 2026, without a camera; checked on the author's GF1 since Dec 23.
+How to use the tools: [19-how-to.md](19-how-to.md). What is on the camera: [the status table](../README.md#status). Open work: [05-next-steps.md](05-next-steps.md). Done work and the tests by date: [18-done.md](18-done.md).
 
 Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930 bytes, sha256 `c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3`). Its licence agreement forbids modifying and reverse engineering; the author was shown this before the download.
+
+## In short
+
+- **Film looks can be ported, by a different route from the E-P2's:** a look becomes a film mode's own tables. That gives, in live view, photos and movies, one tone curve, overall saturation, and hue and saturation by colour region, apart for warm and cool light.
+- **Small changes of code add the rest:** warmth ([12-warmth.md](12-warmth.md)), part of the toning ([13-toning.md](13-toning.md)), and picking a look with the rear dial ([16-card-looks.md](16-card-looks.md)). There is no curve per colour channel.
+- **The updater is not a barrier:** two plain checksums and a header check, no signature.
+- The E-P2's plugin, loader and image builder do not carry over.
+- **Way back:** the whole flash can be backed up over USB and written back from the card, both tried on the author's camera. This works only if the camera still starts, not after a flash that stopped halfway: [10-recovery.md](10-recovery.md).
 
 ## Found
 
 - **Container:** not encrypted, but framed: 32 data bytes + a big-endian u16, which is minus the sum of the 16 big-endian data words. All 262,145 frames match. `tools/gf1/gf1_deframe.py` strips it to `research/gf1/unpacked/gf1.bin` (8 MB + 32 bytes). Strip it before any analysis: on the raw file, code and strings look corrupted.
-- **Last 32 bytes:** not a hash. They are the last frame's payload, set so the global column checksum closes (see the updater section). The camera does check them.
+- **Last 32 bytes:** not a hash. They are the last frame's payload, set so the global column checksum closes (see [Firmware updater](#firmware-updater-ghidra-trace-dec-19)). The camera does check them.
 - **CPU:** MN10300 family. 99.2% of `call d32` targets reach a matching return (E-P2: 99.2%, random control 24.5%).
 - **Memory map:** file 0 to 0x510000 runs at 0x40000000. File 0x510000 to 0x6AB900 is copied to 0x7BC00000 by `FUN_400010e4`. Settings data at RAM 0x7400xxxx comes from the file's 0x7F0000 area (file = RAM - 0x74009CB4 + 0x7FA000). At boot `FUN_400c6f5c` copies file 0x7F4000 to 0x7FC000 to RAM 0x74003CB4, which is that offset. `FUN_40001000` copies file 0x4D1D90 to 0x4DE014 to RAM 0x741210F0 (menu lists and other initialised data) and 0x4DE014 to 0x4E62D4 to 0x74425020.
 - **Shared code with the E-P2 is small:** 136 functions have the same masked first 40 bytes, out of about 9,200 on each side (E-P2 against XZ-1: 2,671). They sit in two clusters (GF1 0x4061xxxx and 0x4055xxxx); what they are has not been read.
@@ -34,6 +43,7 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 - Why this is read as the tone curve: the slopes fall from shadows to highlights like a gamma curve. All 29 curves listed for modes 0 to 5 share one segment layout, and the slopes move steadily from level to level. The flags that switch the curve on are 1 in the file for both live view and stills.
 - Nine modes fits the menu's six colour and three black and white modes, and 6, 7 and 8 are the black and white ones: they get colour kind 3, whose fixed colour is (0, 0). Names: next section.
 - There is one curve per mode, not one per colour channel.
+- Curve format: the 28 words are how far the curve rises over each segment; the knots run to 16384 in and 512 out (514 to 528 in a few). Decoding and encoding all 40 stock curves gives the same bytes. Not known: how wide the slope registers are.
 - **Movies:** how the sensor is read for them, measured with a chart (GF1 test 9: the looks reach movies too); manual exposure on C1, on the camera (GF1 test 14); open gate, tried and dropped, an experimental option (GF1 tests 14 to 17); a plan for 1080p: [15-video.md](15-video.md).
 - The film mode also moves auto exposure: Vibrant +1/3 stop, Smooth -1/3, Smooth B&W +2/3, seen on the camera ([14-cross-check.md](14-cross-check.md)).
 
@@ -161,7 +171,7 @@ The whole path fits one model. R', G', B' are the RAW values after white balance
 - **Test 4 (Dec 24): the tungsten tables mean the same.** New shots of a more muted chart, 182 patches in six modes with incandescent white balance: with the tungsten tables and test 2's scales the colour miss is 1.7 (median),
   with the daylight tables 3.1, both with the 3x3 matrix fitted again; that matrix is nearly the daylight one. The scales fitted freely come out alike (gain 1.03, saturation 0.94, hue 1.10, start 19 degrees; cross terms 1.40 and 0.84,
   less certain). New daylight shots, nothing fitted: 2.1.
-- Not measured: the blend between the two tables (about 3200 K to 5000 K), live view.
+- Not measured: the blend between the two tables (about 3200 K to 5000 K). Live view: test 19, above.
 
 **Likely before test 2 (kept for the reasons)**
 
@@ -197,9 +207,9 @@ The accepted payload is copied straight into the flash staging windows (`0xB4A00
 | 0x6B2 | 0x30 (floor) | Read only here | |
 
   A new build gives 0x31. The update screen goes on only if `code & 0x30` is 0x30 and `code & 3` is not 0 (0x4004AA92), so 0x31 and 0x33 pass and 0xE0, 0xD0 and 0x10 do not. A camera on 1.22 refuses both the stock 1.22 file and a patched one with the stock header (0xE0).
-- **Way back.** The floor is in the image, so a patched image that kept 0x30 would make its camera refuse the stock file. The patcher sets build 0x31 and floor 0x2F, which lets the patch in and the stock file back. The build word has other readers, which copy it to settings or logs; that a new value does no harm is untested.
+- **Way back.** The floor is in the image, so a patched image that kept 0x30 would make its camera refuse the stock file. The patcher sets build 0x31 and floor 0x2F, which lets the patch in and the stock file back. The build word has other readers, which copy it to settings or logs; no harm seen on the author's camera, with builds from 0x31 up.
 
-**Verdict: a modified image should be accepted if its header is changed too.** To change a film mode's tables, edit the bytes, set the build and floor words, reset the 32-byte trailer so the 16 column sums return to zero, and recompute the frame checks. `gf1fw` in `` does this (below). This is the same class of obstacle as the E-P2 — a checksum, not a signature.
+**Verdict: a modified image is accepted if its header is changed too** (GF1 test 1). To change a film mode's tables, edit the bytes, set the build and floor words, reset the 32-byte trailer so the 16 column sums return to zero, and recompute the frame checks. `gf1fw` does this ([19-how-to.md](19-how-to.md)). This is the same class of obstacle as the E-P2 — a checksum, not a signature.
 
 ## From the menu to the flash (Ghidra trace, Dec 19)
 
@@ -215,26 +225,9 @@ The accepted payload is copied straight into the flash staging windows (`0xB4A00
 
 So an edited film table is written to flash, and at the next boot it is copied to the RAM address that the film mode code reads. Mode 1's tables at 0x4A3640 are read from flash directly.
 
-## Patcher
+## Camera tests of the looks
 
-`lumixfw/patch.py`, built Dec 19 at the author's request. Run from the repository's root:
-
-```
-uv run gf1fw patch --stock ../firmware/gf1-1.22/GF1__122.bin --edit 0x7FA00E=1234
-uv run gf1fw check out/gf1/GF1__122.bin --camera ../firmware/gf1-1.22/GF1__122.bin
-```
-
-- Offsets are in the deframed image. `--edit OFFSET=@file` takes the bytes from a file.
-- It edits only the film mode tables, and takes only the stock file. `uv run gf1fw tables` lists them: 40 tone curves of 70 bytes, 62 colour
-  tables of 16 and 60 of 24. They are in 0x7F9C00 to 0x7FABF7, with unused gaps that are refused too, in 0x4A3640 to 0x4A3C4D without gaps, and Standard's second set at 0x7F72E0 to 0x7F72FF.
-  A test compares the list with the table addresses in the film mode code that lie in those three areas; it would not see a table elsewhere. An earlier version of these notes ended the second area at
-  0x4A3C1D; it missed the fifth level of mode 4 (`FUN_7bc871d6`).
-- Also the black and white tint and, since Dec 24, Nostalgic's two white balance bytes at 0x7F96F8 and one change of code, with its exact bytes only: a red and a blue gain for each film mode ([12-warmth.md](12-warmth.md)). Since Dec 25 also three 2-byte edits that take out a film mode's own exposure shift ([14-cross-check.md](14-cross-check.md)).
-- Since Dec 25 two changes for movies, each whole and with its exact bytes only: `--manual-movies` and `--open-gate 960x720|1216x912|1344x1008` ([15-video.md](15-video.md)). Open gate is experimental: black rows at the bottom, off in `looks/gf1.toml` since image 0x3C.
-- Not included: tables shared with other features or not read (block +0x0C, +0x10, +0x1C, +0x20, +0x2C, +0x30). The My Color tints at 0x7F94A0 and 0x7F94A8 stay shut too.
-- A second patch for a camera that already has one needs another `--build` (0x32 and up).
-- With no edit and `--stock-header` it gives Panasonic's file back byte for byte. One edit changes its own frame, the header frame and the last frame only. The tests (`tests/gf1/test_gf1.py`) repeat the camera's checksums separately.
-- The tests delete their images. One patched image has run on the author's camera (below).
+Test 2 is under "Measured on the camera" and test 19 under "The looks in live view", above. Every test by date: [18-done.md](18-done.md).
 
 ### GF1 test 1: Portra 400's tone in Dynamic (Dec 23, passed)
 
@@ -252,46 +245,9 @@ uv run gf1fw check out/gf1/GF1__122.bin --camera ../firmware/gf1-1.22/GF1__122.b
 - Against the stock Dynamic shot from before the flash: shadows about 10 higher, light greys about 9 lower, as the curves say (mean miss 1.5; larger at the door's edge, where the camera had moved a little).
 - Not covered: Standard before the flash, the other contrast levels, live view, movies, and colour.
 
-## Conclusion
+### GF1 test 3: Portra 400's tone and colour in Nostalgic (Dec 24, passed)
 
-Realistic on paper, by a different route from the E-P2: replace an existing film mode's tables in the file, with no code added, then fix the header and the two checksums. That gives, in live view and stills, one tone curve, overall saturation, hue and saturation by colour region, separate settings for warm and cool light, and probably toned black and white. It does not give per-channel curves or split toning. The exact effect of the colour numbers can only be measured with a camera.
-
-The E-P2 plugin, loader and image builder do not carry over. The updater is now understood and is not the barrier; a patched image runs on the author's camera (GF1 test 1). A recovery path exists in the firmware for a camera that still starts, but not for a broken flash, and `gf1usb` can back up the whole flash first (untested on a camera): [10-recovery.md](10-recovery.md).
-
-## Next, if wanted
-
-Open work: [05-next-steps.md](05-next-steps.md). Done work, tools and the settled facts a fresh session needs: [18-done.md](18-done.md).
-
-### A look's tone as a curve (Dec 19; on the camera since Dec 23, see GF1 test 1)
-
-`uv run looklab gf1 LOOK --mode MODE --stock <E-P2 image> --gf1 <GF1__122.bin>` writes a look's tone as the five curves of
-one film mode, in a text file for `gf1fw patch --edits`. It makes no update file.
-
-- Curve format: the 28 words are how far the curve rises over each segment; the knots run to 16384 in and 512 out (514 to 528 in a few). Decoding
-  and encoding all 40 stock curves gives the same bytes.
-- The look goes on top of Standard's curve of the same contrast level (`--base own`: the mode's own curve). The look's tone is its change of a grey
-  on the E-P2: the contrast step, and also Highlight / Shadow and the fitted maps, which the E-P2 plugin does not apply.
-- Result for all 26 looks in all 8 modes: within 3.3 of 255 of the wanted tone past the first segment, except Rose Matte (7) and Coral Haze (19).
-  The largest word in the stock curves is 82, so larger ones are held there. That affects looks that lift black: a GF1 curve starts at 0, so the
-  darkest tones rise steeply instead (those two looks).
-- The hardware applies the curve to R, G and B each (GF1 test 2). Not known: how wide the slope registers are.
-- Best modes to replace: Dynamic or Nature; Dynamic B&W or Smooth B&W for black and white looks. Standard also changes Standard B&W.
-
-### A look's colour (Dec 23; on the camera since Dec 24)
-
-`looklab gf1` now also writes the mode's ten colour tables (`looklab/gf1colour.py`; `--tone-only` leaves them alone). It takes the base mode's stock picture (Standard's), puts the look on it with the
-E-P2 model, and fits the 4 gains, 4 cross terms and 24 hue values for each contrast level and light, with the look's own curve in place.
-
-- Values stay inside the ranges the stock tables use. "Off" gives the base mode's tables back exactly.
-- Muted colours count more than strong ones, and skin and wood hues double. Without that, the fit made strong colours right and brown shadows slightly worse.
-- Portra 400 in Dynamic, daylight, contrast 0: 2.7 of 255 from the look on average (12.8 with Dynamic's stock colour). Strong blues miss most (16). On the RAW of test 1's scene: median 0.3, 95 % within 2.0.
-- No table tints a grey. Warmth ([12-warmth.md](12-warmth.md)) and part of the toning ([13-toning.md](13-toning.md)): by a red and a blue gain for each film mode, a change of code.
-- The tungsten tables are made with the same model, which holds for them (test 4).
-
-**GF1 test 4: Portra 400 in Nostalgic on a chart, both lights (Dec 24, passed).** Colour distance from the look, of 255, mean (stock Nostalgic by the model): daylight 3.3 (10.9) over 127 patches, warm light 2.7 (10.9) over 162.
-Near greys 1.5 and 0.6. Worst: red in daylight 6.8 (23.3), cyan in daylight 6.4 (7.7), blue in warm light 7.5 (19.9). Orange is 15 % too strong in both. No new fit is needed. Data and scripts: `flashtest/gf1/04-chart-two-lights/`.
-
-**GF1 test 3: Portra 400's tone and colour in Nostalgic (Dec 24, passed).** Daylight, against the look put on a Standard shot of the same minute (Cb, Cr distance, of 255):
+Daylight, against the look put on a Standard shot of the same minute (Cb, Cr distance, of 255):
 
 | | Camera | Model said | Stock Nostalgic in the same light (model) |
 |---|---|---|---|
@@ -305,6 +261,11 @@ Near greys 1.5 and 0.6. Worst: red in daylight 6.8 (23.3), cyan in daylight 6.4 
 - Over all flat patches: colour 2.6 on average (median 1.5), brightness 3.0. So the decoded tables hold for real objects, not only for a monitor.
 - Strong orange and yellow stay a little weaker than the look, pale warm walls a little stronger.
 - The look turns a red ball orange, on the camera and in the target alike: that is the look's own matrix on the GF1's red, not a fault of the tables (hue 20 degrees from the look, 3 from the change of light).
+
+### GF1 test 4: Portra 400 in Nostalgic on a chart, both lights (Dec 24, passed)
+
+Colour distance from the look, of 255, mean (stock Nostalgic by the model): daylight 3.3 (10.9) over 127 patches, warm light 2.7 (10.9) over 162.
+Near greys 1.5 and 0.6. Worst: red in daylight 6.8 (23.3), cyan in daylight 6.4 (7.7), blue in warm light 7.5 (19.9). Orange is 15 % too strong in both. No new fit is needed. Data and scripts: `flashtest/gf1/04-chart-two-lights/`.
 
 ### GF1 test 5: six looks in one image (Dec 24)
 
@@ -332,11 +293,3 @@ Test 4's charts again with image 0x33 on the camera, ten shots (no Vibrant). All
 ### GF1 test 7: every look right, with its warmth (Dec 24)
 
 Image 0x35: Teal Orange 2.2 and Bleach Bypass 0.7 of 255 from their looks on a colourful scene, and each slot's own warmth. Table: [12-warmth.md](12-warmth.md).
-
-### Looks in slots (Dec 24)
-
-`looks/gf1.toml` says which look each of the eight film modes gets; `looklab gf1pick` (page) and hand edits both change that one file, and `looklab gf1build` makes the image from it. The page refuses to
-save over a change made elsewhere. `last_build` in the file goes up with each build, since the camera only takes an image with another build word than its own.
-Until the correction of test 6, the slots file of test 3 gave the image of that test byte for byte. The page's preview then of Nostalgic differs from the camera's own photo of test 3 by 2.9 of 255 on average.
-
-Way back from a bad flash: [10-recovery.md](10-recovery.md).

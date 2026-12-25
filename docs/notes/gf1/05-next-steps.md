@@ -1,7 +1,7 @@
 # GF1 next steps
 
-Only open work. Finished items, the settled facts and the tools are in [18-done.md](18-done.md); status and the full first look
-are in [README.md](README.md).
+Only open work. Finished items, the settled facts and the tools are in [18-done.md](18-done.md); the findings
+are in [README.md](README.md), the tools in [19-how-to.md](19-how-to.md).
 
 - The image on the camera: [the status table](../README.md#status). The next image needs another build word (`gf1build` counts by itself).
   `uv run looklab gf1build --check` compares the code with it (`lumixfw/known.toml`; update that after each passed test).

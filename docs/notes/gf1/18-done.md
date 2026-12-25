@@ -30,7 +30,7 @@ needs are here too. Item and task numbers are those of the old single list.
   whole flash. Protocol and cautions: [10-recovery.md](10-recovery.md), "Backup over USB".
   Reader: `uv run --group usb gf1usb info|read|compare` (`lumixfw/usbread.py`, `tests/gf1/test_gf1usb.py`).
 - **Image patcher: done.** `uv run gf1fw patch|check|deframe` (`lumixfw/patch.py`, `tests/gf1/test_gf1.py`). Sets
-  the header, frame checks and trailer. Usage: README, Patcher section.
+  the header, frame checks and trailer. Usage: [19-how-to.md](19-how-to.md#patch-the-update-file).
 - **Film mode → tables.** `FUN_7bc86360` reads mode (settings +0x1E, 0..8) and a level (0..4, contrast -2..+2)
   and stores table pointers in a settings block: +0x08 tone curve (70 bytes, 28 segments of 4-bit shift +
   16-bit slope) → `FUN_7bc98a46` → `FUN_7bcbaac2` → registers `0x9C002C10` (live view) / `0x9C002D10` (stills);
@@ -95,10 +95,10 @@ needs are here too. Item and task numbers are those of the old single list.
   monitor was used (`flashtest/gf1/02-colour/`). No flash was needed.
 - **A look's colour: done in `looklab gf1`** (Dec 23, README "A look's colour"). Portra 400 for Dynamic is in `out/gf1/portra400-colour-dynamic/edits.txt` (not in git), not built into an image.
 - **GF1 test 3 passed (Dec 24): Portra 400's tone and colour in Nostalgic**, `out/gf1/portra400-nostalgic/GF1__122.bin`, sha256 `d7c58501...df88cb6`, build 0x32, from the update menu. Colour 2.6 of 255 from the look on average
-  over the scene, as the model said (README, "A look's colour"). Dynamic is stock again. Photos: `flashtest/gf1/03-portra400-nostalgic/`.
+  over the scene, as the model said ([19-how-to.md](19-how-to.md#colour)). Dynamic is stock again. Photos: `flashtest/gf1/03-portra400-nostalgic/`.
 - Reds going orange: the author keeps it for now (Dec 24).
 - **GF1 test 4 passed (Dec 24, no flash): the look holds on every hue in daylight and warm light, and the tungsten tables are decoded** (README). 
-- **Looks in slots: done (Dec 24).** `looks/gf1.toml`, `looklab gf1pick` and `looklab gf1build` (README, "Looks in slots"). No image with several looks has been on the camera.
+- **Looks in slots: done (Dec 24).** `looks/gf1.toml`, `looklab gf1pick` and `looklab gf1build` ([19-how-to.md](19-how-to.md#looks-in-slots)). No image with several looks has been on the camera.
 - **GF1 test 5 (Dec 24): image 0x33 with six looks runs** (the author's slots: Dynamic Teal Orange, Nature Portra 400, Nostalgic Bleach Bypass, Vibrant Velvia 50, Dynamic B&W Tri-X 400, Smooth B&W HP5 Plus; Standard and Smooth
   original; sha256 `33962ddf...3306d2`, kept in `out/gf1/slots-0x33/`). Portra, Velvia and the black and white looks are right; **Teal Orange and Bleach Bypass are off**, very likely from table values Panasonic never uses at those
   positions (README, "GF1 test 5").
@@ -139,7 +139,7 @@ Of items 10 to 12 this is the done part; what is left of them is in [05-next-ste
    Black and white tint (file 0x7F94AC), also done: `gf1fw patch --bw-tint sepia|monochrome|RED,BLUE`.
 4. **Mode numbers to names: done** (README, "Which number is which film mode"). 0 Standard, 1 Dynamic, 2 Nature, 3 Smooth, 4 Nostalgic,
    5 Vibrant, 6 Standard B&W (same tables as 0), 7 Dynamic B&W, 8 Smooth B&W.
-   Then, also done: `looklab gf1` turns a look's tone into a film mode's curves (README, "A look's tone as a curve"). Colour: done on Dec 23.
+   Then, also done: `looklab gf1` turns a look's tone into a film mode's curves ([19-how-to.md](19-how-to.md#tone)). Colour: done on Dec 23.
 5. **Try the USB reader on a real GF1: done** (Dec 23; [10-recovery.md](10-recovery.md), "Backup over USB").
 6. **Camera, last: done (Dec 23).** The rule was: only with the author's explicit go-ahead to build and flash, on a
    spare body, full battery. Order: the recovery keys with a card that

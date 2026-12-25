@@ -65,7 +65,7 @@ How to use it, from the repository's root:
 4. Copy the file to the card, put the card back in and check the copy with `uv run gf1fw check`. Then install it from the camera's update question in playback, with a full battery.
    Panasonic's own file goes back on the same way.
 
-The tools:
+The tools (in detail: [docs/notes/gf1/19-how-to.md](docs/notes/gf1/19-how-to.md)):
 
 - `looklab/gf1slots.py`, `gf1.py`, `gf1colour.py`: the slots, a look's tone as curves, its colour as colour tables. They stay in `looklab/` because they use the looks and the E-P2 camera model. `uv run looklab gf1` converts a single look to a text file.
   Do not commit such files: they are computed from the cameras' own curves.
