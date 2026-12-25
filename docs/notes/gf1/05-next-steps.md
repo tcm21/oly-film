@@ -111,16 +111,15 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   Bypass) is neutral, and **Teal Orange and Bleach Bypass now match their looks** (12-warmth.md, README "GF1 test 7"). Photos and scripts: `flashtest/gf1/07-warmth/`.
 - **Read back after test 7 (Dec 24, `out/gf1/flash-test7.bin`): clean.** Firmware with the new code and the film tables equal image 0x35; the adjustment data, 0x760000 to 0x7DFFFF and 0x7FC000 and up equal the first backup. Only the settings
   and the log differ from it (27,643 bytes), and the font block is empty, as before. Script: `flashtest/gf1/07-warmth/readback.py`.
-- **GF1 test 8 passed (Dec 25): image 0x36 is on the camera**, sha256 `465ea22a...68e628`, `out/gf1/levels-0x36/`. A black level per channel tints the shadows apart from the highlights, as the model says (13-toning.md). It carries test
-  levels: Nature shadows green-blue, Smooth red, Dynamic yellow. **Flash a normal image over it for real use.**
-- **Next:** an image without the test levels, with `shadows = true` if the author wants Velvia's shadow tint (task 8). Without a flash: the stock movie clips (task 10, GF1 test 9), the My Color Monochrome shot for the black and white tint (task 8), live view and movies, the nine grain shots ([11-grain.md](11-grain.md)).
+- **GF1 test 8 passed (Dec 25): image 0x36**, sha256 `465ea22a...68e628`, `out/gf1/levels-0x36/`. A black level per channel tints the shadows apart from the highlights, as the model says (13-toning.md).
+- **GF1 test 11 passed (Dec 25): image 0x37 is on the camera**, sha256 `51842a89...fb69e95`, `out/gf1/slots-0x37/`. The six looks, Velvia with its shadow tint (13-toning.md), Vibrant and Smooth B&W exposed like Standard (14-cross-check.md), no
+  test levels. Photos and script: `flashtest/gf1/11-shadow-tint-exposure/`.
+- **Next** (no flash): the stock movie clips (task 10, GF1 test 9), the My Color Monochrome shot for the black and white tint (task 8), live view and movies, the nine grain shots ([11-grain.md](11-grain.md)).
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. Nine shots, no flash, come first.
 - **Exposure by film mode (read Dec 24; GF1 test 10, Dec 25, no flash: all nine film modes as the code says):** [14-cross-check.md](14-cross-check.md). Auto exposure aims 1/3 stop higher in Vibrant, 2/3 higher in Smooth B&W and 1/3 lower in Smooth, so Velvia
-  and HP5 come out too bright in P, A and S. Corrected in the builder on Dec 25, not on the camera yet (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
+  and HP5 come out too bright in P, A and S. Corrected since image 0x37 (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
 - Not started: task 6 below.
-- **Image 0x37 is built (Dec 25, the author said to), not flashed:** sha256 `51842a89...fb69e95`, `out/gf1/slots-0x37/`. The six looks with Velvia's shadow tint (`shadows = true`), without test 8's levels, and without the exposure shift in Vibrant and
-  Smooth B&W. GF1 test 11, steps in `flashtest/gf1/11-shadow-tint-exposure/`.
-- The camera now runs image 0x36. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
+- The camera now runs image 0x37. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
 
 ## Open work (most useful first)
 
@@ -145,12 +144,11 @@ Task 6 needs a camera.
 
 8. **A look's toning: gains on the camera (Dec 24), black and white tint not tried** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth (task 7). Black and white: one tint for all three
    modes, `bw` in `looks/gf1.toml`. Shadows apart from highlights: a black level per channel, right on the
-   camera (GF1 test 8). `shadows = true` in `looks/gf1.toml` puts it in looks; it changes the RAW files too, so it is off.
+   camera (GF1 test 8). `shadows = true` in `looks/gf1.toml` puts it in looks (on since image 0x37, the author's choice); it changes the RAW files too.
    - First, no flash: a My Color Monochrome shot of a wall or grey scale, for the size of a tint step.
-   - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant and has it since image 0x35.
+   - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant, as gains since image 0x35 and with its shadow tint since 0x37 (GF1 test 11).
 
-9. **Exposure of looks in Vibrant, Smooth and Smooth B&W: corrected in `gf1build` and `looklab gf1` (Dec 25), not on a camera** ([14-cross-check.md](14-cross-check.md)). Two bytes for each mode that holds a look. It is in image 0x37. Next: flash it, with the
-   author's go-ahead, then the nine shots of GF1 test 10 again: Vibrant and Smooth B&W should get Standard's shutter speed, Smooth (original) stay 1/3 stop darker.
+9. **Exposure of looks in Vibrant, Smooth and Smooth B&W: done (Dec 25, GF1 test 11)** ([14-cross-check.md](14-cross-check.md)). Two bytes for each mode that holds a look. Vibrant and Smooth B&W get Standard's shutter speed, Smooth (original) stays 1/3 stop darker.
 
 10. **Movies: manual exposure, open gate, 1080p** (planned Dec 25, [15-video.md](15-video.md)). First, no flash: the clips of GF1 test 9 (`flashtest/gf1/09-movies/`). Then edits in `gf1fw` with tests, and on the author's go-ahead an image with C1 as a manual
    movie position and Motion JPEG VGA raised to 960 x 720 from the fine readout. Then 1344 x 1008. 1080p last, as a trial: the sensor gives movies only 1334 x 750.

@@ -323,7 +323,7 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
     if any(at == LEVELS_AT for at, _ in edits):
         out.append("this file changes code (the red and blue black level of each film mode, in photos and their RAW files)")
     if shifted := [mode for mode, at in EXPOSURE_AT.items() if any(at == a for a, _ in edits)]:
-        out.append(f"this file changes code (no exposure shift of its own in {', '.join(shifted)}), which has never run on a camera")
+        out.append(f"this file changes code (no exposure shift of its own in {', '.join(shifted)})")
     usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
     if usual and not pasm:
         out.append(f"Standard's colour is edited, but not its second set at {STANDARD_PASM[0]:#x}: on some cameras P, A, S and M "

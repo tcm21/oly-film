@@ -10,7 +10,7 @@ The GF1 has one curve for R, G and B together, and its colour tables leave a gre
 |---|---|---|---|
 | Colour | A red and a blue gain, added to the look's warmth ([12-warmth.md](12-warmth.md)) | Every colour film mode and white balance setting | Built: `gf1build`, `looklab gf1` |
 | Black and white | One fixed colour for every brightness | All three black and white film modes together | Built: `bw` under `[tint]` in `looks/gf1.toml` |
-| Colour, shadows apart | A red and a blue black level, with the gains | Photos only, every colour film mode | Built, off by default: `shadows` under `[toning]` in `looks/gf1.toml`. A second change of code; the levels work on the camera (GF1 test 8), no look with them has been on it |
+| Colour, shadows apart | A red and a blue black level, with the gains | Photos only, every colour film mode | Built, off by default: `shadows` under `[toning]` in `looks/gf1.toml`. A second change of code; on the camera with Velvia (GF1 tests 8 and 11) |
 
 ## Colour looks: gains
 
@@ -97,7 +97,8 @@ A gain tints the middle and light tones, a fixed amount added before the curve t
   saved registers are always the same; red and blue move by the table's step. A version with red and blue swapped fails.
 - It runs when a photo is taken, not at start.
 - Image 0x36: sha256 `465ea22a...68e628`, `out/gf1/levels-0x36/` (not in git): image 0x35's looks and the three test levels.
-- Image 0x37 (Dec 25, built, not flashed) is the first with a look's own levels: Velvia in Vibrant, red -18, blue -16, gains 129/128 each. All other film modes have none. `out/gf1/slots-0x37/`, GF1 test 11.
+- **Image 0x37 is the first with a look's own levels, and it is right (GF1 test 11, Dec 25):** Velvia in Vibrant, red -18, blue -16, gains 129/128 each. In the RAW files red is up by 4.5 and blue by 3.9 steps (asked 4.5 and 4.0), the gains
+  by 0.8 %; the other eight film modes have no offset (0.3 at most). JPEG greys darker than 90 of 255 miss the model by 0.8 to 1.0, and by 1.7 to 2.1 if the levels are left out. `out/gf1/slots-0x37/`, `flashtest/gf1/11-shadow-tint-exposure/`.
 
 ## Camera check, no flash
 
