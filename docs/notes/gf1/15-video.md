@@ -1,7 +1,7 @@
 # GF1: open gate, 1080p and manual exposure in movies
 
 Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **Manual exposure
-and open gate are in `gf1fw` and work in the simulator (step 2 below). Image 0x38 has both and is not flashed yet.** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
+and open gate at 960 x 720 work on the camera since image 0x38 (GF1 test 14, step 3 below); about 10 lines at the bottom of the open gate picture are not image.** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
 
 ## Answer
 
@@ -141,10 +141,18 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
    colours and the shutter time from a clip. Use the same chart for the images below.
 2. **Code, no camera: done Dec 25.** `gf1fw patch --manual-movies --open-gate 960x720` (or 1216x912, 1344x1008), and `manual` and `open_gate` under `[movie]` in `looks/gf1.toml` (both on since image 0x38; with `""` in both, `gf1build` leaves movies as Panasonic has them). Each change is
    taken whole and with its exact bytes, or refused. The tests run whole functions of the camera, with and without the change, with all of the firmware in the simulator's memory (`tests/gf1/fwsim.py`).
-3. **First image: built Dec 25 (0x38), not flashed.** The looks of 0x37, C1 manual, and open gate at 960 x 720, which stays below stock HD's data rate. GF1 test 14, `flashtest/gf1/14-movies-0x38/`.
+3. **First image: on the camera since Dec 25 (0x38, GF1 test 14, `flashtest/gf1/14-movies-0x38/`).** The looks of 0x37, C1 manual, and open gate at 960 x 720, which stays below stock HD's data rate.
+   - **Manual exposure passed in full.** C1 with M at f/5.6 and ISO 400 gave 1/30 and 1/125 as set, two stops apart (the tags and the chart's clock strip). The rear dial changed it while recording, three clicks down and back up, a third of a stop each.
+     After a hand over the lens for 3 seconds the brightness was the same at once. The shutter button starts a movie on C1 too.
+   - **Open gate works, with one fault.** 960 x 720, all of the 4:3 photo (100 % x 99 %), from Motion Picture P, from P and from C1. The false lines went from 584 to 972 to 975 and from 0.6 to 0.05 of the chart's contrast. Up to 300 frames in a clip, none torn, 97 KB each.
+   - **The fault:** the last 9 lines in the middle and 11 at the sides are a dark purple strip. They are not image: the photos do not show it, and its brightness goes with the gain, not with the light. The picture takes lines 12 to 987 of the window of 1000, and the sensor's image ends
+     at line 972 to 976 (measured against HD, which ends at 866 and so never shows it).
+   - **The fix, not built:** the window of the fine drive in 4:3, 16 bytes at file 0x49F958, from 0, 0, 1334, 1000 to 28, 20, 1280, 960. The camera centres the window by itself (its capture registers, run in the simulator: lines 58 to 1057 become 78 to 1037). The picture then ends at
+     line 968 and loses 4 % of the width and height. No stock movie uses this entry.
    - Manual passes if exposure holds still while panning from dark to bright **with ISO set, not AUTO**, the chart's clock strip shows the set shutter at 1/30 and 1/60, and the rear dial changes the brightness during a clip. With AUTO the brightness depends on what the ISO last was.
    - Open gate passes if the picture is the 4:3 photo's and the chart's false lines move from 584 to about 975 and get weak, once from C1 and once from P. **Stop** if lines are torn or missing at the top or bottom: then the sensor does not send all 1000.
-4. **Second image:** 1344 x 1008. Passes with 5 minutes without a break in a detailed scene. If the card is too slow, lower the KB first, then the size.
+4. **Second image** (needs the author's go-ahead): the fix, and 1216 x 912 rather than 1344 x 1008. With the smaller window 936 lines are left, so the larger size would only enlarge them. Passes without the strip, and with 5 minutes without a break in a detailed scene.
+   If the card is too slow, lower the KB first, then the size.
 5. **Third image, a trial:** 1080p by way A, against 720p on the same chart.
 
 ## Risks and the way back
