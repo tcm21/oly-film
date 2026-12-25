@@ -97,6 +97,7 @@ A gain tints the middle and light tones, a fixed amount added before the curve t
   saved registers are always the same; red and blue move by the table's step. A version with red and blue swapped fails.
 - It runs when a photo is taken, not at start.
 - Image 0x36: sha256 `465ea22a...68e628`, `out/gf1/levels-0x36/` (not in git): image 0x35's looks and the three test levels.
+- Image 0x37 (Dec 25, built, not flashed) is the first with a look's own levels: Velvia in Vibrant, red -18, blue -16, gains 129/128 each. All other film modes have none. `out/gf1/slots-0x37/`, GF1 test 11.
 
 ## Camera check, no flash
 

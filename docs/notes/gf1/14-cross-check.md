@@ -32,7 +32,7 @@ is copied from it). No flash, no camera.
   tests, so they do not change. `gf1fw` takes only these bytes (`patch.exposure`).
 - **Simulator (`tests/gf1/test_gf1_exposure.py`, in WSL):** against Panasonic's code for all 256 shooting modes, 11 film modes and 10 My Color effects: the picked film modes get no shift, everything else is the same.
 - The changed code runs whenever the camera meters, live view included, so a fault should show once the camera mode starts, after the recovery keys are read. Likely, not proved, as for the gains (12-warmth.md).
-- Images 0x35 (on the camera) and 0x36 (test 8) are without it: use exposure compensation there. **Take that back to 0 with an image that has the correction.**
+- It is in image 0x37 (built Dec 25, not flashed; GF1 test 11). Images 0x35 and 0x36 (on the camera) are without it: use exposure compensation there. **Take that back to 0 with an image that has the correction.**
 
 ## Nostalgic has no second warmth
 

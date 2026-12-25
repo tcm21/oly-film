@@ -17,7 +17,8 @@ pytest.importorskip("PIL")
 from looklab import camera, gf1, gf1colour, gf1slots, looks  # noqa: E402
 from lumixfw import patch as patcher  # noqa: E402
 
-TEXT = gf1slots.SLOTS.read_text(encoding="utf-8")
+KEPT = gf1slots.SLOTS.read_text(encoding="utf-8")
+TEXT = KEPT.replace("shadows = true", "shadows = false")  # the tests set it themselves, whatever the kept file has
 EMPTY = dict.fromkeys(gf1slots.NAMES, "")
 
 pytestmark = pytest.mark.xdist_group("gf1slots")  # one process: `maker` keeps what it has worked out
@@ -36,7 +37,7 @@ def file(tmp_path, last=0x31, **picks):
 
 def test_the_kept_file_is_good_and_names_known_looks():
     ids = {x.id for x in looks.load()}
-    for name in filter(None, gf1slots.parse(TEXT).picks.values()):
+    for name in filter(None, gf1slots.parse(KEPT).picks.values()):
         assert name in ids or name.endswith(".json")
 
 

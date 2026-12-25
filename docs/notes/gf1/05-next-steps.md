@@ -118,6 +118,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
 - **Exposure by film mode (read Dec 24; GF1 test 10, Dec 25, no flash: all nine film modes as the code says):** [14-cross-check.md](14-cross-check.md). Auto exposure aims 1/3 stop higher in Vibrant, 2/3 higher in Smooth B&W and 1/3 lower in Smooth, so Velvia
   and HP5 come out too bright in P, A and S. Corrected in the builder on Dec 25, not on the camera yet (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
 - Not started: task 6 below.
+- **Image 0x37 is built (Dec 25, the author said to), not flashed:** sha256 `51842a89...fb69e95`, `out/gf1/slots-0x37/`. The six looks with Velvia's shadow tint (`shadows = true`), without test 8's levels, and without the exposure shift in Vibrant and
+  Smooth B&W. GF1 test 11, steps in `flashtest/gf1/11-shadow-tint-exposure/`.
 - The camera now runs image 0x36. The next image needs another build word (`gf1build` counts by itself). Nothing pushed.
 
 ## Open work (most useful first)
@@ -147,7 +149,7 @@ Task 6 needs a camera.
    - First, no flash: a My Color Monochrome shot of a wall or grey scale, for the size of a tint step.
    - In `looks/gf1.toml` only Velvia has toning; it is in Vibrant and has it since image 0x35.
 
-9. **Exposure of looks in Vibrant, Smooth and Smooth B&W: corrected in `gf1build` and `looklab gf1` (Dec 25), not on a camera** ([14-cross-check.md](14-cross-check.md)). Two bytes for each mode that holds a look. Next: a build and a flash, with the
+9. **Exposure of looks in Vibrant, Smooth and Smooth B&W: corrected in `gf1build` and `looklab gf1` (Dec 25), not on a camera** ([14-cross-check.md](14-cross-check.md)). Two bytes for each mode that holds a look. It is in image 0x37. Next: flash it, with the
    author's go-ahead, then the nine shots of GF1 test 10 again: Vibrant and Smooth B&W should get Standard's shutter speed, Smooth (original) stay 1/3 stop darker.
 
 10. **Movies: manual exposure, open gate, 1080p** (planned Dec 25, [15-video.md](15-video.md)). First, no flash: the clips of GF1 test 9 (`flashtest/gf1/09-movies/`). Then edits in `gf1fw` with tests, and on the author's go-ahead an image with C1 as a manual

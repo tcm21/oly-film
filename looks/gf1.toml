@@ -22,8 +22,8 @@ bw = ""
 [toning]
 # true: a look's toning may also move the red and blue black level, which tints the shadows apart from the highlights. In photos
 # and their RAW files, not in live view. Used only where it helps (docs/notes/gf1/13-toning.md).
-shadows = false
+shadows = true
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
-last_build = 0x36
+last_build = 0x37
