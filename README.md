@@ -56,6 +56,11 @@ Works on one camera ([status](docs/notes/README.md#status)):
 - **Manual exposure in movies,** with the dial on C1: aperture, shutter (1/30 to 1/4000) and ISO as set, and changed with the rear dial while recording. C1 is then a movie position: the shutter button starts a movie there.
 - **Open gate, tried and dropped (Dec 25), left as an experimental option, off:** Motion JPEG VGA can record the 4:3 frame at 1216 x 912. The last rows are black and need a crop, and the camera cannot play these clips, so it gains little over HD. Both are set under `[movie]` in `looks/gf1.toml` (`manual`, `open_gate`; [docs/notes/gf1/15-video.md](docs/notes/gf1/15-video.md)).
 
+![The FILM MODE screen four times: Portra 400 in Nature, Velvia 50 in Vibrant, Tri-X 400 in Dynamic B&W, and Nature one row down](docs/images/gf1-film-mode-screen.png)
+
+*The FILM MODE button's screen: left and right pick the film mode, the rear dial (yellow sign) the look in it. Bottom right: one row down the dial changes the contrast, so the sign is gone.
+Drawn in the simulator by the code of the image on the camera, in English; colours are approximate, live view and the title line are missing, and the -2 values are only the simulator's. A Japanese camera shows its menus in Japanese.*
+
 How to use it, from the repository's root:
 
 1. Back up the camera first: `uv run --group usb gf1usb read --stock <GF1__122.bin>`, and make a recovery file from the backup with `uv run gf1ahx make` ([docs/notes/gf1/10-recovery.md](docs/notes/gf1/10-recovery.md)).
