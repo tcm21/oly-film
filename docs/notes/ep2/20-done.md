@@ -1,0 +1,159 @@
+# E-P2: done, decided and shelved
+
+Moved out of [05-next-steps.md](05-next-steps.md), which holds only open work. Section numbers are the same as there. Camera
+test results are in [04-camera-tests.md](04-camera-tests.md).
+
+## 1. Looks on RAW files already taken
+
+[15](15-in-camera-editor.md). LEFT and RIGHT on RAW Data Edit's Execute / Cancel dialog pick the look (the author's
+choice, Dec 18; stock LEFT goes back there, taken anyway). The choices include CURRENT, the default: the stock develop
+with the current settings (Dec 19). UI: layout A in 15, not final.
+
+Built (Dec 19); on the camera (test 54) the picker and the develop work.
+
+- Camera test 55 passed from the card (Dec 19): no text left after MENU.
+- Flashed with test 56.
+
+- **Preview on the dialog (asked by the author, Dec 19): done**, flashed with test 91 (Dec 23): the photo changes to the picked look, about 1 s
+  for the first, 0.3 s for each next one ([15](15-in-camera-editor.md), `preview.c`).
+- **Upright photos on the preview: done**, flashed with test 93 (Dec 23), with the fix for no preview right after leafing through photos.
+
+- `osdtext_raw_dialog`, the pixel test that failed (test 48), is still used by the plugin (`osdname.c`, with `osdtext_raw_title`) and by rawprobe.
+
+## 1a. The look in EXIF
+
+Flashed, camera test 50 passed (Dec 19): [18](18-look-in-exif.md).
+
+## 3. Strength and warmth
+
+Explained in [oly-film/README.md](../../../README.md) (Warmth) and [12-phase2](12-phase2-film-simulation.md). Checked on the
+camera and by static trace on Dec 21 ([04](04-camera-tests.md): strength and warmth session, saturation steps). Done:
+
+- **Strength steps** are steady and near linear; the 20% and 10% steps are within 0.6% of OFF.
+- **RAW Data Edit with the shift** works: the same R/G and B/G as a live shot within about 0.5%.
+- **The maker note** shows the unscaled gains (424 / 356 / 256 / 258 in every photo); nothing reads them back.
+- **The ten warmed looks** were shot in a room scene and the author judged them all fine.
+- **`looklab fit`** gives a warmth back from an `.xmp` as well as a `.cube` (Portra 400 `[20, -40]`: R +19 B -40 and R +20 B -40).
+- **Saturation**: the camera reads local+0x21 (the field `filmlook` replaces) in `FUN_6f1ffa4c` (Cb) and `FUN_6f1ffa85` (Cr),
+  inside both builders `filmlook` wraps. Card looks with saturation -2 to +2 give chroma x0.81, 0.90, 1.0, 1.09, 1.21 (`SATURATION`
+  in `looklab/camera.py` has all five since e15273a).
+- **The matrix normaliser** (`FUN_6f1ff5c5`) sets each diagonal to 0x80 minus the off-diagonals, so rows always sum to 1.0
+  through IMG_PARAM. Rows that do not are only possible by a write into the curve block after the build; not wanted.
+
+## 4. Grain
+
+Explained in [oly-film/README.md](../../../README.md) and the grain tests in [04](04-camera-tests.md). The CPU grain
+route is too slow (6 to 10 s a shot against a 3 s target) and stays a diagnostic. Shipped since test 88: the camera's grain
+texture, with the noise filter stage where that cannot be used.
+
+Card test 72 (Dec 22) covered every Noise Filter setting, Super Fine with `graincap=off` and Velvia at 3200: all passed.
+
+- The ISO cap stays as it is (the author, Dec 22; do not propose it again unasked). It follows neither the quality mode
+  nor the look: Super Fine is clean uncapped, Large Fine Velvia at the capped 2/3 is at quantizer 10 (from the grain),
+  Portra uncapped at 9, no blocks seen. `filmlook.graincap=off` lifts it, for Super Fine.
+
+How the grain texture was brought in (Dec 22). Its open points were settled later: the author accepted HIGH's loss of detail at Large Fine after test 85 (so the compression was not traced), tests 87 and 88 gave RAW + JPEG the texture and flashed it, and bursts are shelved.
+
+- **The camera has a grain texture of its own** (Dec 22, static; [ep2-port](../../ep2-port.md), Grainy Film): 1536 x 1536
+  noise in flash, tiled over the frame and mixed in by a hardware pass (mode 24). It could give grain at low ISO, where
+  `filmlook`'s has little noise to let through, without the CPU loop that was too slow. **Fast enough**
+  (camera test 80, [04](04-camera-tests.md)): 1.32 s of image passes a shot against 0.73 s in P, plus once 0.1 s of tiling and
+  up to about 1.6 s of loading. The mix is plain addition. **A colour still can
+  take this route** (static, Dec 22; [ep2-port](../../ep2-port.md), "A normal colour still by way of memory"): one hook, the picture and
+  a strip of texture in the JPEG heap. Not Grainy Film's own buffers: they are raw frames 2 to 4 of a burst. Never wait for heap
+  space while holding the JPEG buffer (hang). First step: camera test 81
+  (`flashtest/ep2/81-memshot`, `plugin/memshot`, from the card, nothing flashed): every second shot by way of
+  memory with no grain. Passed: same picture, 0.13 s longer, and a burst of 7 without a
+  freeze. Camera test 82 (`flashtest/ep2/82-grainmix`,
+  `plugin/grainmix`, from the card, nothing flashed): the texture at weights 0x20, 0x40 and 0x80. Run A (single shots) passed: exact
+  grain, same colours, no seams, 1.35 s longer. Open after it:
+  - **Strength: 0x80, the strongest tried (the author, Dec 22).** So the compression comes first: at Large Fine the camera can
+    compress far more than it needs to (quality number 62, 4.15 MB of about 6.1, fine detail damaged; test 82, the room).
+    To trace: how the number for the second call is worked out from the first call's measurement. Super Fine does not have
+    the problem on the plant scene (4 at 0x80, 8.75 MB; the room 14, 7.7 MB, against 62), so it is the way round it until then.
+  - The lifted blacks (3, 6, 13 of 255). The look's curve comes before the mix, so it cannot correct the deepest
+    blacks. **Grainy Film's curve pass can be used, with our own table and one more hook** (static, Dec 22; [ep2-port](../../ep2-port.md), "A
+    curve after the mix"). On the PC, on test 82's strong room photo, "subtract the mean, ease back to white at the top"
+    puts everything from brightness 6 up within 1 of the stock shot, and the deepest blacks at 6.9 (17.7 without the curve, stock
+    4.9). They cannot get all the way: grain only adds brightness there. A deeper toe crushes shadows (22 -> 16). **Done: camera test 83 passed** (Dec 22,
+    [04](04-camera-tests.md)): the deepest blacks at 6.6 (17.4 without the curve, stock 4.7), the rest within 1, same colours, no steps.
+  - Time: **1.52 to 1.54 s a shot in all, 1.2 s longer than stock (camera test 84 passed, Dec 22,
+    [04](04-camera-tests.md)),** from 2.18 to 2.37 s. The 16-bit mix tried in it (0.23 s less) turns white black and keeps 64 brightness levels: dropped.
+    Left to gain, if wanted: widening during the develop pass (up to 0.16 s, not tried).
+  - **Camera test 85, run A passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/85-filmgrain`, from the card, nothing flashed): the grain in `filmlook`
+    (`grain.c`), on the FILM GRAIN row: LOW 0x20, STANDARD 0x40, HIGH 0x80, each with its curve. The noise filter grain stays as the fallback (ISO
+    above 2304, other sizes, no room, a failed step). `filmlook.graintexture=off` turns it off.
+  - LOW and STANDARD are right as steps, and the detail HIGH loses at Large Fine is acceptable (both the author, Dec 22, after test 85: quality
+    number 60, about twice the error in fine detail of Super Fine). **Bursts are shelved** (the author, Dec 22): a frame that finds no room gets the noise filter
+    grain, so one burst can mix two kinds. Neither holds up a flash.
+  - **Camera test 86 passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/86-filmgrain2`, plugin `38560f35`, from the card, nothing flashed): HIGH
+    lifts brightness 200 to 240 by 5 (9 in test 85), and RAW Data Edit gives the texture.
+  - **RAW + JPEG decides** (the author, Dec 22): it is how the author mainly shoots. If its JPEG cannot get the texture, the old noise filter grain stays
+    and the texture is not flashed. In test 86 it did not: 13 of the 16 heap blocks in use.
+  - **Camera test 87 passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/87-rawgrain`, plugin `6fdd3f54`, from the card, nothing flashed):
+    the texture in every RAW + JPEG photo taken singly, also shot fast, and all eleven RAWs whole. In a sequence of five the first two got the
+    old grain. How: with no room in the heap, `grain.c` takes two
+    neighbouring raw frames that no shot uses, marked taken in the camera's own list so that the shutter goes round them ([ep2-port](../../ep2-port.md)).
+  - **Flashed: camera test 88 passed** (Dec 22, [04](04-camera-tests.md); `flashtest/ep2/88-grain-flash`, image `7b160bbd`, the plugin of test 87). All levels at
+    their strength, 20 RAWs whole, sequences and RAW Data Edit fine.
+  - **The EXIF name of a photo** (wanted in the next flash by the author, Dec 22) could be wrong when look, strength or grain was changed within
+    about 1.5 s after the shot (test 88). Fixed Dec 23, flashed with test 91: `fl_note_still` notes the settings at the build that develops the picture
+    and uses them at the camera's last pass.
+  - Not tried: other sizes (they get the noise filter grain).
+
+  Open for bursts: one frame of three that asked found no room and would have no grain; to
+  give every frame grain, the picture's blocks must be taken before the JPEG's (in `FUN_6f59f7b6`) or held for the burst.
+
+## 5. Look editor, conversions and card looks
+
+- **Looks made in the editor, its slot picker, Temp and Tint, Color Grading and Sharpness passed card test 89** (Dec 23,
+  [04](04-camera-tests.md)): within 0.11 to 0.37 of the preview (Oklab x100).
+
+- The camera's 6-colour saturation and hue stage ([14](../common/14-lut-editor.md)) is traced statically only (Dec 16) and
+  not tested; a card test of it was declined (Dec 17) as too much work
+  for the gain (the author, confirmed Dec 21; do not propose it again unasked). Not the same as the single saturation step (local+0x21, read
+  point traced Dec 21 in section 3), which passed a card test on Dec 21 ([04](04-camera-tests.md), saturation steps).
+
+- Highlight, Shadow and toning in a card look (`FILMFX.LKS`, optional fields 8 and 9) passed camera test 64 (Dec 20),
+  flashed and from the card ([04](04-camera-tests.md)). A look saved from the editor
+  with a curve or toning passed test 89.
+
+- `looklab fit` (cube to look) finds warmth, Highlight and Shadow and toning as well as the matrix, contrast and
+  saturation (Dec 20, host only; the 25 looks come back from their cubes, [14](../common/14-lut-editor.md), step 4).
+
+- [19](19-toning.md): toning is built and passed card test 58 (Dec 20): it matches the preview and comes before the
+  tone curve. Flashed (test 62); the look pick was missing once on RAW Data Edit in that test (a low battery icon covered a point the dialog check read; fixed, test 61 passed).
+
+## 6. Simulator tests
+
+- Alignment is checked on the linked plugin (`olyfw/align.py`) and interrupts-off loops and calls by the build (`olyfw/irqoff.py`), both since Dec 22.
+
+## 7. Look tag and the name flash
+
+- **Fn panel over a directional menu: done** (Dec 22, tests 75 to 78, [04](04-camera-tests.md)). Fn is ignored while the ISO,
+  AF, WB or Drive menu is open: with the panel closed, 4 to 40 per cent of the middle box opaque means a menu (menus read 8 to 28,
+  plain 0, crosshair grid 1, level gauge 55, histogram 100). Flashed, passed (image ca0dfcf8). Panel mode only.
+
+- Fn panel flicker on a change (test 62): fixed and flashed (test 69), only very rarely now
+  ([04](04-camera-tests.md)). Never draw with interrupts off (test 67 froze).
+- The look tag flickered in test 67 (the build that froze). Not reported on in test 68.
+- The Fn panel flickers more with the histogram on, where the panel sits over it (test 53, also with test 50's
+  flashed plugin). Acceptable in the normal view.
+
+## 10. Repository
+
+- Read decompiled E-P2 code in the new Ghidra project (`tools/ghm.sh`, [01](01-firmware-and-cpu.md)). The old module's C is wrong
+  for signed bytes and halfwords. The notes on the 66 cited functions that use them were rechecked Dec 22 ([01](01-firmware-and-cpu.md)).
+
+- The `oly-film` history was squashed to one commit on `main` (Dec 21) and these notes moved into `oly-film/docs/notes/`
+  (the old separate `plan/` repo is retired). The 169 old commits are the local branch `archive/pre-squash`, and
+  `tone-curve-card` (an old side branch, its one commit is already in main) is kept beside it. Both have the old author
+  address: before any push, push only `main` by name, never `--all` or `--mirror`. Commit hashes named in the notes are
+  explained in [07-lessons.md](07-lessons.md). Author is now `TCM` with the GitHub noreply address (repo-local config).
+
+## Shelved
+
+- **Art Filter film looks** (data only, [artlooks/](artlooks/README.md)): removed from the code, not needed any more.
+  The P/A/S/M route for them ([pasm-route-a](artlooks/pasm-route-a.md)) goes with them.
+- **Fn one-row menu** (as in pen-ep-mods 2.5; E-P2 press handler 0x6F3E0B27, release 0x6F3E0C9A). Not built.
+- **Choosing a look with any other button:** needs the E-P2's button event path, which is not found.
