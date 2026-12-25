@@ -49,7 +49,7 @@ Works on one camera (image 0x37, Dec 25):
 - **Grain without a flash:** NOISE REDUCTION -2 at ISO 1600 to 3200 leaves most of the sensor's own noise, nearly all in brightness (GF1 test 13, [docs/notes/gf1/11-grain.md](docs/notes/gf1/11-grain.md)). Its size cannot be chosen. There is no grain at low ISO.
 - **Backup and recovery:** the whole flash read over USB, and written back from the card with keys held at power-on. This does not help after a flash that stopped halfway.
 - **The looks in movies too:** Portra 400 in Motion JPEG HD is 2 of 255 from the model (GF1 test 9). Not tried: AVCHD movies, and how well live view shows a look.
-- In the builder, only run in the simulator so far: manual exposure in movies with the dial on C1, and Motion JPEG VGA with the whole 4:3 frame at up to 1344 x 1008. Both are off; they are switched on under `[movie]` in `looks/gf1.toml` ([docs/notes/gf1/15-video.md](docs/notes/gf1/15-video.md)).
+- In image 0x38, which is not flashed yet: manual exposure in movies with the dial on C1, and Motion JPEG VGA with the whole 4:3 frame (960 x 720; up to 1344 x 1008 can be built). Both are set under `[movie]` in `looks/gf1.toml` ([docs/notes/gf1/15-video.md](docs/notes/gf1/15-video.md)).
 
 How to use it, from the repository's root:
 

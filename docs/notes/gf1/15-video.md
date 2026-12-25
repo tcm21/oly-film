@@ -1,7 +1,7 @@
 # GF1: open gate, 1080p and manual exposure in movies
 
 Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **Manual exposure
-and open gate are in `gf1fw` and work in the simulator (step 2 below). No image is built, and nothing has been on a camera.** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
+and open gate are in `gf1fw` and work in the simulator (step 2 below). Image 0x38 has both and is not flashed yet.** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
 
 ## Answer
 
@@ -139,9 +139,9 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
 
 1. **Clips, no flash: done Dec 25** (GF1 test 9, results above). The chart's lines get finer along a scale, and the false lines open where it has as many as the sensor reads. `read.py` in `flashtest/gf1/09-movies/` takes that number, the part of the scene, the
    colours and the shutter time from a clip. Use the same chart for the images below.
-2. **Code, no camera: done Dec 25.** `gf1fw patch --manual-movies --open-gate 960x720` (or 1216x912, 1344x1008), and `manual` and `open_gate` under `[movie]` in `looks/gf1.toml`, both off, so `gf1build` gives the same file as before. Each change is
+2. **Code, no camera: done Dec 25.** `gf1fw patch --manual-movies --open-gate 960x720` (or 1216x912, 1344x1008), and `manual` and `open_gate` under `[movie]` in `looks/gf1.toml` (both on since image 0x38; with `""` in both, `gf1build` leaves movies as Panasonic has them). Each change is
    taken whole and with its exact bytes, or refused. The tests run whole functions of the camera, with and without the change, with all of the firmware in the simulator's memory (`tests/gf1/fwsim.py`).
-3. **First image** (needs the author's go-ahead; the looks of 0x37, the next build number): C1 manual, and open gate at 960 x 720, which stays below stock HD's data rate. Set the two options, then `uv run looklab gf1build`. Use film mode Standard for the clips.
+3. **First image: built Dec 25 (0x38), not flashed.** The looks of 0x37, C1 manual, and open gate at 960 x 720, which stays below stock HD's data rate. GF1 test 14, `flashtest/gf1/14-movies-0x38/`.
    - Manual passes if exposure holds still while panning from dark to bright **with ISO set, not AUTO**, the chart's clock strip shows the set shutter at 1/30 and 1/60, and the rear dial changes the brightness during a clip. With AUTO the brightness depends on what the ISO last was.
    - Open gate passes if the picture is the 4:3 photo's and the chart's false lines move from 584 to about 975 and get weak, once from C1 and once from P. **Stop** if lines are torn or missing at the top or bottom: then the sensor does not send all 1000.
 4. **Second image:** 1344 x 1008. Passes with 5 minutes without a break in a detailed scene. If the card is too slow, lower the KB first, then the size.

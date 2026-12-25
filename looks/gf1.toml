@@ -28,11 +28,11 @@ shadows = true
 # Changes for movies, none tried on a camera yet (docs/notes/gf1/15-video.md).
 # manual = "c1": movies keep the exposure you set while the mode dial is on C1. Save M in C1 for aperture and shutter, A or S for
 # one of them. C1 is then a movie position. "" for none.
-manual = ""
+manual = "c1"
 # Motion JPEG VGA records the whole 4:3 frame, finer and larger: "960x720", "1216x912" or "1344x1008". The camera cannot play
 # these clips. "" for Panasonic's VGA.
-open_gate = ""
+open_gate = "960x720"
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
-last_build = 0x37
+last_build = 0x38
