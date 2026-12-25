@@ -34,7 +34,7 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 - Why this is read as the tone curve: the slopes fall from shadows to highlights like a gamma curve. All 29 curves listed for modes 0 to 5 share one segment layout, and the slopes move steadily from level to level. The flags that switch the curve on are 1 in the file for both live view and stills.
 - Nine modes fits the menu's six colour and three black and white modes, and 6, 7 and 8 are the black and white ones: they get colour kind 3, whose fixed colour is (0, 0). Names: next section.
 - There is one curve per mode, not one per colour channel.
-- **Movies:** how the sensor is read for them, measured with a chart (GF1 test 9: the looks reach movies too); manual exposure on C1 and open gate, both on the camera (GF1 tests 14 and 15), open gate with black rows at the bottom, whose cause is known; a plan for 1080p: [15-video.md](15-video.md).
+- **Movies:** how the sensor is read for them, measured with a chart (GF1 test 9: the looks reach movies too); manual exposure on C1 and open gate, both on the camera (GF1 tests 14 and 15), open gate with black rows at the bottom, cause not found yet; a plan for 1080p: [15-video.md](15-video.md).
 - The film mode also moves auto exposure: Vibrant +1/3 stop, Smooth -1/3, Smooth B&W +2/3, seen on the camera ([14-cross-check.md](14-cross-check.md)).
 
 ### Which number is which film mode (Dec 19)

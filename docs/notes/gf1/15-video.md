@@ -1,7 +1,7 @@
 # GF1: open gate, 1080p and manual exposure in movies
 
 Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **Manual exposure
-and open gate work on the camera (images 0x38 and 0x39, GF1 tests 14 and 15), but the last 3 to 5 % of the open gate rows are black: the camera ends the frame at line 990, made for 16:9. Image 0x3A, meant to move that end, changed nothing in its first clips: either it is not on the camera, or the cause is another one (step 5 below).** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
+and open gate work on the camera (images 0x38 and 0x39, GF1 tests 14 and 15), but the last 3 to 5 % of the open gate rows are black: the camera ends the frame at line 990, made for 16:9. Image 0x3A, meant to move that end, changed nothing in its first clips: so the frame end is not the cause; two suspects are left (step 5 below).** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
 
 ## Answer
 
@@ -35,7 +35,7 @@ Best order: manual exposure and a small open gate size in one image, then the fu
   sides, as averaging does. The columns are averaged in both. So open gate should have not only more lines than stock VGA, but far less moiré and noise.
 - Reading the full height takes about 26 ms from top to bottom.
 - **The camera ends a frame at a fixed line, and in the fine drives that is too early for 4:3** (found Dec 25, after GF1 test 15). `FUN_400c9f8b` sets two line numbers (hardware 0x9C001E80 and 82). At the first an interrupt loads the registers for the next frame
-  (`FUN_7bca6a4b`; its first step stops the raw frame on its way to memory), at the second they take effect. **In doubt since GF1 test 16** (step 5 below): that the numbers end the picture was concluded from the matching lines, not seen.
+  (`FUN_7bca6a4b`; its first step stops the raw frame on its way to memory), at the second they take effect. **They do not end the picture:** moving them changed nothing (GF1 test 16, step 5 below).
 
   | Drive | Picture ends at, 4:3 / 3:2 / 16:9 | Frame end | Lines a frame |
   |---|---|---|---|
@@ -167,8 +167,14 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
    - 1216 x 912 with 925 to 927 sensor lines, 94.7 % x 94.1 % of the photo. HD and C1 as before.
    - **The card and the encoder keep up:** 5 min 17 s of a detailed scene, 9510 frames, none damaged, one repeated (at 234 s), 156 KB each from start to end, so the recorder never went a quality step down. 4.8 MB/s.
 5. **Third image, the frame end: built Dec 25 (0x3A). First clips (GF1 test 16, `flashtest/gf1/16-frame-end-0x3A/`): no change at all.** The strip starts at the very rows of 0x39, 877 with the 45 mm and 884 with the 12-32.
-   - First to settle: whether the camera runs 0x3A. The tags do not say. It takes no file with its own build word, so if the update menu still takes the card's 0x3A, it was not on.
-   - If it was on, the frame end is not the cause. Against it already: the edge is on the same row in each of 140 frames, and an interrupt would come a little earlier or later. Next suspects: the front end's range of valid lines (0 to 1030 at 0x9C001E9C, if it counts from about line -40), and the sensor's own program.
+   - **The camera runs 0x3A** (it refuses the same file again, Dec 25). So the frame end is not the cause of the black rows. That was a wrong conclusion from matching line numbers.
+   - Not memory or scaling either: two windows of different size stop at the same sensor line, about 992, on the same row in every frame.
+   - Two borders, from the 0x38 clips: black without any noise from 992 to 1030, then a signal with noise that grows from left to right and goes with the gain.
+   - **Suspect 1, the front end's range of valid lines** (0x9C001E9A and 9C, set in `FUN_400c9f8b`). It covers the whole sensor in the other modes: coarse 4 to 622 (first sensor line 4, 3092 / 5 = 618 lines), stills 18 to 3128 (first line 18). In the fine modes the first sensor line is 42, but the range is 0 to 1030, 42 short of 1072.
+     It explains the border at 1030 well, the one at 992 only if the range has a second effect about 40 lines earlier.
+   - **Suspect 2, the sensor:** its program for this mode may simply send no image after about line 992. What its registers mean is not documented.
+   - **Test for the two:** let the range follow the picture, as the frame end does (height + 280: 1030 for HD, 1228 for open gate; 19 bytes at file 0x0CA37A, tried in the simulator with the zoomed height, to be done with the one at 0x74147144). If the strip moves or goes, it was the range. If not, it is the sensor,
+     and the cure is a picture inside the good lines, for example 1152 x 864 (lines 126 to 989, 86 % of the width and height).
    - The idea: the two numbers follow the height of the picture: height + 240 and height + 280. For HD and WVGA that is 990 and 1030, as now; for the window of 0x39 it is 1188 and 1228 of 1292.
    - In place, in the block of this drive only (drive 2: Motion JPEG HD, WVGA and open gate), 22 bytes at file 0x0CA33E: `fca0646b1274 2cde03 fa708000 fca0646b1274 2c0604` becomes `fca0646b1274 fca444711474 fac0f000 fa708000 2828`. The height is the one before digital zoom, at 0x74147144; the zoomed one, at 0x7414D930, would end the frame too early, in HD too.
    - Run in the simulator for all 7 sensor modes, 4 shapes and 4 zoom steps: only these two numbers change, only in this drive, and not for 16:9.
