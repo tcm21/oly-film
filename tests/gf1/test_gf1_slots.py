@@ -180,17 +180,12 @@ def test_a_file_without_a_tint_section_builds_the_same(maker, tmp_path):
 
 
 @needs_stock
-def test_black_levels_only_when_asked_for(maker, tmp_path, monkeypatch):
+def test_black_levels_only_when_asked_for(maker, tmp_path):
     path = file(tmp_path, vibrant="Velvia", nature="Portra400")
     room = slice(patcher.LEVELS_HOOK_AT, patcher.LEVELS_AT + patcher.LEVELS_ROOM)
     maker.build(path, tmp_path / "off")
     assert patcher.deframe((tmp_path / "off" / "GF1__122.bin").read_bytes())[room] == maker.image[room]
     path.write_text(path.read_text(encoding="utf-8").replace("shadows = false", "shadows = true"), encoding="utf-8", newline="\n")
-    if not gf1colour.LEVEL_MEASURED:
-        with pytest.raises(gf1slots.SlotError, match="measured"):
-            maker.build(path, tmp_path / "on")
-        assert not (tmp_path / "on").exists()
-    monkeypatch.setattr(gf1colour, "LEVEL_MEASURED", True)
     maker.build(path, tmp_path / "on")
     levels = maker.toning("vibrant", maker.find("Velvia"), True).levels
     data = patcher.deframe((tmp_path / "on" / "GF1__122.bin").read_bytes())

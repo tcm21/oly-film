@@ -190,12 +190,11 @@ def make(image: bytes, camera: Camera, look: Look, curves, mode: str, base: str 
 SENSOR = np.array([[0.996, -0.048, 0.052], [-0.020, 0.951, 0.069], [-0.022, -0.017, 1.039]])
 GAIN_MOST = 15  # per cent. Panasonic's own go to 108 and 90 in Nostalgic
 WORTH = 0.8  # gains that leave more than this of the toning are not used
-# Black levels in photos (lumixfw/levels.S). LEVEL_RAW: what one step adds to its channel, in 12-bit RAW steps. An assumption:
-# -1/4 fits the firmware as well (docs/notes/gf1/13-toning.md). gf1build refuses levels until a camera has shown it.
-LEVEL_RAW, LEVEL_MEASURED = 1 / 32, False
-RAW_STEP = 4.16  # curve input per RAW step after white balance (the chart fits)
+# Black levels in photos (lumixfw/levels.S), measured on a camera (GF1 test 8).
+LEVEL_RAW = -1 / 4  # what one step up adds to its channel, in 12-bit RAW steps
+RAW_STEP = 4.0  # curve input per RAW step after white balance
 RAW_WB = np.array([[341, 263, 547], [508, 263, 370]]) / 263  # tungsten, daylight: a level's tint goes with the white balance
-LEVEL_UNIT = 50  # steps, for the fit
+LEVEL_UNIT = 6  # steps, for the fit
 LEVEL_WORTH = 0.15  # levels are used only if they take away this much more of the toning than gains alone
 
 

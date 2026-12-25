@@ -153,22 +153,22 @@ def test_black_levels_help_a_shadow_tint(name):
     plain, both = (toned(LOOKS[name].toning, name, s)[1] for s in (False, True))
     assert plain.levels == (0, 0) and any(both.levels)
     assert both.left < plain.left - gf1colour.LEVEL_WORTH * plain.asked
-    assert np.sign(both.levels[1]) == np.sign(LOOKS[name].toning[2])
+    assert np.sign(both.levels[1]) == -np.sign(LOOKS[name].toning[2])  # a level up darkens
 
 
 @needs_stock
 def test_black_levels_and_other_tints():
     teal = toned((-30, 0, 30, 30, 0, -30), shadows=True)[1]
-    assert teal.levels[0] < 0 < teal.levels[1] and teal.gains[0] > 0  # red down in the shadows, up in the highlights
+    assert teal.levels[1] < 0 < teal.levels[0] and teal.gains[0] > 0  # red darker in the shadows, up in the highlights
     assert max(map(abs, toned((-100, 0, 100, 0, 0, 0), shadows=True)[1].levels)) <= patcher.LEVEL_MOST
     kodachrome = [toned(LOOKS["Kodachrome"].toning, "Kodachrome", s)[1] for s in (False, True)]
     assert kodachrome[0] == kodachrome[1]  # a highlight tint gains too little to touch the RAW file
     assert toned((0,) * 6, shadows=True)[1].levels == (0, 0)
 
 
-def test_a_black_level_lifts_its_own_channel_in_the_dark():
+def test_a_lower_black_level_lifts_its_own_channel_everywhere_alike():
     grey = np.array([[100.0, 100, 100], [12000, 12000, 12000]])
-    lift = gf1colour.warmed(grey, (0, 0), (64, 0)) - gf1colour.warmed(grey, (0, 0))
+    lift = gf1colour.warmed(grey, (0, 0), (-8, 0)) - gf1colour.warmed(grey, (0, 0))
     assert np.allclose(lift[0], lift[1]) and lift[0, 0] > 10 and np.abs(lift[0, 1:]).max() < 1
 
 

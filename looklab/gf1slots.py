@@ -49,7 +49,7 @@ class SlotError(Exception):
 class Slots:
     picks: dict[str, str]  # film mode -> look id, path of a look file, or ""
     last_build: int
-    shadows: bool = False  # toning may use the black levels (gf1fw.levels), a change of code not tried on a camera
+    shadows: bool = False  # toning may use the black levels (gf1fw.levels), which change the RAW files too
     bw_tint: str = ""  # of the three black and white film modes together, as gf1fw's --bw-tint takes it, or ""
 
 
@@ -204,9 +204,6 @@ class Maker:
         slots = parse(text)
         if not any(slots.picks.values()) and not slots.bw_tint:
             raise SlotError("every slot is original: to go back, use Panasonic's own GF1__122.bin")
-        if slots.shadows and not gf1colour.LEVEL_MEASURED:
-            raise SlotError("shadows = true cannot be built yet: how a black level step shows has not been measured on a camera "
-                            "(docs/notes/gf1/13-toning.md)")
         lines = self.edits(slots.picks, slots.bw_tint, slots.shadows)
         now = replace(slots, last_build=slots.last_build + 1)
         out.mkdir(parents=True, exist_ok=True)

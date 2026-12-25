@@ -1,5 +1,5 @@
 """The GF1's red and blue black level for each film mode, in photos (lumixfw/levels.S, patch.levels). In the simulator it is
-compared with Panasonic's code. It has not run on a camera."""
+compared with Panasonic's code. It works on a camera too (GF1 test 8)."""
 
 import struct
 import subprocess
@@ -14,7 +14,7 @@ RUN = 0x7BC00000 - 0x510000  # run address of image offset 0, for the block copi
 COPY = 0x200000  # Panasonic's version sits this much higher in the simulator
 PIECE = 0x5B8900, 0x5C2D00  # the function, the test routine and the two small ones it calls
 TABLE = gf1.LEVELS_AT + RUN + len(gf1.LEVELS_CODE)
-TWO = {"nature": (138, 173), "nostalgic": (-256, 256), "smooth-bw": (1, -1), "standard": (-3, 7)}
+TWO = {"nature": (18, 31), "nostalgic": (-32, 32), "smooth-bw": (1, -1), "standard": (-3, 7)}
 
 
 @needs_toolchain
@@ -36,7 +36,7 @@ def test_it_fits_and_the_table_is_where_the_code_looks():
     assert at + RUN == 0x7BCA94DD and at + len(new) + RUN == 0x7BCA95B6
     assert TABLE % 2 == 0  # 16-bit reads
     assert struct.pack("<I", TABLE) in gf1.LEVELS_CODE
-    assert struct.unpack_from("<18h", new, len(gf1.LEVELS_CODE)) == (-3, 7, 0, 0, 138, 173, 0, 0, -256, 256, 0, 0, 0, 0, 0, 0, 1, -1)
+    assert struct.unpack_from("<18h", new, len(gf1.LEVELS_CODE)) == (-3, 7, 0, 0, 18, 31, 0, 0, -32, 32, 0, 0, 0, 0, 0, 0, 1, -1)
 
 
 @needs_stock
@@ -59,14 +59,14 @@ def test_only_this_code_is_let_in():
     at, new = code
     n = len(gf1.LEVELS_CODE)
     for wrong in ([hook], [code], [hook, (at, b"\x00" + new[1:])], [hook, (at, new[:-1])], [hook, (at, new[:-1] + b"\x00")],
-                  [hook, (at, new[:n] + struct.pack("<h", 257) + new[n + 2:])], [(hook[0], hook[1][:-1] + b"\x00"), code],
+                  [hook, (at, new[:n] + struct.pack("<h", 33) + new[n + 2:])], [(hook[0], hook[1][:-1] + b"\x00"), code],
                   [(hook[0] + 1, hook[1]), code], [hook, code, hook]):
         with pytest.raises(gf1.Gf1Error):
             gf1.patch(stock(), wrong, None)
     assert any("black level" in w for w in gf1.warnings([hook, code]))
 
 
-@pytest.mark.parametrize("bad", [{"sepia": (0, 0)}, {"nature": (257, 0)}, {"nature": (0, -257)}])
+@pytest.mark.parametrize("bad", [{"sepia": (0, 0)}, {"nature": (33, 0)}, {"nature": (0, -33)}])
 def test_bad_levels_are_refused(bad):
     with pytest.raises(gf1.Gf1Error):
         gf1.levels(bad)

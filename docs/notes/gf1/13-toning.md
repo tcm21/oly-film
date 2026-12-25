@@ -1,16 +1,16 @@
 # GF1: toning
 
-Dec 24, 2026. How to give a look its toning (`toning`: a tint of the shadows and the highlights) on the GF1. Read from the 1.22 firmware and built on the PC; of this only Velvia's gains have been on a camera (GF1 test 7: right, 12-warmth.md).
+Dec 24, 2026. How to give a look its toning (`toning`: a tint of the shadows and the highlights) on the GF1. Read from the 1.22 firmware and built on the PC; on a camera so far: Velvia's gains (GF1 test 7: right, 12-warmth.md) and the black levels (GF1 test 8: right).
 
 ## Answer
 
-The GF1 has one curve for R, G and B together, and its colour tables leave a grey grey. Two things come near and are built. A third, a black level for each channel, should tint the shadows apart from the highlights; it is built and passes in the simulator, but has not been on a camera (below).
+The GF1 has one curve for R, G and B together, and its colour tables leave a grey grey. Two things come near and are built. A third, a black level for each channel, should tint the shadows apart from the highlights; it works on the camera (GF1 test 8, below).
 
 | Looks | Way | Works in | State |
 |---|---|---|---|
 | Colour | A red and a blue gain, added to the look's warmth ([12-warmth.md](12-warmth.md)) | Every colour film mode and white balance setting | Built: `gf1build`, `looklab gf1` |
 | Black and white | One fixed colour for every brightness | All three black and white film modes together | Built: `bw` under `[tint]` in `looks/gf1.toml` |
-| Colour, shadows apart | A red and a blue black level, with the gains | Photos only, every colour film mode | Built, off by default: `shadows` under `[toning]` in `looks/gf1.toml`. A second change of code, simulator only |
+| Colour, shadows apart | A red and a blue black level, with the gains | Photos only, every colour film mode | Built, off by default: `shadows` under `[toning]` in `looks/gf1.toml`. A second change of code; the levels work on the camera (GF1 test 8), no look with them has been on it |
 
 ## Colour looks: gains
 
@@ -49,10 +49,10 @@ greys, through the RAW-to-RGB matrix of the chart tests, the look's own curve an
 
 The gains for every film mode are a change of code ([12-warmth.md](12-warmth.md), section 3), which carries the toning too.
 
-## Shadows apart from highlights: a black level per channel (built Dec 24, not on a camera)
+## Shadows apart from highlights: a black level per channel (GF1 test 8, Dec 25: works)
 
-A gain tints the middle and light tones, a fixed amount added before the curve tints the dark ones. With both, for red and for blue, shadows and highlights can go different ways. The code is there, but **which way a level moves the shadows, and how far, is not known**, so `gf1build` refuses `shadows = true`
-(under `[toning]` in `looks/gf1.toml`) until a camera has shown it. Without it a build is the same as before. `gf1fw patch --levels MODE=RED,BLUE` sets the levels by hand.
+A gain tints the middle and light tones, a fixed amount added before the curve tints the dark ones. With both, for red and for blue, shadows and highlights can go different ways. Off unless `shadows = true` under `[toning]` in
+`looks/gf1.toml`, since it also changes the RAW files. `gf1fw patch --levels MODE=RED,BLUE` sets the levels by hand.
 
 **What the code shows**
 
@@ -61,28 +61,27 @@ A gain tints the middle and light tones, a fixed amount added before the curve t
 - **Channel order: green, blue, red, green.** A test routine (`FUN_7bca9351`) gives picked channels 0x200 and the rest 0x3FFF, by tables of red, green and blue masks for each of four sensor layouts. The setting beside them (0x7400A8BA, 0x2211)
   picks layout 2, which is this order, and the RAW files have the same pattern (green blue / red green). An earlier version of this note had it wrong.
 
-**Sign and size: two readings, both fit**
+**GF1 test 8 (Dec 25, image 0x36: Nature red +32, Smooth red -32, Dynamic blue +32): the level is taken off the sensor's value, 1/4 of a 12-bit RAW step for each step.** So one up darkens its channel. `flashtest/gf1/08-black-levels/`.
 
-| | The level is what black is set to | The level is taken off the sensor's value |
-|---|---|---|
-| One step up | Lifts the channel by 1/32 of a 12-bit RAW step | Darkens it by 1/4 of a RAW step (a 14-bit scale) |
-| For | 0x200 is then 16, and black in the RAW files is 15 to 16 | 0x3FFF, full scale, blanks a channel in the test routine; 0 for shots that need the dark values whole |
+- Lens cap shots at ISO 100 and 800: the channel asked for moves by 8 RAW steps the right way (7.5 to 8.5), the others by nothing (0.05). `measure.py` alone reads less, because the RAW files cut the noise off at 16; `step.py` uses the
+  upper tail of the noise and the scene, where nothing is cut.
+- The scene, dark to light parts: 7.8 to 8.3 RAW steps everywhere, so it is a plain offset.
+- **The JPEGs follow the model** (`jpeg.py`, near-neutral patches, Cb and Cr, of 255): dark ones miss by 0.6 to 1.0 with the level in the model, by 1.6 to 4.8 without. The tint goes from about 3.5 to 5 in dark parts to 0.6 to 1 in light ones.
+- The first guess (up lifts, 1/32) was wrong in sign and size.
+- Not looked at: long exposures, movies, the finest noise in dark parts.
 
-The fit and the page's preview take the first (`gf1colour.LEVEL_RAW`). If the second is right, the looks' levels would come out the wrong way round and 8 times too strong. Also not known: whether later steps (noise reduction, bad
-pixels) mind, and the look at high ISO.
-
-**What it should give, whichever reading holds** (the levels are for the first one; `gf1colour.toning`; mean distance from the look's toning on greys, of 255, over tungsten and daylight)
+**What it gives** (`gf1colour.toning`; mean distance from the look's toning on greys, of 255, over tungsten and daylight)
 
 | Toning | Asked | Gains only | Gains and black levels | Red, blue level |
 |---|---|---|---|---|
 | Kodachrome | 1.6 | 0.4 | not used | |
-| Ektachrome | 1.4 | 0.9 | 0.4 | -104, +74 |
-| Velvia | 2.2 | 1.2 | 0.7 | +141, +121 |
-| Teal shadows, orange highlights (30 per mille) | 3.1 | 3.1 (none) | 1.9 | -256, +203 |
-| Warm shadows only (30 per mille) | 4.2 | 2.5 | 1.8 | +218, -159 |
+| Ektachrome | 1.4 | 0.9 | 0.5 | +13, -10 |
+| Velvia | 2.2 | 1.2 | 0.7 | -18, -16 |
+| Teal shadows, orange highlights (30 per mille) | 3.1 | 3.1 (none) | 1.8 | +32, -27 |
+| Warm shadows only (30 per mille) | 4.2 | 2.5 | 1.8 | -28, +21 |
 
 - They are used only where they take away at least 15 % more of the toning than gains alone. A highlight tint such as Kodachrome's needs none: that is what a gain does best.
-- At most 8 RAW steps (256 levels by the first reading, 32 by the second). The deepest shadows are the worst place: a black level tints pure black too, which the looks' toning does not.
+- At most 32 steps, 8 RAW steps. The deepest shadows are the worst place: a black level tints pure black too, which the looks' toning does not. A level up also cuts off that channel's darkest detail (black is 16, and the files end there).
 - The tint goes with the white balance gain: in lamp light blue gets about 1.5 times as much as in daylight and red two thirds. The fit is a compromise of both.
 - **It is in the RAW files as well**, as a tint of the shadows that a converter does not know of. The gains are only a tag there.
 - Not in live view. If one exposure is saved in several film modes, all get the levels of the mode set at the time. My Color and film mode numbers above 8 get none; the black and white modes stay at 0. A shot with level 0 gets none
@@ -96,19 +95,8 @@ pixels) mind, and the look at high ISO.
 - `gf1fw` takes the two pieces only together and only with these exact bytes, and prints a note.
 - **Simulator (`tests/gf1/test_gf1_levels.py`, in WSL):** against Panasonic's code over 131,072 cases (every value of the film mode and shooting mode byte, the flag for level 0 or not, four levels), with and without offsets. Green, the other registers and the
   saved registers are always the same; red and blue move by the table's step. A version with red and blue swapped fails.
-- It runs when a photo is taken, not at start, so a fault should show at the shutter with the camera still starting. Then the update menu and the recovery keys work. Likely, not proved.
-
-**First camera test: GF1 test 8, image 0x36 built (Dec 24, the author said to), not flashed**
-
-sha256 `465ea22a...68e628`, `out/gf1/levels-0x36/` (not in git); steps and the measuring script are in `flashtest/gf1/08-black-levels/`. A calibration image: image 0x35's looks plus small levels in several film modes, so that neither reading clips (black is only 16).
-
-```
-uv run gf1fw patch --stock ../firmware/gf1-1.22/GF1__122.bin --edits out/gf1/slots-0x35/edits.txt --levels nature=32,0 --levels smooth=-32,0 --levels dynamic=0,32 --build 0x36
-```
-
-- `--levels` alone would start from Panasonic's file and drop the looks. `last_build` in `looks/gf1.toml` is 0x36 now, so the next build takes another number.
-- Shots with the lens cap on, RAW, same ISO and time, in Nature, Smooth, Dynamic and Standard. Average each channel: a step up of 32 moves its channel by +1 (first reading) or -8 (second), the other channels not at all.
-- Then set `LEVEL_RAW` and `LEVEL_MEASURED` in `looklab/gf1colour.py`, build a look, and check long exposure and high ISO.
+- It runs when a photo is taken, not at start.
+- Image 0x36: sha256 `465ea22a...68e628`, `out/gf1/levels-0x36/` (not in git): image 0x35's looks and the three test levels.
 
 ## Camera check, no flash
 

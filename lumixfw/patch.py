@@ -58,14 +58,14 @@ GAIN_ONE, GAIN_LOW, GAIN_HIGH = 128, 64, 192
 NOP = b"\xcb"
 
 # A red and a blue black level for each film mode, for photos: a jump in FUN_7bca8912, and what it jumps to, in a test routine
-# that is switched off (levels.S). After the code comes a table of signed offsets, then NOPs. Not on a camera yet: whether
-# a higher level lifts or darkens a channel, and by how much, is not known. The camera's own level is 0x200.
+# that is switched off (levels.S). After the code comes a table of signed offsets, then NOPs. One step up takes 1/4 of a
+# 12-bit RAW step off its channel (GF1 test 8). The camera's own level is 0x200, and black in the RAW files is 16.
 LEVELS_HOOK_AT, LEVELS_HOOK = 0x5B892E, bytes.fromhex("dcb40b0000") + NOP * 7
 LEVELS_AT, LEVELS_ROOM = 0x5B94DD, 217
 LEVELS_CODE = bytes.fromhex(
     "dcd9000000f89304f89306f89308f8930aa000c82cfca9c86b2774a544c822fca94e6e2774a508c51855fcdc2295ca7bf164f064e1"
     "f89708f86402e1f89706dc1ef4ffffcb")
-LEVEL_MOST = 256
+LEVEL_MOST = 32
 
 # Panasonic's auto exposure aims 1/3 stop higher in Vibrant, 1/3 lower in Smooth and 2/3 higher in Smooth B&W, which a look there
 # does not want. FUN_7bc56c78 tests for each of the three with a `cmp` and a `beq`: without the `beq` the mode goes the way of
@@ -321,8 +321,7 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
     if any(at == GAINS_AT for at, _ in edits):
         out.append("this file changes code (the red and blue gain of each film mode), not only tables")
     if any(at == LEVELS_AT for at, _ in edits):
-        out.append("this file changes code (the red and blue black level of each film mode, in photos and their RAW files), "
-                   "which has never run on a camera")
+        out.append("this file changes code (the red and blue black level of each film mode, in photos and their RAW files)")
     if shifted := [mode for mode, at in EXPOSURE_AT.items() if any(at == a for a, _ in edits)]:
         out.append(f"this file changes code (no exposure shift of its own in {', '.join(shifted)}), which has never run on a camera")
     usual, pasm = touched(STANDARD_COLOUR), touched(STANDARD_PASM)
@@ -360,7 +359,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--bw-tint", type=tint, metavar="TINT", help="tint of the black and white film modes: sepia, monochrome "
                    "(the My Color settings' own), or RED,BLUE; write a negative first number as --bw-tint=-4,6")
     p.add_argument("--levels", type=_mode_levels, action="append", default=[], metavar="MODE=RED,BLUE",
-                   help="move a film mode's red and blue black level in photos (a change of code), such as nature=128,-64; repeatable")
+                   help="move a film mode's red and blue black level in photos (a change of code; one up darkens by 1/4 RAW step), "
+                   "such as nature=16,-8; repeatable")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--build", type=lambda s: int(s, 0), default=PATCHED_BUILD,
                    help=f"build word (default {PATCHED_BUILD:#x}); must differ from the image already on the camera")
