@@ -57,6 +57,7 @@ How to use it, from the repository's root:
 1. Back up the camera first: `uv run --group usb gf1usb read --stock <GF1__122.bin>`, and make a recovery file from the backup with `uv run gf1ahx make` ([docs/notes/gf1/10-recovery.md](docs/notes/gf1/10-recovery.md)).
 2. Pick the looks in `looks/gf1.toml`, by hand or with `uv run looklab gf1pick [GF1 JPEG ...]`: a page on this computer that shows them on photos taken in Standard, contrast 0. Looks saved in the look editor can be used too.
 3. `uv run looklab gf1build` (or the page's button) makes `out/gf1/slots/GF1__122.bin`. It counts the build number up each time, since the camera takes only an image with another number than its own.
+   `uv run looklab gf1build --check` writes nothing: it says whether the slots file still gives the last image that passed on the camera (`lumixfw/known.toml`).
 4. Copy the file to the card, put the card back in and check the copy with `uv run gf1fw check`. Then install it from the camera's update question in playback, with a full battery.
    Panasonic's own file goes back on the same way.
 

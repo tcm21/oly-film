@@ -39,7 +39,7 @@ A Panasonic experiment, kept apart from the Olympus work.
 - Code: `lumixfw/` (`gf1fw`, `gf1ahx`, `gf1usb`), not `olyfw/`; `looklab gf1` is in `looklab/gf1.py`. Tests: `tests/gf1/`. Notes: `docs/notes/gf1/` (start with `05-next-steps.md`).
 - Never commit its images or dumps, or anything computed from the cameras' curves (`out/gf1/`).
 - Do not build an image meant for a camera, or flash one, without the owner's explicit go-ahead.
-- The Olympus camera tests and `[known.*]` hashes do not cover the GF1.
+- The Olympus camera tests and `[known.*]` hashes do not cover the GF1. Its last passed image is in `lumixfw/known.toml`: update it after each passed GF1 test. After a change in `lumixfw/` or `looklab/`, `uv run looklab gf1build --check` says whether the code still makes that image. It writes no file, so it needs no go-ahead.
 - Start GF1 commit messages with `gf1:`.
 
 ## Camera tests

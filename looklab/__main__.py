@@ -10,7 +10,7 @@
     uv run looklab card REPLACE=LOOKFILE ... [--out out/FILMFX.LKS]
     uv run looklab gf1 LOOK|FILE.json --mode MODE --stock <OLY_E_070_1302_0000_0000.BIN> --gf1 <GF1__122.bin>
     uv run looklab gf1pick [PHOTO.JPG ...] [--port 8766]
-    uv run looklab gf1build
+    uv run looklab gf1build [--check]
     uv run looklab gf1card
 
 `header` writes the plugin's look table. Run it after changing a file in looks/; the tests fail
@@ -45,7 +45,8 @@ on a camera.
 
 `gf1pick` serves a page on this computer that puts looks in the GF1's film modes and shows them on GF1 JPEGs (taken
 in Standard, contrast 0). It writes looks/gf1.toml, which can be edited by hand too. `gf1build` makes the update file
-of that slots file; so does the page's button. `gf1card` writes FILMFX.CFG for the card, the looks the
+of that slots file; so does the page's button. `gf1build --check` writes nothing: it says whether the slots file still
+gives the last image that passed on the camera (lumixfw/known.toml). `gf1card` writes FILMFX.CFG for the card, the looks the
 GF1's dial offers, for an image with every look in it ([card] in the slots file; docs/notes/gf1/16-card-looks.md: not on a camera yet).
 """
 
@@ -179,6 +180,9 @@ def gf1_slots(a: argparse.Namespace) -> None:
     try:
         maker = gf1slots.Maker(camera.Camera.from_stock(a.stock.read_bytes()), a.gf1.read_bytes())
         if a.cmd == "gf1build":
+            if a.check:
+                print(maker.check(a.slots))
+                return
             got = maker.build(a.slots)
             print("\n".join(got["slots"]))
             print(f"{got['path']}  build {got['build']:#x}  sha256 {got['sha256']}")
@@ -428,6 +432,9 @@ def main() -> None:
         if name == "gf1pick":
             q.add_argument("photos", type=Path, nargs="*", metavar="PHOTO", help="GF1 JPEGs in Standard, contrast 0, to preview on")
             q.add_argument("--port", type=int, default=8766)
+        if name == "gf1build":
+            q.add_argument("--check", action="store_true",
+                           help="write nothing: compare with the last image that passed on the camera (lumixfw/known.toml)")
         if name == "gf1card":
             q.add_argument("--out", type=Path, default=looks.LOOKS_DIR.parent / "out" / "gf1" / "card", metavar="FOLDER",
                            help="default out/gf1/card; the lines of other cameras in a FILMFX.CFG there stay")

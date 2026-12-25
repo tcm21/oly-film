@@ -416,11 +416,15 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
     return out
 
 
+def parse_edits(text: str) -> list[tuple[int, bytes]]:
+    lines = [line.split("#")[0].strip() for line in text.splitlines()]
+    return [_edit(line) for line in lines if line]
+
+
 def read_edits(path: Path) -> list[tuple[int, bytes]]:
     """OFFSET=HEX a line; '#' starts a comment. `looklab gf1` writes these."""
     try:
-        lines = [line.split("#")[0].strip() for line in path.read_text(encoding="utf-8").splitlines()]
-        return [_edit(line) for line in lines if line]
+        return parse_edits(path.read_text(encoding="utf-8"))
     except (ValueError, argparse.ArgumentTypeError) as e:
         raise Gf1Error(f"{path.name}: {e}") from e
 

@@ -3,9 +3,11 @@
 import hashlib
 import json
 import re
+import tomllib
 import threading
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
 from conftest import stock_image
@@ -76,6 +78,29 @@ def test_a_build_counts_and_repeats(maker, tmp_path):
     assert image == patcher.patch(stock(), patcher.read_edits(tmp_path / "out" / "edits.txt"), 0x32)
     maker.build(file(tmp_path, nostalgic="Portra400"), tmp_path / "again")
     assert (tmp_path / "again" / "GF1__122.bin").read_bytes() == image
+
+
+@needs_stock
+def test_the_check_against_the_last_image_on_the_camera(maker, tmp_path, monkeypatch):
+    path = file(tmp_path, nostalgic="Portra400")
+    got = maker.build(path, tmp_path / "out")
+    known = tmp_path / "known.toml"
+    known.write_text(f'[image]\nbuild = {got["build"]:#x}\nsha256 = "{got["sha256"]}"\ntest = "GF1 test 0"\n', encoding="utf-8")
+    path = file(tmp_path, 0x35, nostalgic="Portra400")  # other images were built since
+    before = path.read_bytes()
+    monkeypatch.setattr(Path, "write_bytes", None)  # it writes nothing
+    monkeypatch.setattr(Path, "write_text", None)
+    assert maker.check(path, known) == f"identical to image 0x32 of GF1 test 0, sha256 {got['sha256']}"
+    assert path.read_bytes() == before
+    monkeypatch.undo()
+    with pytest.raises(gf1slots.SlotError, match="different from image 0x32 of GF1 test 0"):
+        maker.check(file(tmp_path, 0x35, nostalgic="Velvia"), known)
+
+
+def test_the_record_of_the_last_image_on_the_camera():
+    image = tomllib.loads(gf1slots.KNOWN.read_text(encoding="utf-8"))["image"]
+    assert set(image) == {"build", "sha256", "test"} and re.fullmatch("[0-9a-f]{64}", image["sha256"])
+    assert patcher.STOCK_BUILD < image["build"] <= gf1slots.parse(KEPT).last_build  # that one was built from the kept file
 
 
 @needs_stock

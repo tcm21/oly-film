@@ -35,6 +35,7 @@ ROOT = looks.LOOKS_DIR.parent
 SLOTS = looks.LOOKS_DIR / "gf1.toml"
 OUT = ROOT / "out" / "gf1" / "slots"
 CARD = ROOT / "out" / "gf1" / "card"  # FILMFX.CFG and FILMFX.LKG, to copy to the card
+KNOWN = Path(gf1fw.__file__).with_name("known.toml")  # the last image that passed on the camera
 OWN = ROOT / "out" / "edits"  # where the look editor saves
 PAGE = Path(__file__).with_name("gf1slots.html")
 NAMES = {"standard": "Standard", "dynamic": "Dynamic", "nature": "Nature", "smooth": "Smooth", "nostalgic": "Nostalgic",
@@ -302,10 +303,8 @@ class Maker:
         lkg.write_bytes(own.encode("ascii"))
         return [cfg, lkg]
 
-    def build(self, path: Path, out: Path = OUT) -> dict:
-        """The update file of the slots file at `path`, with the next build number, which is then written back."""
-        text = path.read_text(encoding="utf-8")
-        slots = parse(text)
+    def _table(self, slots: Slots) -> str:
+        """The edits that a build of these slots makes, as gf1fw.read_edits takes them."""
         movies = movie_edits(slots)
         if slots.standard_bw and not slots.card:
             raise SlotError("Standard B&W has a slot of its own only with [card] looks")
@@ -320,7 +319,24 @@ class Maker:
         else:
             parts.append(self.edits(slots.picks, slots.bw_tint, slots.shadows))
         parts += [f"# {what}\n" + "".join(f"{at:#08x}={new.hex()}\n" for at, new in edits) for what, edits in changes.items()]
-        lines = "\n".join(parts)
+        return "\n".join(parts)
+
+    def check(self, path: Path, known: Path = KNOWN) -> str:
+        """Whether the slots file at `path` still gives the last image that passed on the camera (`known`), and which that is. It is
+        built again under its own number, in memory: no file is written and no number used up."""
+        want = tomllib.loads(known.read_text(encoding="utf-8"))["image"]
+        data = gf1fw.patch(self.stock, gf1fw.parse_edits(self._table(parse(path.read_text(encoding="utf-8")))), want["build"])
+        got, name = hashlib.sha256(data).hexdigest(), f"image {want['build']:#x} of {want['test']}"
+        if got != want["sha256"]:
+            raise SlotError(f"different from {name}: sha256 {got}, not {want['sha256']}. "
+                            f"Expected if {path.name} or a look in it was changed since; if not, the code makes another image now")
+        return f"identical to {name}, sha256 {got}"
+
+    def build(self, path: Path, out: Path = OUT) -> dict:
+        """The update file of the slots file at `path`, with the next build number, which is then written back."""
+        text = path.read_text(encoding="utf-8")
+        slots = parse(text)
+        lines, movies = self._table(slots), movie_edits(slots)
         now = replace(slots, last_build=slots.last_build + 1)
         out.mkdir(parents=True, exist_ok=True)
         table = out / "edits.txt"
