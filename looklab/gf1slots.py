@@ -91,7 +91,7 @@ def movie_edits(slots: Slots) -> dict[str, list[tuple[int, bytes]]]:
     if slots.manual:
         out["Movies on C1: manual exposure"] = gf1fw.manual_movies()
     if slots.open_gate:
-        out[f"Motion JPEG VGA: open gate, 4:3 at {slots.open_gate} (its last rows are black so far)"] = gf1fw.open_gate(slots.open_gate)
+        out[f"Motion JPEG VGA: open gate, 4:3 at {slots.open_gate} (the fix for its black rows not tried on a camera yet)"] = gf1fw.open_gate(slots.open_gate)
     return out
 
 
