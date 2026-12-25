@@ -39,6 +39,7 @@ figcaption { padding: 2px 0 4px; color: #bbb; }
   <div class="row">
     <button id="save" class="main">Save</button>
     <button id="build">Save and build update file</button>
+    <button id="card">Save and write FILMFX.CFG</button>
     <button id="undo">Undo changes</button>
   </div>
   <div id="said" aria-live="polite"></div>
@@ -158,6 +159,18 @@ $("build").addEventListener("click", async () => {
       "Do not touch the camera until it restarts. An interrupted update can leave it unable to start."]);
   } catch (e) { say(e.message, "warn"); }
   $("build").disabled = false;
+});
+$("card").addEventListener("click", async () => {
+  $("card").disabled = true;
+  say("Writing…");
+  try {
+    await save();
+    const got = await (await post("/card", JSON.stringify({ version: state.version }))).json();
+    state = got.state;
+    say(`Written: ${got.written.join(", ")}`, "ok", ["Copy to the top level of the card, then switch the camera off and on.",
+      "Only an image with every look in it reads these files ([card] looks = \"on\" in the slots file). None was on a camera yet."]);
+  } catch (e) { say(e.message, "warn"); }
+  $("card").disabled = false;
 });
 $("undo").addEventListener("click", async () => {
   try { state = await (await fetch("/state")).json(); fill(); say("Back to what the file holds."); } catch (e) { say(e.message, "warn"); }

@@ -11,6 +11,7 @@
     uv run looklab gf1 LOOK|FILE.json --mode MODE --stock <OLY_E_070_1302_0000_0000.BIN> --gf1 <GF1__122.bin>
     uv run looklab gf1pick [PHOTO.JPG ...] [--port 8766]
     uv run looklab gf1build
+    uv run looklab gf1card
 
 `header` writes the plugin's look table. Run it after changing a file in looks/; the tests fail
 while the two differ.
@@ -35,7 +36,8 @@ wanted one: a colour matrix, contrast and saturation. It also writes the fitted 
 compare. It does not add the look to looks/.
 
 `card` writes FILMFX.LKS, which replaces flashed looks from the card: each REPLACE=LOOKFILE names a
-look of looks/ and a look file to take its place, whose file name is the new look's id.
+look of looks/ and a look file to take its place, whose file name is the new look's id. With --camera gf1 it writes FILMFX.LKG,
+the same for the Panasonic GF1.
 
 `gf1` writes a look's tone and colour as the curves and colour tables of a Panasonic GF1 film mode, in a text
 file for `gf1fw patch --edits` (`--tone-only`: just the curves). It makes no firmware image. One look was tried
@@ -43,7 +45,8 @@ on a camera.
 
 `gf1pick` serves a page on this computer that puts looks in the GF1's film modes and shows them on GF1 JPEGs (taken
 in Standard, contrast 0). It writes looks/gf1.toml, which can be edited by hand too. `gf1build` makes the update file
-of that slots file; so does the page's button.
+of that slots file; so does the page's button. `gf1card` writes the slots file's looks as FILMFX.CFG for the card, for an image
+with every look in it ([card] in the slots file; docs/notes/gf1/16-card-looks.md: not on a camera yet).
 """
 
 import argparse
@@ -181,6 +184,11 @@ def gf1_slots(a: argparse.Namespace) -> None:
             print(f"{got['path']}  build {got['build']:#x}  sha256 {got['sha256']}")
             print("Check the copy on the card with 'uv run gf1fw check'. An interrupted update can leave the camera unable to start.")
             return
+        if a.cmd == "gf1card":
+            for path in maker.write_card(a.slots, a.out):
+                print(f"{path}: copy it to the card root")
+            print("Only an image with [card] looks = \"on\" reads them, at switch-on. No such image was on a camera yet.")
+            return
         session = gf1slots.Session(maker, a.slots)
         for path in a.photos:
             session.add_photo(path.read_bytes(), path.name)
@@ -245,7 +253,39 @@ def fit_cube(a: argparse.Namespace) -> None:
     print(f"{a.out / (ident + '.json')}, and its cube beside it")
 
 
+def card_file_gf1(a: argparse.Namespace) -> None:
+    """FILMFX.LKG: looks of your own for the GF1, each in place of a flashed one."""
+    from lumixfw import cardlooks
+    from lumixfw.patch import Gf1Error
+
+    from . import camera, gf1, gf1slots
+
+    try:
+        maker = gf1slots.Maker(camera.Camera.from_stock(a.stock.read_bytes()), a.gf1.read_bytes(), a.looks)
+        shadows = gf1slots.parse(gf1slots.SLOTS.read_text(encoding="utf-8")).shadows
+        entries = []
+        for item in a.entries:
+            old, sep, path = item.partition("=")
+            if not sep or not path:
+                raise looks.LookError(f"{item}: give REPLACE=LOOKFILE, as Gold200=out/fits/MyFilm.json")
+            path = Path(path)
+            look = looks.parse(path.stem, looks.read_file(path))
+            entries.append((old, maker.converted(path.as_posix(), look, look.id, shadows)))
+        text = cardlooks.generate(maker.flashed(shadows), entries)
+        out = a.out or looks.LOOKS_DIR.parent / "out" / "gf1" / "card" / cardlooks.LKG
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(text.encode("ascii"))
+    except (gf1slots.SlotError, looks.LookError, gf1.CurveError, Gf1Error, ValueError, OSError) as e:
+        raise SystemExit(f"looklab: {e}")
+    for old, x in entries:
+        print(f"{old} -> {x.id} ({x.label})")
+    print(f"{out}: copy it to the card root. A FILMFX.CFG line then names the new id: gf1look.nature={entries[0][1].id}")
+
+
 def card_file(a: argparse.Namespace) -> None:
+    if a.camera == "gf1":
+        return card_file_gf1(a)
+    a.out = a.out or looks.LOOKS_DIR.parent / "out" / card.NAME
     from . import camera
 
     try:
@@ -335,8 +375,12 @@ def main() -> None:
     c.add_argument("--card", type=Path, help="the FILMFX.LKS the camera had for these shots")
     k = sub.add_parser("card", help="looks for the card, replacing flashed ones")
     k.add_argument("entries", nargs="+", metavar="REPLACE=LOOKFILE")
-    k.add_argument("--out", type=Path, default=looks.LOOKS_DIR.parent / "out" / card.NAME)
+    k.add_argument("--camera", choices=("ep2", "gf1"), default="ep2", help="gf1: FILMFX.LKG for the Panasonic GF1")
+    k.add_argument("--out", type=Path, help=f"default out/{card.NAME}, for the GF1 out/gf1/card/FILMFX.LKG")
     k.add_argument("--looks", type=Path, default=looks.LOOKS_DIR)
+    images = looks.LOOKS_DIR.parents[1] / "firmware"
+    k.add_argument("--stock", type=Path, default=images / "ep2-1.3" / "OLY_E_070_1302_0000_0000.BIN", help="for the GF1: the stock E-P2 1.3 image")
+    k.add_argument("--gf1", type=Path, default=images / "gf1-1.22" / "GF1__122.bin", help="for the GF1: its stock 1.22 update file")
     e = sub.add_parser("cube", help="looks as .cube files")
     e.add_argument("ids", nargs="*", metavar="LOOK", help="look ids (file names in looks/); default all")
     e.add_argument("--stock", type=Path, required=True, help="the stock E-P2 1.3 image")
@@ -378,18 +422,22 @@ def main() -> None:
     p.add_argument("--out", type=Path, help="default out/gf1/LOOK-MODE.txt")
     p.add_argument("--looks", type=Path, default=looks.LOOKS_DIR)
     firmware = looks.LOOKS_DIR.parents[1] / "firmware"
-    for name, what in ("gf1pick", "a page that puts looks in the GF1's film modes"), ("gf1build", "the GF1 update file of the slots file"):
+    for name, what in ("gf1pick", "a page that puts looks in the GF1's film modes"), ("gf1build", "the GF1 update file of the slots file"), (
+            "gf1card", "FILMFX.CFG for the GF1's card, from the slots file"):
         q = sub.add_parser(name, help=what)
         if name == "gf1pick":
             q.add_argument("photos", type=Path, nargs="*", metavar="PHOTO", help="GF1 JPEGs in Standard, contrast 0, to preview on")
             q.add_argument("--port", type=int, default=8766)
+        if name == "gf1card":
+            q.add_argument("--out", type=Path, default=looks.LOOKS_DIR.parent / "out" / "gf1" / "card", metavar="FOLDER",
+                           help="default out/gf1/card; the lines of other cameras in a FILMFX.CFG there stay")
         q.add_argument("--slots", type=Path, default=looks.LOOKS_DIR / "gf1.toml", help="default looks/gf1.toml")
         q.add_argument("--stock", type=Path, default=firmware / "ep2-1.3" / "OLY_E_070_1302_0000_0000.BIN",
                        help="the stock E-P2 1.3 image (the looks are defined on it)")
         q.add_argument("--gf1", type=Path, default=firmware / "gf1-1.22" / "GF1__122.bin", help="the stock GF1 1.22 update file")
     a = ap.parse_args()
 
-    if a.cmd in ("gf1pick", "gf1build"):
+    if a.cmd in ("gf1pick", "gf1build", "gf1card"):
         gf1_slots(a)
         return
     if a.cmd == "edit":

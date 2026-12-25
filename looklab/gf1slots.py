@@ -24,6 +24,7 @@ from threading import Lock
 import numpy as np
 from PIL import Image
 
+from lumixfw import cardlooks
 from lumixfw import patch as gf1fw
 
 from . import gf1, gf1colour, looks
@@ -33,6 +34,7 @@ from .editor import MOST_UPLOAD, _jpeg, _small
 ROOT = looks.LOOKS_DIR.parent
 SLOTS = looks.LOOKS_DIR / "gf1.toml"
 OUT = ROOT / "out" / "gf1" / "slots"
+CARD = ROOT / "out" / "gf1" / "card"  # FILMFX.CFG and FILMFX.LKG, to copy to the card
 OWN = ROOT / "out" / "edits"  # where the look editor saves
 PAGE = Path(__file__).with_name("gf1slots.html")
 NAMES = {"standard": "Standard", "dynamic": "Dynamic", "nature": "Nature", "smooth": "Smooth", "nostalgic": "Nostalgic",
@@ -53,6 +55,8 @@ class Slots:
     bw_tint: str = ""  # of the three black and white film modes together, as gf1fw's --bw-tint takes it, or ""
     manual: str = ""  # "c1": gf1fw.manual_movies
     open_gate: str = ""  # a size of gf1fw.open_gate, or ""
+    card: str = ""  # "": the picks are built in. "trial": every look and the picks. "on": every look, FILMFX.CFG on the card picks
+    standard_bw: str = ""  # a black and white look for Standard B&W, only with `card`
 
 
 def parse(text: str) -> Slots:
@@ -63,9 +67,11 @@ def parse(text: str) -> Slots:
     picks, image = data.get("slots"), data.get("image")
     if not isinstance(picks, dict) or not isinstance(image, dict):
         raise SlotError("the slots file needs [slots] and [image]")
+    picks = dict(picks)
+    standard_bw = picks.pop("standard-bw", "")
     if wrong := set(picks) ^ set(NAMES):
         raise SlotError(f"[slots] must name each film mode once; wrong or missing: {', '.join(sorted(wrong))}")
-    if not all(isinstance(v, str) for v in picks.values()):
+    if not all(isinstance(v, str) for v in (standard_bw, *picks.values())):
         raise SlotError('a slot holds a look in quotes, or ""')
     last = image.get("last_build")
     if type(last) is not int or not gf1fw.STOCK_BUILD <= last < 0xFFFF:
@@ -81,8 +87,11 @@ def parse(text: str) -> Slots:
     if (not isinstance(movie, dict) or set(movie) - {"manual", "open_gate"} or movie.get("manual", "") not in ("", "c1")
             or movie.get("open_gate", "") not in ("", *gf1fw.OPEN_GATE)):
         raise SlotError(f'[movie] holds only manual = "c1" or "", and open_gate = "{'", "'.join(gf1fw.OPEN_GATE)}" or ""')
+    card = data.get("card", {})
+    if not isinstance(card, dict) or set(card) - {"looks"} or card.get("looks", "") not in ("", "trial", "on"):
+        raise SlotError('[card] holds only looks = "on", "trial" or ""')
     return Slots({m: picks[m] for m in NAMES}, last, toning.get("shadows", False), tint.get("bw", ""),
-                 movie.get("manual", ""), movie.get("open_gate", ""))
+                 movie.get("manual", ""), movie.get("open_gate", ""), card.get("looks", ""), standard_bw)
 
 
 def movie_edits(slots: Slots) -> dict[str, list[tuple[int, bytes]]]:
@@ -215,15 +224,97 @@ class Maker:
             out.append(f"# tint of the black and white film modes: {bw_tint}\n{tint[0]:#08x}={tint[1].hex()}\n")
         return "\n".join(out)
 
+    def converted(self, name: str, look: looks.Look, ident: str, shadows: bool) -> cardlooks.CardLook:
+        """A look as the camera's card code has it. The film mode does not matter: every look starts from Standard."""
+        bw = monochrome(look)
+        mode = "dynamic-bw" if bw else "nature"
+        curves, colours = self.make(mode, look)
+        more = {"sign": cardlooks.named(self.image, look.label, bw)}
+        if colours:
+            toned = self.toning(mode, look, shadows)
+            tables = [gf1colour.pack(c.new) for c in sorted(colours, key=lambda c: (c.level, gf1colour.LIGHTS.index(c.light)))]
+            more |= {"colour": b"".join(t[0] for t in tables), "hue": b"".join(t[1] for t in tables), "level": tuple(toned.levels),
+                     "gain": tuple(round(gf1fw.GAIN_ONE * (1 + v / 1000)) for v in gf1colour.gains(look, toned))}
+        return cardlooks.CardLook(ident, look.label, bw, b"".join(gf1.encode(c.new) for c in curves), **more)
+
+    def flashed(self, shadows: bool) -> list[cardlooks.CardLook]:
+        """Every look of looks/, in the order of the other cameras."""
+        return [self.converted(x.id, x, x.id, shadows) for x in looks.load(self.looks_dir) if x.id != "Off"]
+
+    def given(self, slots: Slots) -> dict[str, tuple[str, looks.Look]]:
+        """Film mode -> (id on the card, look) of the slots that hold one."""
+        choices, out, own = self.choices(), {}, {}
+        ids = {x.id for x in looks.load(self.looks_dir)}
+        for mode, name in {**slots.picks, "standard-bw": slots.standard_bw}.items():
+            if not name:
+                continue
+            look = self.find(name, choices)
+            if mode.endswith("-bw") != monochrome(look):
+                raise SlotError(f"{look.label} cannot go in {NAMES.get(mode, mode)}: colour, or black and white")
+            ident = look.id
+            if name not in ids:  # a look of your own: an id of its own, the same in every slot that has it
+                ident = own.get(name) or next(x for x in (look.id, *(f"{look.id[:12]}_{n}" for n in range(2, 10))) if x not in ids | set(own.values()))
+                own[name] = ident
+            out[mode] = ident, look
+        return out
+
+    def card_edits(self, slots: Slots) -> list[tuple[int, bytes]]:
+        flashed = self.flashed(slots.shadows)
+        if slots.card == "on":
+            return cardlooks.edits(flashed)
+        given = self.given(slots)
+        have = {x.id for x in flashed}
+        for ident, look in given.values():
+            if ident not in have:
+                flashed.append(self.converted(ident, look, ident, slots.shadows))
+                have.add(ident)
+        return cardlooks.edits(flashed, {m: ident for m, (ident, _) in given.items()}, load=False)
+
+    def card_files(self, slots: Slots, template: str = "") -> tuple[str, str | None]:
+        """FILMFX.CFG and, for looks of your own, FILMFX.LKG. Each of those takes over a flashed look that no film mode uses."""
+        given, flashed = self.given(slots), self.flashed(slots.shadows)
+        used, have, entries = {ident for ident, _ in given.values()}, {x.id for x in flashed}, []
+        for ident, look in dict(given.values()).items():
+            if ident not in have:
+                free = [x.id for x in reversed(flashed) if x.bw == monochrome(look) and x.id not in used]
+                if not free:
+                    raise SlotError(f"no flashed look is left for {look.label} to replace")
+                used.add(free[0])
+                entries.append((free[0], self.converted(ident, look, ident, slots.shadows)))
+        return cardlooks.settings({m: ident for m, (ident, _) in given.items()}, True, template), cardlooks.generate(flashed, entries) if entries else None
+
+    def write_card(self, path: Path, out: Path = CARD) -> list[Path]:
+        """The card files of the slots file. What an earlier FILMFX.CFG there says for other cameras stays."""
+        cfg, lkg = out / cardlooks.CFG, out / cardlooks.LKG
+        old = cfg.read_text(encoding="ascii") if cfg.is_file() else ""
+        settings, own = self.card_files(parse(path.read_text(encoding="utf-8")), old)
+        out.mkdir(parents=True, exist_ok=True)
+        cfg.write_bytes(settings.encode("ascii"))
+        if own is None:
+            lkg.unlink(missing_ok=True)
+            return [cfg]
+        lkg.write_bytes(own.encode("ascii"))
+        return [cfg, lkg]
+
     def build(self, path: Path, out: Path = OUT) -> dict:
         """The update file of the slots file at `path`, with the next build number, which is then written back."""
         text = path.read_text(encoding="utf-8")
         slots = parse(text)
         movies = movie_edits(slots)
-        if not any(slots.picks.values()) and not slots.bw_tint and not movies:
+        if slots.standard_bw and not slots.card:
+            raise SlotError("Standard B&W has a slot of its own only with [card] looks")
+        if not any(slots.picks.values()) and not slots.bw_tint and not movies and not slots.card:
             raise SlotError("every slot is original: to go back, use Panasonic's own GF1__122.bin")
-        lines = "\n".join([self.edits(slots.picks, slots.bw_tint, slots.shadows)]
-                          + [f"# {what}\n" + "".join(f"{at:#08x}={new.hex()}\n" for at, new in edits) for what, edits in movies.items()])
+        parts, changes = [], dict(movies)
+        if slots.card:
+            what = {"on": f"every look, picked by {cardlooks.CFG} on the card", "trial": "a trial: every look, picked here, the card is not read"}
+            changes = {what[slots.card]: self.card_edits(slots), **movies}
+            if tint := tint_edit(slots.bw_tint):
+                changes[f"tint of the black and white film modes: {slots.bw_tint}"] = [tint]
+        else:
+            parts.append(self.edits(slots.picks, slots.bw_tint, slots.shadows))
+        parts += [f"# {what}\n" + "".join(f"{at:#08x}={new.hex()}\n" for at, new in edits) for what, edits in changes.items()]
+        lines = "\n".join(parts)
         now = replace(slots, last_build=slots.last_build + 1)
         out.mkdir(parents=True, exist_ok=True)
         table = out / "edits.txt"
@@ -233,8 +324,12 @@ class Maker:
         image.write_bytes(data)
         path.write_text(rewrite(text, now), encoding="utf-8", newline="\n")
         more = [f"Black and white tint: {now.bw_tint}"] * bool(now.bw_tint) + list(movies)
-        return {"path": str(image), "sha256": hashlib.sha256(data).hexdigest(), "build": now.last_build, "more": more,
-                "slots": [f"{NAMES[m]}: {n or 'original'}" for m, n in now.picks.items()] + more}
+        held = [f"{NAMES[m]}: {n or 'original'}" for m, n in now.picks.items()]
+        if now.standard_bw:
+            held.append(f"Standard B&W: {now.standard_bw}")
+        if now.card == "on":
+            held = [f"Every look is in the image; {cardlooks.CFG} on the card says which film mode has which (looklab gf1card writes it)"]
+        return {"path": str(image), "sha256": hashlib.sha256(data).hexdigest(), "build": now.last_build, "more": more, "slots": held + more}
 
 
 # --- previews ----------------------------------------------------------------------------------
@@ -272,8 +367,8 @@ class Photo:
 
 
 class Session:
-    def __init__(self, maker: Maker, path: Path = SLOTS, out: Path = OUT):
-        self.maker, self.path, self.out = maker, path, out
+    def __init__(self, maker: Maker, path: Path = SLOTS, out: Path = OUT, card: Path = CARD):
+        self.maker, self.path, self.out, self.card_out = maker, path, out, card
         self.photos: list[Photo] = []
         self.lock = Lock()
 
@@ -327,7 +422,7 @@ class Session:
             if name not in choices:
                 choices[name] = self.maker.find(name, choices)
         return {"modes": NAMES, "picks": slots.picks, "version": self.version(text), "file": str(self.path),
-                "last_build": slots.last_build,
+                "last_build": slots.last_build, "card": slots.card,
                 "looks": [{"name": k, "label": x.label or x.id, "own": "/" in k, "bw": monochrome(x)}
                           for k, x in choices.items()],
                 "photos": [p.name for p in self.photos]}
@@ -349,6 +444,10 @@ class Session:
         old = parse(text)
         new = rewrite(text, replace(old, picks={m: picks[m] for m in NAMES}))
         self.path.write_text(new, encoding="utf-8", newline="\n")
+
+    def card(self, version: str) -> list[str]:
+        self._unchanged(version)
+        return [str(p) for p in self.maker.write_card(self.path, self.card_out)]
 
     def build(self, version: str) -> dict:
         self._unchanged(version)
@@ -414,6 +513,8 @@ def server(session: Session, port: int) -> ThreadingHTTPServer:
                 if self.path == "/save":
                     session.save(asked["picks"], asked["version"])
                     return session.state()
+                if self.path == "/card":
+                    return {"written": session.card(asked["version"]), "state": session.state()}
                 if self.path == "/build":
                     return {"built": session.build(asked["version"]), "state": session.state()}
             self._answer(work)

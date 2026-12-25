@@ -27,7 +27,8 @@ RAM_PART = 0x510000, 0x6AB900
 PARTS = (("flash", FLASH, [(0, 0x800000)]), ("ram", RAM + RAM_PART[0], [RAM_PART]),
          ("settings", 0x74001CB4, [(0x7F0000, 0x7F2000), (0x7F4000, 0x7FC000)]),
          ("data1", 0x741210F0, [(0x4D1D90, 0x4DE014)]), ("data2", 0x74425020, [(0x4DE014, 0x4E62D4)]))
-MEMORY = ("0x40000000,0x800000", "0x7bc00000,0x400000", "0x74000000,0x500000", "0x71000000,0x3000000", "0x9c000000,0x20000", "0,0x10000")
+ALIAS = "0x7bc00000,0x400000,0xbbc00000"  # the same memory, past the cache
+MEMORY = ("0x40000000,0x800000", "0x74000000,0x500000", "0x71000000,0x3000000", "0x9c000000,0x20000", "0,0x10000")
 KERNEL = 0x7BCFF9EF, 0x7BD05A69  # the operating system
 SEND = 0x7BC470D2  # sends a message to a task: takes a buffer from the kernel, fills and queues it
 END, CALL, POKE, PEEK, SPY, LOG = range(6)
@@ -75,7 +76,9 @@ def frames(image: bytes) -> dict[int, tuple[int, int]]:
 
 
 class Firmware:
-    def __init__(self, image: bytes):
+    def __init__(self, image: bytes, own: tuple[int, int] = (0, 0)):
+        """`own`: run addresses from, to, of memory in the block copied to RAM that the image's code may write."""
+        self.own = own
         self.image, self.frames = image, frames(image)
         self.steps, self.fills, self.spied = [], [], set()
 
@@ -149,7 +152,7 @@ class Firmware:
             run_tool([tool("ld"), "-Ttext=0x71000000", "-Tdata=0x71100000", "-Tbss=0x71200000", "--section-start=.steps=0x72000000",
                       *(f"--section-start=.{name}={at:#x}" for name, at, _ in PARTS), "--no-warn-rwx-segments",
                       "-o", str(work / "sim.elf"), str(work / "s.o"), str(work / "c.o")])
-            done = subprocess.run([tool("run"), "--memory-delete", "all", *(x for m in MEMORY for x in ("--memory-region", m)),
+            done = subprocess.run([tool("run"), "--memory-delete", "all", "--memory-alias", ALIAS, *(x for m in MEMORY for x in ("--memory-region", m)),
                                    *(["--trace-insn=on", "--trace-file", str(trace)] if trace else []), str(work / "sim.elf")],
                                   check=False, capture_output=True, timeout=timeout)
         finally:
@@ -165,6 +168,8 @@ class Firmware:
             for s in self.spied:
                 if at <= s < at + len(want):
                     want[s - at:s - at + 5] = now.raw[s - at:s - at + 5]
+            if at <= self.own[0] < self.own[1] <= at + len(want):
+                want[self.own[0] - at:self.own[1] - at] = now.raw[self.own[0] - at:self.own[1] - at]
             if now.raw != want:
                 where = next(k for k, (x, y) in enumerate(zip(now.raw, want)) if x != y)
                 raise AssertionError(f"the run wrote over the firmware's code at {at + where:#x}")

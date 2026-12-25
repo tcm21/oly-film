@@ -7,8 +7,9 @@
     uv run gf1fw check FILE [--camera STOCK_OR_PATCHED_FILE]
     uv run gf1fw deframe FILE OUT
 
-`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and five things that
-need a change of code, with their exact bytes only (`gains`, `levels`, `exposure`, `manual_movies`, `open_gate`).
+`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and six things that
+need a change of code, with their exact bytes only (`gains`, `levels`, `exposure`, `manual_movies`, `open_gate`,
+and `cardlooks.edits`).
 Offsets are in the deframed image (as in docs/notes/gf1 and Ghidra: file 0 runs at 0x40000000). The format is
 unrelated to the Olympus one, so this shares nothing with the rest of olyfw.
 
@@ -24,6 +25,8 @@ import struct
 import sys
 from array import array
 from pathlib import Path
+
+from . import cardlooks
 
 STOCK_SHA256 = "c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3"
 DATA, FRAME = 32, 34
@@ -307,6 +310,11 @@ def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATC
     body = bytearray(original)
     done: list[tuple[int, int]] = []
     code = _is_levels(edits) + exposure(EXPOSURE_AT) + _is_movie(edits)
+    if card := cardlooks.known(edits):  # takes the place of the three changes of code above, and leaves the tables stock
+        if any(at in (GAINS_AT, LEVELS_AT, *EXPOSURE_AT.values()) or at != BW_TINT and _outside_tables(at, at + len(new)) is None
+               for at, new in edits if new):
+            raise Gf1Error("looks for the card go in Panasonic's own image: no film mode tables, gains, black levels or exposure beside them")
+        code += card
     for at, new in edits:
         end = at + len(new)
         if not new or at < 0 or end > BODY:
@@ -382,6 +390,9 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
         out.append(f"this file changes code (no exposure shift of its own in {', '.join(shifted)})")
     if any(at == MANUAL_FLAG for at, _ in edits):
         out.append("this file changes code (movies keep the set exposure with the dial on C1)")
+    if any(at == cardlooks.LOOKS_AT for at, _ in edits):
+        out.append("this file changes code (looks and their names, " + (f"picked by {cardlooks.CFG} on the card at switch-on)" if any(
+            at == cardlooks.LOAD_AT for at, _ in edits) else "a trial with the choice in the image: the card is not read)"))
     if any(at == GATE_DRIVE for at, _ in edits):
         out.append("this file changes code (Motion JPEG VGA records the 4:3 frame, larger); the last rows of these clips are black "
                    "(docs/notes/gf1/15-video.md), and the camera will not play them")

@@ -16,11 +16,12 @@ pytest.importorskip("scipy")
 pytest.importorskip("PIL")
 
 from looklab import camera, gf1, gf1colour, gf1slots, looks  # noqa: E402
+from lumixfw import cardlooks  # noqa: E402
 from lumixfw import patch as patcher  # noqa: E402
 
 KEPT = gf1slots.SLOTS.read_text(encoding="utf-8")
 # The tests set everything under the slots themselves, whatever the kept file has.
-TEXT = re.sub(r'(?m)^(bw|manual|open_gate) = "[^"]*"', r'\1 = ""', KEPT).replace("shadows = true", "shadows = false")
+TEXT = re.sub(r'(?m)^(bw|manual|open_gate|looks) = "[^"]*"', r'\1 = ""', KEPT).replace("shadows = true", "shadows = false")
 EMPTY = dict.fromkeys(gf1slots.NAMES, "")
 
 pytestmark = pytest.mark.xdist_group("gf1slots")  # one process: `maker` keeps what it has worked out
@@ -371,3 +372,100 @@ def test_open_gate_is_an_experiment_and_off():
     assert gf1slots.parse(KEPT).open_gate == ""
     on = gf1slots.parse(KEPT.replace('open_gate = ""', 'open_gate = "1216x912"', 1))
     assert [name for name in gf1slots.movie_edits(on) if name.startswith("EXPERIMENTAL")]
+
+
+# --- looks picked on the card (gf1slots.card_files, lumixfw/cardlooks.py) ------------------------
+
+def with_card(path, how, standard_bw=""):
+    text = path.read_text(encoding="utf-8").replace('\nlooks = ""', f'\nlooks = "{how}"')
+    if standard_bw:
+        text = text.replace("[slots]\n", f'[slots]\nstandard-bw = "{standard_bw}"\n')
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return path
+
+
+def by_hand(path, **picks):
+    """Slots written by hand: a path with a drive letter, too."""
+    text = path.read_text(encoding="utf-8")
+    for mode, name in picks.items():
+        text = text.replace(f'\n{mode} = ""', f'\n{mode} = "{name}"')
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return path
+
+
+@pytest.fixture
+def mine(maker):
+    """A look of your own, with the name of a flashed one."""
+    path = maker.own / "Portra400.json"
+    path.write_text(json.dumps({**json.loads((looks.LOOKS_DIR / "Portra400.json").read_text(encoding="ascii")), "label": "Mine"}), encoding="ascii")
+    yield path.as_posix()
+    path.unlink()
+
+
+@needs_stock
+def test_an_image_for_the_card(maker, tmp_path):
+    path = with_card(file(tmp_path, nature="Portra400"), "on")
+    got = maker.build(path, tmp_path / "out")
+    data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
+    inside = cardlooks.read(data)
+    assert [x.id for x in inside] == [x.id for x in looks.load() if x.id != "Off"]
+    assert data[cardlooks.STATE_AT:][:12] == bytes(9) + b"\1\0\0"  # no look before the card is read
+    assert data[0x7F9C00:0x7FABF7] == maker.image[0x7F9C00:0x7FABF7] and data[0x4A3640:0x4A3C4E] == maker.image[0x4A3640:0x4A3C4E]
+    assert "FILMFX.CFG" in got["slots"][0]
+    portra = next(x for x in inside if x.id == "Portra400")
+    curves, colours = maker.make("nostalgic", maker.find("Portra400"))
+    assert portra.curves == b"".join(gf1.encode(c.new) for c in curves) and portra.gain == (131, 123)
+    for c in colours:
+        n = 2 * c.level + gf1colour.LIGHTS.index(c.light)
+        assert (portra.colour[16 * n:][:16], portra.hue[24 * n:][:24]) == gf1colour.pack(c.new)
+
+
+@needs_stock
+def test_a_trial_image_has_the_picks_and_reads_no_card(maker, tmp_path, mine):
+    path = by_hand(with_card(file(tmp_path, nature="Portra400"), "trial", "AcrosR"), smooth=mine)
+    if ":" in mine:  # a build writes the file again, and refuses a drive letter there: as before
+        edits = maker.card_edits(gf1slots.parse(path.read_text(encoding="utf-8")))
+        data = bytearray(maker.image)
+        for at, new in edits:
+            data[at:at + len(new)] = new
+        held = data[cardlooks.STATE_AT:][:9]
+        assert [cardlooks.read(bytes(data))[n - 1].id for n in held if n] == ["Portra400", "Portra400_2", "AcrosR"]
+        return
+    got = maker.build(path, tmp_path / "out")
+    data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
+    ids = [x.id for x in cardlooks.read(data)]
+    held = data[cardlooks.STATE_AT:][:9]
+    assert {m: ids[n - 1] for m, n in zip(cardlooks.MODES, held) if n} == {"nature": "Portra400", "smooth": "Portra400_2", "standard-bw": "AcrosR"}
+    assert data[cardlooks.LOAD_AT:][:5] == maker.image[cardlooks.LOAD_AT:][:5]
+    assert "Standard B&W: AcrosR" in got["slots"]
+
+
+@needs_stock
+def test_the_files_for_the_card(maker, tmp_path, mine):
+    path, out = by_hand(with_card(file(tmp_path, nature="Portra400"), "on", "Ortho"), smooth=mine, vibrant=mine), tmp_path / "card"
+    out.mkdir()
+    (out / "FILMFX.CFG").write_bytes(b"xzlook.vivid=TealOrange\r\n")
+    assert [p.name for p in maker.write_card(path, out)] == ["FILMFX.CFG", "FILMFX.LKG"]
+    cfg = (out / "FILMFX.CFG").read_text(encoding="ascii").splitlines()
+    assert cfg[0] == "xzlook.vivid=TealOrange" and {"gf1look.smooth=Portra400_2", "gf1look.vibrant=Portra400_2", "gf1look.standardbw=Ortho", "gf1look.dynamic=Off"} <= set(cfg)
+    entries = (out / "FILMFX.LKG").read_text(encoding="ascii").splitlines()[2:]
+    assert len(entries) == 1 and entries[0].startswith("Aerochrome|Portra400_2|Mine|")  # the last colour look that no film mode uses
+    maker.write_card(file(tmp_path, nature="Portra400"), out)
+    assert not (out / "FILMFX.LKG").exists()
+    session = gf1slots.Session(maker, path, tmp_path / "out", tmp_path / "page")
+    assert [p.endswith("FILMFX.CFG") for p in session.card(session.state()["version"])] == [True]
+
+
+@needs_stock
+@pytest.mark.parametrize("how, picks, extra", [("", {"nature": "Velvia"}, "AcrosR"), ("trial", {}, "Velvia"), ("trial", {"nature": "TriX"}, "")])
+def test_a_card_image_that_makes_no_sense(maker, tmp_path, how, picks, extra):
+    path = with_card(file(tmp_path, **picks), how, extra)
+    before = path.read_bytes()
+    with pytest.raises(gf1slots.SlotError):
+        maker.build(path, tmp_path / "out")
+    assert path.read_bytes() == before
+
+
+def test_a_bad_card_section_is_refused():
+    with pytest.raises(gf1slots.SlotError, match="card"):
+        gf1slots.parse(TEXT.replace('\nlooks = ""', '\nlooks = "yes"'))

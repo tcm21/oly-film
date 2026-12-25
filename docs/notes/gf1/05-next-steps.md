@@ -166,8 +166,10 @@ Task 6 needs a camera.
    in the simulator (Dec 25). The stock clips are as the firmware says (GF1 test 9), and both changes work on the camera (GF1 tests 14 and 15), but open gate is dropped, as it gains too little over HD (15-video.md, part 2). 1080p last, as a trial: the sensor gives movies only
    1334 x 750.
 
-11. **Looks from the card, and their names on the screen: planned (Dec 25), nothing built** ([16-card-looks.md](16-card-looks.md)). `FILMFX.CFG` on the card, as on the E-P2 and XZ-1, says which look each film mode holds, read at switch-on; all looks are in the image; the film mode texts show the look's name.
-   Next: phase 0, on the computer (converter, camera code, simulator tests). It needs no camera and no go-ahead; the two images after it do.
+11. **Looks from the card, and their names on the screen: written and tested in the simulator (phase 0, Dec 25), not on a camera** ([16-card-looks.md](16-card-looks.md)). `FILMFX.CFG` on the card, as on the E-P2 and XZ-1, says which look each film mode holds, read at switch-on;
+   without a good line a film mode is Panasonic's. All 25 looks are in the image, and the film mode texts show their names. Off in `looks/gf1.toml` (`[card] looks = ""`), so `gf1build` makes images as before.
+   - Next: phase 1, a trial image without card reading (`"trial"`), then phase 2 with it (`"on"`). Each needs the author's go-ahead to build and flash.
+   - Then, the author's wish: pick a look in the camera's menu, as on the XZ-1 (phase 3; the quick menu's rows are tables in RAM, the rest is to be traced).
 
 ## Not done / unknowns
 
