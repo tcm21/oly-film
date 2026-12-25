@@ -41,7 +41,7 @@ camera that has no image builder yet.
 
 An experiment, not an Olympus camera: the E-P2 and XZ-1 camera tests and hashes do not cover it. Code in `lumixfw/`, tests in `tests/gf1/`, analysis scripts in `../tools/gf1/`, notes in [docs/notes/gf1/](docs/notes/gf1/README.md).
 
-Works on one camera (image 0x3A, Dec 25):
+Works on one camera (image 0x3B, Dec 25):
 
 - **A look in each film mode.** Eight slots: six colour film modes, and two black and white ones for the tone of a black and white look. No loader and no plugin: the looks are the film modes' own curves and colour tables. A change of look is a flash.
   Portra 400 on a colour chart is about 3 of 255 from the look on average, in daylight and in lamp light; strong reds, blues and cyans miss most.
@@ -50,7 +50,7 @@ Works on one camera (image 0x3A, Dec 25):
 - **Backup and recovery:** the whole flash read over USB, and written back from the card with keys held at power-on. This does not help after a flash that stopped halfway.
 - **The looks in movies too:** Portra 400 in Motion JPEG HD is 2 of 255 from the model (GF1 test 9). Not tried: AVCHD movies, and how well live view shows a look.
 - **Manual exposure in movies,** with the dial on C1: aperture, shutter (1/30 to 1/4000) and ISO as set, and changed with the rear dial while recording. C1 is then a movie position: the shutter button starts a movie there.
-- **Open gate:** Motion JPEG VGA becomes 1216 x 912 from 95 % of the 4:3 frame's width and height, with the fine sensor readout. For now the last 27 to 35 rows are black, the cause is not found yet. The camera cannot play these clips. Both are set under `[movie]` in `looks/gf1.toml` ([docs/notes/gf1/15-video.md](docs/notes/gf1/15-video.md)).
+- **Open gate:** Motion JPEG VGA becomes 1216 x 912 from 95 % of the 4:3 frame's width and height, with the fine sensor readout. For now the last 27 to 35 rows are black, most likely the sensor's limit; images 0x3A and 0x3B, meant to cure it, spoil its colours instead. The camera cannot play these clips. Both are set under `[movie]` in `looks/gf1.toml` ([docs/notes/gf1/15-video.md](docs/notes/gf1/15-video.md)).
 
 How to use it, from the repository's root:
 

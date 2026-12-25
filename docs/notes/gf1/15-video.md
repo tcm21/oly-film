@@ -1,7 +1,7 @@
 # GF1: open gate, 1080p and manual exposure in movies
 
 Dec 25, 2026. Question from the author: can the GF1 record the whole 4:3 sensor (open gate), 1080p, and with manual exposure? Read from the 1.22 firmware, with reports from the web. **Manual exposure
-and open gate work on the camera (images 0x38 and 0x39, GF1 tests 14 and 15), but the last 3 to 5 % of the open gate rows are black: the camera ends the frame at line 990, made for 16:9. Image 0x3A, meant to move that end, changed nothing in its first clips: so the frame end is not the cause; two suspects are left (step 5 below).** Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
+and open gate work on the camera (images 0x38 and 0x39, GF1 tests 14 and 15), but the last 3 to 5 % of the open gate rows are black: the camera ends the frame at line 990, made for 16:9. Image 0x3A, meant to move that end, changed nothing in its first clips: so the frame end is not the cause; the range of valid lines (0x3B) is not either, and **both changes spoil the black level** (step 5 below). Most likely the sensor itself stops there. Next: a smaller picture without the two. Addresses are run addresses; "file" is the offset in the deframed image, as `gf1fw` takes it.
 
 ## Answer
 
@@ -173,7 +173,11 @@ Expect no more detail than 720p, only finer block edges, and enlarging on a comp
    - **Suspect 1, the front end's range of valid lines** (0x9C001E9A and 9C, set in `FUN_400c9f8b`). It covers the whole sensor in the other modes: coarse 4 to 622 (first sensor line 4, 3092 / 5 = 618 lines), stills 18 to 3128 (first line 18). In the fine modes the first sensor line is 42, but the range is 0 to 1030, 42 short of 1072.
      It explains the border at 1030 well, the one at 992 only if the range has a second effect about 40 lines earlier.
    - **Suspect 2, the sensor:** its program for this mode may simply send no image after about line 992. What its registers mean is not documented.
-   - **Test for the two: image 0x3B, built Dec 25, not flashed** (GF1 test 17, `flashtest/gf1/17-valid-lines-0x3B/`). The range ends at height / 4 + 843: 1030 for 16:9 as in stock, 1080 for open gate, just after the sensor's last row. 19 bytes at file 0x0CA37A, `fca444711474 f8c402 fac04b03 fa709000 cbcb`; the height is
+   - **GF1 test 17 (Dec 25, 0x3B on the camera): the strip is where it was, row 884, and the colours are wrong.** So the range is not the cause either, and most likely the sensor sends nothing after line 992.
+     Against HD of the same scene, shadows of 0x38 and 0x39 are within 4 of 255 and steady. In 0x3A they start 12 too dark, drift for 4 seconds and end up greenish; that was missed in test 16. In 0x3B they do the same, and at the end of the clip red is 85 too low; on C1 the whole clip is near black, with green in the lights.
+     So both numbers have a part in the black level. **Take both out (`GATE_END`, `GATE_VALID`).** HD and photos keep stock's numbers and look right.
+   - **Next (needs the author's go-ahead):** the stock numbers again, and a picture inside the good lines: window 1152 x 864, lines 126 to 989, 86 % of the width and height.
+   - How 0x3B was made (GF1 test 17, `flashtest/gf1/17-valid-lines-0x3B/`). The range ends at height / 4 + 843: 1030 for 16:9 as in stock, 1080 for open gate, just after the sensor's last row. 19 bytes at file 0x0CA37A, `fca444711474 f8c402 fac04b03 fa709000 cbcb`; the height is
      the one before digital zoom. If the strip moves or goes, it was the range. If not, it is the sensor,
      and the cure is a picture inside the good lines, for example 1152 x 864 (lines 126 to 989, 86 % of the width and height).
    - The idea: the two numbers follow the height of the picture: height + 240 and height + 280. For HD and WVGA that is 990 and 1030, as now; for the window of 0x39 it is 1188 and 1228 of 1292.
