@@ -48,7 +48,7 @@ Works on one camera (image 0x3C, Dec 25):
 - **A look's warmth and toning,** by small changes of code (`gains.S`, `levels.S`). See [What each camera applies](#what-each-camera-applies).
 - **Grain without a flash:** NOISE REDUCTION -2 at ISO 1600 to 3200 leaves most of the sensor's own noise, nearly all in brightness (GF1 test 13, [docs/notes/gf1/11-grain.md](docs/notes/gf1/11-grain.md)). Its size cannot be chosen. There is no grain at low ISO.
 - **Backup and recovery:** the whole flash read over USB, and written back from the card with keys held at power-on. This does not help after a flash that stopped halfway.
-- **The looks in movies too:** Portra 400 in Motion JPEG HD is 2 of 255 from the model (GF1 test 9). Live view gets the same curves and colour tables, with about 3 % less saturation, by the camera's code; not yet compared on the camera. Not tried: AVCHD movies.
+- **The looks in movies too:** Portra 400 in Motion JPEG HD is 2 of 255 from the model (GF1 test 9). Live view gets the same curves and colour tables, and clips and photos agree within 1 to 3 of 255 (GF1 test 19); it has more noise, and the photo is slightly warmer. Not tried: AVCHD movies.
 - **Manual exposure in movies,** with the dial on C1: aperture, shutter (1/30 to 1/4000) and ISO as set, and changed with the rear dial while recording. C1 is then a movie position: the shutter button starts a movie there.
 - **Open gate, experimental and off:** Motion JPEG VGA can record the 4:3 frame at 1216 x 912. The last rows are black and need a crop, and the camera cannot play these clips, so it gains little over HD. Both are set under `[movie]` in `looks/gf1.toml` (`manual`, `open_gate`; [docs/notes/gf1/15-video.md](docs/notes/gf1/15-video.md)).
 

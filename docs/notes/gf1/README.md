@@ -113,7 +113,7 @@ Colour registers are offsets from 0x9C002000 or 0x9C002200, one bank per path li
 
 So test shots for matching colours need sRGB, Intelligent exposure off, one fixed white balance and no My Color.
 
-**The looks in live view (Dec 25, by the code; not yet seen on the camera)**
+**The looks in live view (Dec 25, by the code; the camera agrees, GF1 test 19 below)**
 
 The camera's own functions for live view (`FUN_7bc86081`, `FUN_7bc7e061`, `FUN_7bc98888`, called by `FUN_7bc48ee8`) and for a photo (`FUN_7bc860f4`, `FUN_7bc7e0c1`, `FUN_7bc98929`, called by `FUN_7bc4ab07`) ran in the simulator for the nine film modes and
 seven white balance presets, in P with contrast and saturation 0, with Panasonic's image and with 0x3C, both with the author's camera's own adjustment data (`flashtest/gf1/19-live-view/chains.py`, `looks.py`). With junk in memory before each
@@ -121,10 +121,23 @@ run, and with the photo first, the colours come out the same (`order.py`). What 
 
 - **The same in live view and photo, in every case:** tone curve, the 12 + 12 values, cross terms, the fixed colour of black and white.
 - **Saturation:** the four gains are 2 to 4 % lower in live view, 3 steps at most, about 2 of 255 on a strong colour. Panasonic's own film modes have the same gap.
-- **White balance:** live view has its own base values, up to 5 % from the photo's, in every film mode alike. Whether that shows is not known: it may only make up for the other way the sensor is read. A look's warmth against Standard is the same in both, to 0.8 % at worst.
+- **White balance:** live view has its own base values, up to 5 % from the photo's, in every film mode alike. It shows only as 1 to 2 of 255 (test 19). A look's warmth against Standard is the same in both, to 0.8 % at worst.
 - **Not in live view:** a look's shadow tint by black levels (only Velvia has one; 13-toning.md). It is worth about 2 of 255 on dark greys.
 - **Movies very likely use the live view functions:** the photo ones run only for a shot, and AVCHD clips have the video range that only the live view branch makes. GF1 test 9 (Portra 400 in a Motion JPEG clip, 2 of 255 from the model) then measured this
   path once already, and the looks should reach AVCHD too.
+- **GF1 test 19 (Dec 25, image 0x3C, no flash): passed.** A photo and a Motion JPEG HD clip in each of the nine film modes, daylight preset, compared at the same brightness (`flashtest/gf1/19-live-view/measure.py`). Clip minus photo, of 255:
+
+  | | Light greys: Cb, Cr | Strong colours: Cb, Cr |
+  |---|---|---|
+  | Standard (original) | 1.8, 0.8 | 1.1, 2.3 |
+  | Dynamic, Teal Orange | 0.8, 0.9 | 0.7, 1.3 |
+  | Nature, Portra 400 | 1.7, 0.0 | 0.8, 0.7 |
+  | Smooth (original) | 1.3, 1.0 | 0.6, 2.9 |
+  | Nostalgic, Bleach Bypass | 1.0, 0.2 | 0.8, 0.5 |
+  | Vibrant, Velvia | 1.4, 0.8 | 0.3, 1.4 |
+
+  So the looks are as close as Panasonic's own modes. In all colour modes the photo is slightly yellower (Cb 1 to 2 lower), as the base white balance above says. The author saw it by eye in Portra. Velvia's greys, mostly dark, differ from Standard's gap by -0.6, -1.5: the shadow tint that only the photo has.
+  The clips measure the live view path, not the screen; on the screen the author saw no other difference in colour. **Live view has more noise than the photo:** very likely its short exposure (these clips 1/60, the photos 1/15 at ISO 400, so about two stops more gain) and the skipped sensor lines. Not from the looks.
 - Not covered: auto white balance (its sensor statistics are not in the simulator), sharpness and noise reduction (they differ, not part of a look), what the screen itself does, and the brightness of live view, which need not be the photo's.
 
 **Measured on the camera (Dec 23, GF1 test 2: a 192 patch chart on a monitor, six film modes, daylight white balance)**

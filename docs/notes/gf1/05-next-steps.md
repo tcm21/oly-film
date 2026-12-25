@@ -125,8 +125,8 @@ Never commit the Olympus/Panasonic images or any built `.BIN`.
   HD and photos are right. **Do not use Motion JPEG VGA with these two; 0x39 is the last good one.** **Open gate is dropped (the author, Dec 25): not worth it**, reasons in [15-video.md](15-video.md), part 2. Its code stays as an experimental option, off (`open_gate` in `looks/gf1.toml`), without the two changes.
   `flashtest/gf1/16-frame-end-0x3A/`, `17-valid-lines-0x3B/`.
 - **GF1 test 18 passed (Dec 25): image 0x3C is on the camera**, sha256 `33626a34...1c3b8f`, `out/gf1/slots-0x3C/`. As 0x37 with manual exposure on C1, and Panasonic's own Motion JPEG VGA again: byte for byte nothing else. VGA is 640 x 480 with steady colours down to the last row, HD and photos are right, also on C1. `flashtest/gf1/18-no-open-gate-0x3C/`.
-- **The looks in live view: checked in the code (Dec 25), right.** Same curve and colour tables as a photo, 2 to 4 % less saturation as in Panasonic's firmware, no shadow tint for Velvia (README, "The looks in live view"). **Open: GF1 test 19**, no flash, about 5 minutes: a photo and a
-  short clip in each film mode, and a look at the screen (`flashtest/gf1/19-live-view/README.md`).
+- **The looks in live view: checked in the code (Dec 25), right.** Same curve and colour tables as a photo, 2 to 4 % less saturation as in Panasonic's firmware, no shadow tint for Velvia (README, "The looks in live view"). **GF1 test 19 passed (Dec 25, no flash):** a photo and a
+  clip in each film mode agree within 1 to 3 of 255, the looks as closely as Panasonic's modes; the photo is slightly yellower in all of them (`flashtest/gf1/19-live-view/`).
 - **Grain (Dec 24, read only):** [11-grain.md](11-grain.md). No grain effect in the firmware; NOISE REDUCTION -2 is half strength and could be made none with two bytes. **Measured (Dec 25, GF1 test 13): -2 at ISO 1600 to 3200 already gives fine grain in brightness; the edit would add little and is not planned.**
 - **Exposure by film mode (read Dec 24; GF1 test 10, Dec 25, no flash: all nine film modes as the code says):** [14-cross-check.md](14-cross-check.md). Auto exposure aims 1/3 stop higher in Vibrant, 2/3 higher in Smooth B&W and 1/3 lower in Smooth, so Velvia
   and HP5 come out too bright in P, A and S. Corrected since image 0x37 (task 9). A public decompilation was compared: no new function starts; 117 longer bodies not looked into.
@@ -152,7 +152,7 @@ Task 6 needs a camera.
    patched image.
 
 7. **A look's warmth: done (Dec 24, GF1 test 7)** ([12-warmth.md](12-warmth.md)). A change of code, 200 bytes in place (`lumixfw/gains.S`): a red and a blue gain for each film mode, right on the camera with the daylight preset and with auto
-   white balance. Right in movies too (GF1 test 9), and by the code in live view (test 19 open). Not measured: My Film, flash photos.
+   white balance. Right in movies too (GF1 test 9), and in live view by the code and clips (test 19). Not measured: My Film, flash photos.
 
 8. **A look's toning: gains on the camera (Dec 24), black and white tint measured, not wanted** ([13-toning.md](13-toning.md)). Colour looks: a red and a blue gain that comes near it, added to the warmth (task 7). Black and white: one tint for all three
    modes, `bw` in `looks/gf1.toml`. Shadows apart from highlights: a black level per channel, right on the

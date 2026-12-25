@@ -79,4 +79,4 @@ The same scene, contrast 0, fixed exposure per film mode, RAW + JPEG (P1050052 t
 - The camera's own adjustment still works: A5 gives +8.9 %, -7.4 %, as its table says (279 and 237 of 256). So does the bracket: one shot plain, one amber, one blue.
 - **Colours, daylight preset, about 3800 patches of a colourful scene:** Teal Orange in Dynamic is 1.5 of 255 from the model and 2.2 from the look on average (strong reds 10); Bleach Bypass in Nostalgic 0.5 and 0.7. In test 5, another
   scene in lamp light, they missed the look by 12.7 and 15.2. So the corrected colour model (test 6) is right on the camera.
-- Live view: the same warmth against Standard by the code ([README.md](README.md), "The looks in live view"), not yet seen on the camera. Not measured: My Film, flash photos. Movies: right in Nature (GF1 test 9).
+- Live view: the same warmth against Standard by the code ([README.md](README.md), "The looks in live view"), and in the clips of GF1 test 19. Not measured: My Film, flash photos. Movies: right in Nature (GF1 test 9).
