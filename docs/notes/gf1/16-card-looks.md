@@ -122,7 +122,7 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 - **Free: 0x74003BA4 to 0x74003CAB, 264 bytes** (file 0x7F1EF0 and 0x7F3EF0). Zero in both copies of all four dumps of the author's camera and in Panasonic's file; no address in the firmware points there (*read*); the last user before it is the saved card details, to 0x74003BA1. An update keeps them (0x1F8 bytes from
   0x7F1E00), so the choices outlive a new image. We use 44: a mark, a number made from the look's id for each film mode, and a sum. By id, so another list or image does not turn a choice into another look.
 - **Read at the first use, not at switch-on**, so this needs no code in the start-up. Until something is picked, or if the sum is wrong, the film modes have the image's first looks: the slots of `looks/gf1.toml`.
-- *Open:* that a change of ours alone is saved at a normal power-off (on the XZ-1 it is).
+- *Seen* (GF1 test 20): a pick is there again after switching off and on.
 
 ## Steps
 
@@ -144,7 +144,8 @@ Neither name can match `GF1__???.BIN` (the update) or `GF1.AHX` (recovery).
 
 - **GF1 test 20 (Dec 25): the pictures are right.** The dial picks looks, and the author saw nothing weird in how the camera works. By the RAW files the nine film modes had their first looks, and after one click in Nature Reggie Portra, also in a burst and, by eye, in a movie: colour 0.7 to 1.9 of 255 from what
   the look's tables give, as in Panasonic's own film modes (1.2 to 1.4). iA, a scene mode and C1 (Standard saved in it) are Panasonic's.
-- *Still open:* kept over power-off, the icon on the shooting screen, longer use of the RAM padding.
+- **The pick is kept after switching off and on** (the author, Dec 25).
+- *Still open:* the icon on the shooting screen, the battery taken out, longer use of the RAM padding.
 
 What the test asks:
 
