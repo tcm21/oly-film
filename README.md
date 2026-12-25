@@ -5,7 +5,7 @@ Film looks for Olympus cameras, flashed into the camera's firmware, and an exper
 | Camera | State |
 |---|---|
 | Olympus PEN E-P2, firmware 1.3 | Done: most of this page |
-| Olympus XZ-1, firmware 1.5 | Works: looks picked by the picture mode, grain, menu rows ([docs/notes/xz1/](docs/notes/xz1/README.md)) |
+| Olympus XZ-1, firmware 1.5 | Works: looks picked by the picture mode, grain, menu rows ([below](#the-xz-1)) |
 | Panasonic Lumix GF1, firmware 1.22 | Works, as an experiment: looks in its film modes ([below](#panasonic-lumix-gf1)) |
 
 ## Warning: use at your own risk
@@ -164,6 +164,19 @@ On the camera (rear screen, photographed):
 Status: the current camera image and its test are in [docs/notes/README.md](docs/notes/README.md); each test's result is in
 [docs/notes/ep2/04-camera-tests.md](docs/notes/ep2/04-camera-tests.md). The `[known.*]` hashes in `cameras/ep2/camera.toml` are
 the last ones that passed on the camera.
+
+## The XZ-1
+
+The same looks on the XZ-1's own plugin (`plugin/xzlook/`), flashed. The picture mode picks the look: Vivid, Natural, Muted and Portrait each have their own, in photos, live view and movies.
+Each of these modes has two more rows on its page (Camera Menu, Picture Mode, right arrow): **Film Look** and **Grain**. The camera keeps the choices over power-off. `FILMFX.CFG` on the card can set them too, and says which 11 looks the list offers.
+The grain is the camera's own texture, in full-size photos with a look up to ISO 800. Monotone, art filters and scene modes stay the camera's own. More in [docs/notes/xz1/](docs/notes/xz1/README.md).
+
+On the camera (rear screen, photographed, then straightened and the reflections taken out; this camera's menus are in Japanese):
+
+| | | |
+|---|---|---|
+| ![The page of Vivid with the rows Film Look and Grain](docs/images/xz1-menu-rows.jpg) | ![The Film Look list](docs/images/xz1-film-look-list.jpg) | ![The page of Natural with Film Look off and Grain grey](docs/images/xz1-grain-grey.jpg) |
+| *The page of Vivid, with Film Look and Grain under the camera's four rows.* | *The Film Look list: Off, then the looks.* | *With Film Look at Off, Grain is grey: there is no grain without a look.* |
 
 ## Build
 
