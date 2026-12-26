@@ -4,7 +4,7 @@ Dec 26, 2026. The author's question: can the GF1 have a minimum shutter speed in
 
 ## Answer
 
-**Yes.** The camera already has one, fixed at 1/30 s and faster for long lenses. A hook of 6 bytes and about 70 bytes of code make it any faster speed, in P and A with ISO AUTO or INTELLIGENT ISO only. Panasonic's menu row MIN. SHTR SPEED is still in the REC menu, switched off, and can be used to set it.
+**Yes.** The camera already has one, fixed at 1/30 s and faster for long lenses. A hook of 6 bytes and about 70 bytes of code make it any faster speed, in P and A with ISO AUTO or INTELLIGENT ISO only. Panasonic's menu row MIN. SHTR SPEED is still in the REC menu, switched off, and can be made to set it: that works in the simulator too.
 
 ## What the camera does now
 
@@ -62,30 +62,53 @@ P mode, 24 mm (35 mm terms), f/3.5, ISO LIMIT 1600 (*simulator*; the light falls
 
 ## Panasonic's menu row
 
-- **MIN. SHTR SPEED is text 0x1F6, in all languages, and item 0x10 of the REC menu.** Its row is in the menu's list (RAM 0x74121A28, file 0x4D26C8), between MIRROR UP and COLOR SPACE, with state 1. Rows in use have 3, the only state the cursor stops at; 2 is very likely greyed and 1 hidden, as `FUN_400375b1` gives whole pages 1 where they do not apply. MIRROR UP is the only other row with 1. No code found changes the state of either. (*read*)
-- It has nine values, 1 and 3 to 10 (file 0x4D2CD8), all on, but their names are gone: its entry in the item table (file 0x3759FC) points to an empty list. (*read*)
-- Nothing keeps a choice: `FUN_4003e8ab`, which stores what is picked, has no case for 0x10, and `FUN_4003e042`, which opens a row, opens it at 0. The metering code has no trace of such a setting. (*read*)
-- **So turning the row on alone gives a row that does nothing.** It needs:
-  1. the state byte, file 0x4D26CA, 1 to 3;
-  2. a list of names (16 bytes a value, as ISO LIMIT SET's at file 0x3748DC) and its address in the item table; the names as texts of our own, answered as the looks' names are ([16-card-looks.md](16-card-looks.md#names));
-  3. a case for 0x10 in the two functions;
-  4. a byte in the free part of the camera's settings, beside the picked looks ([16-card-looks.md](16-card-looks.md#kept-over-power-off)), which the metering code reads.
-- *Open:* how the row and its value are drawn, and whether another place filters rows. The values of other rows look like pictures from the icon font, not letters, so names in plain text may need another way than the looks' names. The drawing code runs in the simulator, so this can be seen before a flash.
+**MIN. SHTR SPEED is still in the REC menu, switched off, and can be made to work** (*simulator*, on top of image 0x3F: the camera's own code draws it, opens it, stores the choice and meters with it). About 650 bytes of code and data in the blank flash, and 30 bytes changed in place.
+
+What stock has left (*read*):
+
+- Text 0x1F6, in all languages, an icon, and item 0x10 in the REC menu's list, between MIRROR UP and COLOR SPACE, with state 1. State 3 is a row in use, 2 is greyed, 1 is not shown.
+- Nine values, 1 and 3 to 10 (file 0x4D2CD8), without names: its entry in the item table (file 0x3759FC) points to an empty list.
+- No code for it: the functions that open a row, store its choice and show its value send item 0x10 to their "nothing to do" exits. Turning the row on alone gives a row that does nothing.
+
+| File | Stock | New | What |
+|---|---|---|---|
+| 0x4D26CA | `01` | `03` | The row is shown |
+| 0x039463, 0x039479 | `7f` | `10` | `FUN_40039445` greys ISO LIMIT SET outside P, A and S, and then an item 0x7F that this menu does not have: now our row |
+| 0x375A00 | 0x7412500C | our list | The names of the values, 16 bytes each: value, text, kind (2 a picture, 4 text), colours |
+| 0x368CD4 | 0x4003E1E6 | our code | Jump table of `FUN_4003e042`: the value the list opens at |
+| 0x368F08 | 0x4003EEAE | our code | Jump table of `FUN_4003e8ab`: stores the choice |
+| 0x3780BC | 0x40085E31 | our code | Jump table of `FUN_40085a03`: the value shown in the row |
+| 0x07DB98 | the looks' jump | a jump | `FUN_4007db98`, for the names of the speeds. In the real change, a few more texts in `card_text` |
+| 0x568ED0 | `movhu` | `calls` | The metering, as above, with the speed from the choice |
+
+- **The nine values:** OFF, 1/60, 1/80, 1/100, 1/125, 1/160, 1/200, 1/250, 1/500. OFF is stock's rule (1/30, faster for long lenses).
+- **In the row the speed is short, "125":** "1/125" runs into the row's name, which is up to 180 pixels wide. The list has it in full. It fits in all 24 languages.
+- **Kept** in one byte of the free part of the settings, 0x74003CA8 (the picked looks use the first 44 from 0x74003BA4, [16-card-looks.md](16-card-looks.md#kept-over-power-off)). 0, as it is now, or any other number counts as OFF.
+- `FUN_40085a03` ends with `retf`, which returns by a register: code reached from its table must not use `calls`.
+
+Tested in the simulator (`run4.py` to `run7.py`):
+
+- From COLOR SPACE up to the row, open, down to 1/125, set, open again at 1/125; the end of the list; a spoilt byte opens at OFF. The row also comes up in MY MENU's list of rows used last.
+- In use in P, A and S, greyed in M, iA and a scene mode. In S the choice does nothing, as the shutter is set by hand.
+- Each speed holds in P with ISO AUTO; OFF meters as image 0x3F does. S, M, iA, a set ISO, the flash, movies, sport and My Color meter as before with 1/125 picked.
+- 13 other views of the menu, in English and Japanese, are the same to the pixel.
+
+*Open, for the camera:* that the choice is there after switching off and on (the picked looks are, in the same place), and everything about real buttons and timing: the steps were called one by one. Whether RESET in the SETUP menu clears the choice was not traced. The page's title came out as SETUP in the simulator, for other rows and image 0x3F too: a part of the state that the test does not set.
 
 ## Ways to set it
 
 | | How | For and against |
 |---|---|---|
 | A. Fixed in the image | `min_shutter = "1/125"` in `looks/gf1.toml` | Least code: the hook alone. Another speed needs another flash |
-| **B. In the REC menu (recommended)** | Panasonic's row: OFF, 1/60, 1/125, 1/250 | Where one looks for it, beside ISO LIMIT SET, and kept over power-off. Four more changes |
+| **B. In the REC menu (recommended)** | Panasonic's own row, above | Where one looks for it, two pages after ISO LIMIT SET, and kept where the picked looks are. Works in the simulator |
 | C. By focal length | The two bytes | No new code, but no choice, and it moves P's aperture |
 
-B holds A: first the hook with a fixed value, checked in photos, then the menu row. The hook does not touch what the looks change; its place at 0x7BC58ED0 is Panasonic's in all images so far.
+B has the hook of A in it, and OFF is stock, so one image can go straight to B. The hook does not touch what the looks change; its place at 0x7BC58ED0 is Panasonic's in all images so far.
 
 The changed code runs whenever the camera meters, live view included, as the exposure shift of [14-cross-check.md](14-cross-check.md).
 
-**A camera test would ask:** one dim scene in P and A, ISO AUTO, limit 1600, with the minimum and without; brighter and darker until the ISO limit; a long lens; flash, S, M, iA and a movie as before; the shutter speed shown at half press the same as in the file.
+**A camera test would ask:** one dim scene in P and A, ISO AUTO, limit 1600, with the minimum and without; brighter and darker until the ISO limit; a long lens; flash, S, M, iA and a movie as before; the shutter speed shown at half press the same as in the file. For the menu: every value, switching off and on, MY MENU, both languages, and the other rows.
 
 ## Tools
 
-`research/gf1/minshutter/` (not in git): `hook.S`, `probe.py` (the camera's order: meter with `FUN_7bc56c78(4)` and `FUN_7bc5dd13`, then the shot with `FUN_7bc56c78(5)` and `FUN_7bc5d9f8`), `run1.py` to `run3.py`; `sh go.sh run1.py` runs one. `research/gf1/video/menu.py` has the menu's texts.
+`research/gf1/minshutter/` (not in git): `hook.S`, `probe.py` (the camera's order: meter with `FUN_7bc56c78(4)` and `FUN_7bc5dd13`, then the shot with `FUN_7bc56c78(5)` and `FUN_7bc5d9f8`), `run1.py` to `run3.py`; for the menu `menu.S`, `menutrial.py` (puts it into image 0x3F, in memory only) and `run4.py` to `run7.py`. `sh go.sh run1.py` runs one. `research/gf1/video/menu.py` has the menu's texts.
