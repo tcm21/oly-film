@@ -39,7 +39,7 @@ open_gate = ""
 # the ISO. OFF (as now: 1/30, faster for long lenses), 1/60 to 1/500; the camera keeps the choice. Without off_is_max, set ISO LIMIT SET
 # to 800 or 1600 with it: at OFF, ISO AUTO stops at 400 (docs/notes/gf1/20-min-shutter.md).
 min_shutter = true
-# NOT ON A CAMERA YET. true: ISO LIMIT SET at OFF is no limit in P, A and S: ISO AUTO goes up to 3200, the camera's highest, not 400.
+# On the camera (GF1 test 24). true: ISO LIMIT SET at OFF is no limit in P, A and S: ISO AUTO goes up to 3200, the camera's highest, not 400.
 off_is_max = true
 
 [card]

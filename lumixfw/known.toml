@@ -1,6 +1,6 @@
 # The last GF1 image that passed on the camera, for `uv run looklab gf1build --check`. Update it after each passed GF1 test
 # (docs/notes/gf1/18-done.md). The hash goes with the build number: the same looks under another number are another file.
 [image]
-build = 0x40
-sha256 = "b7a70fc525cde5908ca23a5f62542cab53da48270473c2a3733d8a4ea7919a30"
-test = "GF1 test 23"
+build = 0x41
+sha256 = "3e467df8cd03a66112f9289a009f68038789007b871ed04046db830d6743e78f"
+test = "GF1 test 24"

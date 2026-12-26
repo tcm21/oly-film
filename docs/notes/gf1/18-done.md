@@ -179,6 +179,20 @@ Of items 10 to 12 this is the done part; what is left of them is in [05-next-ste
 
     P at a set ISO 400, S and M (both at ISO 400), P with flash and iA keep their own speeds, and a movie from iA records. The speed at half press looked like the file's (the author). The choice is kept after switching off and on (the author). Not told or not tried: live view, S with ISO AUTO, RESET, the menu in Japanese.
 
+14. **ISO LIMIT SET at OFF up to ISO 3200: on the camera** ([20-min-shutter.md](20-min-shutter.md#iso-limit-set-at-off-up-to-iso-3200)). **GF1 test 24 passed (Dec 26): image 0x41 is on the camera**, `out/gf1/slots-0x41/`, sha256 `3e467df8...43e78f`, `flashtest/gf1/24-iso-off-3200-0x41/`. One dim room, f/3.5, ISO AUTO, mean 103 to 114 of 255:
+
+    | Mode | ISO LIMIT SET | MIN. SHTR SPEED | Shot |
+    |---|---|---|---|
+    | P, A | OFF | 1/250 | 1/250, ISO 2500 |
+    | P | OFF | 1/500 | 1/320, ISO 3200: the end |
+    | P | 1600 | 1/500 | 1/160, ISO 1600 |
+    | P | 400 | 1/500 | 1/40, ISO 400 |
+    | S at 1/125 and 1/250 | OFF | any | ISO 1250 and 2500 |
+    | iA | OFF | any | 1/30, ISO 320 |
+    | P, flash | OFF | any | 1/30, ISO 100 |
+
+    The limits and speeds in the table are the ones the test asked for; the file names only the result. ISO LIMIT SET still says OFF after switching off and on (the author). Not tried: INTELLIGENT ISO, a movie, iA in less light.
+
 ## Checked facts about the camera
 
 - Colour: both sets of tables are decoded (tests 2 and 4).

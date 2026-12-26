@@ -13,9 +13,6 @@ are in [README.md](README.md), the tools in [19-how-to.md](19-how-to.md).
 
 The numbers are those of the old list; the missing ones are done.
 
-13. **ISO LIMIT SET at OFF up to ISO 3200** ([20-min-shutter.md](20-min-shutter.md#iso-limit-set-at-off-up-to-iso-3200)): right in the simulator. **The next image is built with it (Dec 26), not flashed.** Next: GF1 test 24, `flashtest/gf1/24-iso-off-3200-0x41/`. If it passes: `lumixfw/known.toml`, the status table, [18-done.md](18-done.md), and "NOT ON A CAMERA YET" in `looks/gf1.toml`.
-    Left of the minimum shutter speed, which is on the camera (GF1 test 23): S with ISO AUTO, and RESET.
-
 12. **Menu languages on a Japanese camera** ([17-language.md](17-language.md)): read and right in the simulator, not built. Next: `gf1fw`
     and `looks/gf1.toml`, then the next image.
 
@@ -29,6 +26,7 @@ The numbers are those of the old list; the missing ones are done.
 
 None of these blocks the items above.
 
+- ISO AUTO ([20-min-shutter.md](20-min-shutter.md)): INTELLIGENT ISO, a long lens, and RESET with a minimum shutter speed set.
 - Warmth in My Film and in flash photos ([12-warmth.md](12-warmth.md)).
 - The blend between the two colour tables (about 3200 K to 5000 K) is not measured.
 - Whether Standard's edits show in P, A, S and M is not checked with a shot (README, "What else changes the colour of a shot").
