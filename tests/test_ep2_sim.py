@@ -184,7 +184,7 @@ def test_filmlook_logs_the_look_and_the_builds(dumps):
 
 
 def test_filmlook_follows_the_menu_row(dumps):
-    """With the FILM LOOK row in Shooting Menu 1 (screen 1 has 50 states) setting 266 picks a slot's look over
+    """With the FILM LOOK row in Shooting Menu 1 setting 266 picks a slot's look over
     filmlook.look: Velvia applies on the next build, and 0 leaves the block stock."""
     log = dumps["filmmenu"]
     for line in [

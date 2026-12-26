@@ -1,5 +1,5 @@
 """The firmware image (olyfw/image.py) built from the stock image around a stand-in payload, then
-walked by `olyfw check` (olyfw/check.py): the loader edits, the three menu rows, the embedded
+walked by `olyfw check` (olyfw/check.py): the loader edits, the film rows' lists, the embedded
 plugin and where the image differs from stock, and what the build refuses: a stock image, loader site, menu
 site or plugin that is not as expected. Needs no toolchain."""
 
@@ -90,12 +90,9 @@ def test_a_loader_site_that_is_not_stock_is_refused(edit):
 
 
 @pytest.mark.parametrize("address", [
-    0x6F4A5F74,  # screen 1's state count
-    0x6F4A5FBC,  # screen 4's state count
-    0x6F4984A4,  # screen 1's rows of Shooting Menu 1
     0x6F338430,  # the free area the new tables go into
     0x6F4D5798,  # how many values setting 266 has
-    0x6F4D5BF8,  # how many values setting 281 has
+    0x6F4D52FC,  # how many values setting 89 has
     0x6F490E30,  # setting 89's default
 ], ids=lambda a: f"{a:08X}")
 def test_a_menu_site_that_is_not_stock_is_refused(address):

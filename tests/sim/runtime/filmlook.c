@@ -15,6 +15,10 @@
 #include "../../../plugin/filmlook/osdname.c"
 #include "../../../plugin/filmlook/panel.c"
 
+/* pages.c needs the camera's menu, which tests/test_pages.py has: here its tables are not as it expects, and there is no room */
+int pages_start(const char *const *names, unsigned int n) { (void)names, (void)n; return PAGES_ETABLE; }
+unsigned int pages_names(void) { return 0; }
+
 /* preview.c has a test of its own (tests/test_preview.py), and its stack does not fit here */
 unsigned int sim_preview_keys;
 uint32_t sim_preview_last;

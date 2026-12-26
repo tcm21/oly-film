@@ -46,7 +46,7 @@ Olympus PEN E-P2 (`ep2/`):
 | [18-look-in-exif.md](ep2/18-look-in-exif.md) | The look's name in each photo's EXIF: how it works |
 | [19-toning.md](ep2/19-toning.md) | Split toning: built and flashed (tests 57, 58, 62) |
 | [20-done.md](ep2/20-done.md) | Done, decided and shelved items, moved out of the open work |
-| [21-looks-by-picture-mode.md](ep2/21-looks-by-picture-mode.md) | Looks in the Picture Mode menu, one for each mode, and no strength: the plan; steps 1 to 3 are built, simulator only |
+| [21-looks-by-picture-mode.md](ep2/21-looks-by-picture-mode.md) | Looks in the Picture Mode menu, one for each mode, and no strength: how it works; built, simulator only |
 
 Records of finished or dropped work, kept for reference:
 
@@ -55,7 +55,7 @@ Records of finished or dropped work, kept for reference:
 | [23-remove-fovea-names.md](common/23-remove-fovea-names.md) | Removing the fovea name from code and config naming: done (camera test 63) |
 | [artlooks/README.md](ep2/artlooks/README.md) | Film looks in place of the Art Filters, by tables only: worked, removed Dec 13 |
 | [artlooks/pasm-route-a.md](ep2/artlooks/pasm-route-a.md) | The same looks in P/A/S/M through the Picture Mode: a static map, never built |
-| [menurow/README.md](ep2/menurow/README.md) | The first FILM LOOK row, in Custom Menu A (the rows are in Shooting Menu 1 now) |
+| [menurow/README.md](ep2/menurow/README.md) | The first FILM LOOK row, in Custom Menu A (later in Shooting Menu 1, then on the Picture Mode pages) |
 
 Olympus XZ-1 (`xz1/`): [README.md](xz1/README.md), [05-next-steps.md](xz1/05-next-steps.md) (open work), [15-done.md](xz1/15-done.md) (done work), tests [01](xz1/01-stock-reflash-test.md), [02](xz1/02-loader-hello-test.md) and [03](xz1/03-memory-and-colour-test.md) (memory and colour, both passed), [04](xz1/04-first-look-test.md) (first film looks, passed), [05](xz1/05-flash-looks-test.md) (flash them, passed), [06](xz1/06-highlight-shadow-test.md) (Highlight and Shadow, flashed, passed), [07](xz1/07-toning-test.md) (toning, flashed, passed), [08](xz1/08-grain-room-test.md) (room for grain, passed), [09](xz1/09-grain-test.md) (grain in colour photos, passed), [10](xz1/10-grain-looks-test.md) (the looks with grain, flashed, passed), [11](xz1/11-menu-map.md) (the menu and the buttons, static), [12](xz1/12-menu-rows-test.md) (Film Look and Grain in the menu, from the card, passed), [13](xz1/13-kept-choices-test.md) (the choices kept over power-off, flashed, passed), [14](xz1/14-grey-grain-test.md) (Grain grey without a look, flashed, passed).
 

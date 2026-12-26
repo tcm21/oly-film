@@ -1,4 +1,4 @@
-"""Walk the menu rows of a built image the way the menu links its tables, and check the loader, the
+"""Walk the film rows' lists of a built image the way the menu links its tables, and check the loader, the
 plugin and where the image differs from stock; for a camera without menu rows (the XZ-1), `run_plain` checks all
 but the rows. Moved from the old E-P2 project notes (menurow/check.py).
 """
@@ -71,66 +71,14 @@ def run(image_bin: bytes, stock_bin: bytes, payload: bytes) -> None:
         return en if en == ja else f"{en} / {ja}"
 
 
-    def pairs(a):
-        out = []
-        while W(a) != 2000:
-            out.append(W(a))
-            a += 4
-        return out
-
-
-    # Shooting Menu 1 of the top menu's screens 1-4: the three rows at the end of the first group
-    UP, DOWN, LEFT, RIGHT, OK, BACK = 0, 2, 4, 6, 8, 10
     rows = list(menurow.SETTINGS)
-    for screen in menurow.SCREENS:
-        n, template, states, p3, p4, _ = W(menurow.DESCRIPTORS + 24 * (screen - 1), 6)
-        stock_n, items = menurow.STOCK_STATES[screen], menurow.STOCK_ITEMS[screen]
-        assert n == stock_n + 6, screen
-        state = [W(states + 52 * i, 13) for i in range(n)]
-        for i, st in enumerate(state):  # every target is a state of this screen
-            for k in (UP, DOWN, LEFT, RIGHT, OK, BACK):
-                assert st[k] & 0xFFFF == 0xFFFF or (st[k] & ~0x200000) < n, (screen, i, k, hex(st[k]))
-
-        # the added states use the handlers and last word of a pop-up row the screen has in stock
-        def kind(i, fields):
-            return [state[i][k] for k in fields]
-
-        row_fields, list_fields = (1, 3, 7, 9, 11, 12), (1, 3, 5, 7, 9, 11, 12)
-        stock_kinds = [(kind(i, row_fields), kind(state[i][RIGHT], list_fields)) for i in range(5, stock_n)
-                       if state[i][7] == menurow.H_OPEN and state[i][RIGHT] < stock_n]
-        for k in range(3):
-            row = stock_n + 2 * k
-            assert (kind(row, row_fields), kind(row + 1, list_fields)) in stock_kinds, (screen, k)
-
-        _, a_items, count, a_flags = W(W(template), 4)
-        assert H(a_items, count) == items + rows, screen
-        assert H(a_flags, count) == [1] * count, screen
-
-        # down from the group's first row passes every row once and comes back, up is its reverse
-        seen, i = [], 5
-        for _ in range(count):
-            seen.append(i)
-            j = state[i][DOWN]
-            assert state[j][UP] == i, (screen, i, j)
-            i = j
-        assert i == 5 and seen == list(range(5, 5 + len(items))) + [stock_n + 2 * k for k in range(3)]
-
-        smap, p3s, p4s = W(template + 40), pairs(p3), pairs(p4)
-        for k, setting in enumerate(rows):
-            row, lst = stock_n + 2 * k, stock_n + 2 * k + 1
-            assert state[row][RIGHT] == state[row][OK] == lst and state[row][LEFT] == 0
-            assert state[lst][UP] == state[lst][DOWN] == 0x200000 | lst
-            assert state[lst][LEFT] == state[lst][OK] == state[lst][BACK] == row
-            position = len(items) + k + 1
-            assert W(smap + 4 * row, 2) == [0x10000 | position << 8, 0x10000 | position << 8 | 1]
-            assert row << 16 | setting in p3s and lst << 16 | setting in p4s
-
-    # a reset or new camera gets 0 for all three: FILM LOOK OFF, 100%, grain OFF
+    # a reset or new camera gets 0 for both: OFF
     for table_at in menurow.DEFAULTS:
-        assert [W(table_at + 4 * s) for s in menurow.SETTINGS] == [0, 0, 0], hex(table_at)
+        assert [W(table_at + 4 * s) for s in menurow.SETTINGS] == [0, 0], hex(table_at)
 
-    # the Custom Menu is stock again
-    assert b0[0x6F4A5FD4 - B:0x6F4A5FD4 - B + 24] == stock.blocks[0].body[0x6F4A5FD4 - B:0x6F4A5FD4 - B + 24]
+    # every screen of the menu is stock: the plugin adds the rows to the Picture Mode pages (plugin/filmlook/pages.c)
+    screens = slice(0x6F4A5F5C - B, 0x6F4A5F5C - B + 24 * 45)
+    assert b0[screens] == stock.blocks[0].body[screens]
 
     for setting in rows:
         element, value_list, shown_by = menurow.OWN[setting]
@@ -154,7 +102,7 @@ def run(image_bin: bytes, stock_bin: bytes, payload: bytes) -> None:
         assert [r[4] for r in texts] == menurow.VALUES[setting] == [records(shown[v])[0][4] for v in values]
         assert title == label and len({both(r[4]) for r in texts}) == count
 
-        print(f"Shooting Menu 1, setting {setting}: {both(label)}: " + ", ".join(both(r[4]) for r in texts))
+        print(f"film rows, setting {setting}: {both(label)}: " + ", ".join(both(r[4]) for r in texts))
 
     # filmlook's view of the names: eight 22-byte records in a row in both tables, at its addresses
     for entry0, ram, at in ((0xAFEBF29C, 0xAFBF4660, 0x2CAC3C), (0xAFF3A9F4, 0xAFCA1E60, 0x299CE4 - 16 * 277)):

@@ -90,8 +90,8 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
 *One scene, shot once as RAW+JPEG with FILM LOOK off, then developed in the camera with RAW Data Edit: stock, Portra 400, Velvia 50, Tri-X 400 and Kodak Gold.*
 
 - **On the camera now is an older plugin** (test 93): one look, strength and grain for all picture modes, set by three rows in Shooting Menu 1.
-  The looks by picture mode below, without a strength, are in the code and tested in the simulator only
-  ([the plan](docs/notes/ep2/21-looks-by-picture-mode.md); its rows on the Picture Mode pages are not built yet).
+  The looks by picture mode below, without a strength and with their rows on the Picture Mode pages, are in the code and tested in the
+  simulator only ([how it works](docs/notes/ep2/21-looks-by-picture-mode.md)).
 - **Plugin** (`plugin/filmlook/`): hooks the camera's tone curve and colour matrix and applies one of
   25 film looks to live view and JPEGs. With Fn FUNCTION set to OFF, the Fn button opens the look panel.
   It does nothing in the menus, at any level, or on the super control panel (tests 23, 27, 28). In ART and SCN, where
@@ -128,10 +128,10 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
 - **Look name on screen** (with `filmlook.panel=off`): an Fn step shows the look's name over live view for 1.5 seconds (`filmlook.name=off` in
   FILMFX.CFG turns it off). Passed on the camera (test 20), with a very rare flicker;
   in playback it can stay up to 1.5 seconds.
-- **Menu rows** in Shooting Menu 1 (camera test 37): FILM LOOK (OFF and the first eight looks of the list)
-  and FILM GRAIN (OFF, LOW, STANDARD, HIGH) of the picture mode set now. The third, FILM STRENGTH, does nothing any more.
-  All three are greyed in ART and SCN. Up to test 36 the FILM LOOK row was in
-  Custom Menu A (tests 11 to 14).
+- **Menu rows** (`pages.c`): Shooting Menu 1 > Picture Mode > right arrow on Vivid, Natural, Muted or Portrait has two more rows, FILM LOOK (OFF and
+  the looks of the list) and FILM GRAIN (OFF, LOW, STANDARD, HIGH), each for that mode only. The plugin adds them while the camera runs. The
+  older image on the camera has three rows in Shooting Menu 1 itself (camera test 37); there FILM LOOK and FILM GRAIN go with the picture mode set
+  now, and FILM STRENGTH does nothing with this plugin.
 - **Warmth** (camera test 40 passed from the card): a look's `"warmth": [R, B]` (per mille, -300 to 300) scales the camera's red and
   blue white balance gains while the look is on; `[38, 40]` is what G-M G-2 does. `filmlook.wbr` and
   `filmlook.wbb` in FILMFX.CFG add to it. A card look carries it as an optional field (`...|127,0,0|38,40`). The 12 flashed looks that had a recipe `wb_shift` have ten times it as `warmth` (Portra 400 `[20, -40]` and Kodak Gold `[30, -50]` were chosen on the camera in test 42, the other ten judged fine on it on Dec 21); the rest have none, and `wb_shift` is only the recipe's stored value. passed from the card (test 41); flashed, the warmth of every look matches the model (test 43, Dec 18). See `docs/ep2-port.md`, Hook points.
@@ -485,6 +485,7 @@ the repository.
 | `test_filmgrain.py` | The E-P2's grain texture (`grain.c`), in the simulator |
 | `test_toneprobe.py`, `test_colourprobe.py`, `test_memcheck.py` | The card diagnostics of these names, in the simulator |
 | `test_xz1_image.py`, `test_xz1_loader.py` | The XZ-1's runtime, image and loader edits against its stock image |
+| `test_pages.py` | The E-P2's rows on the Picture Mode pages, in the simulator with the camera's own menu and settings code |
 | `test_kept.py` | The E-P2's kept looks and grain, in the simulator with the camera's own code that saves and loads its settings |
 | `test_xzlook.py`, `test_xzgrain.py`, `test_xzmenu.py`, `test_xzsaved.py` | The XZ-1's looks, grain texture, menu rows and kept choices, in the simulator |
 | `test_docs.py` | The Markdown pages: links and headings, every page in an index, the status table against the camera-tested hashes, and paths and commands that exist |

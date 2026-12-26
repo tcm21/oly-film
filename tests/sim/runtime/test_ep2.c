@@ -756,8 +756,8 @@ static struct {
 } lt;
 
 /* how the camera numbers setting 175 in the work block; Custom and i-Enhance like Natural */
-static const int8_t sim_work_picture[] = { 0, 1, 2, 4, 1, 3, 1, 1 };
-static uint32_t sim_picture = 1;	/* setting 175; .data: a boot keeps it */
+static const int8_t sim_work_picture[] = { 0, 0, 1, 2, 3, 4, 1, 1 };
+static uint32_t sim_picture = 2;	/* setting 175, Natural; .data: a boot keeps it */
 
 static void sim_look_build(unsigned int mode, const int16_t *stock)
 {
@@ -787,7 +787,7 @@ static bool sim_look_mat(const int16_t *want)
    want it (rows sum to 0x80, m1 and m7 even). Expected values from the same product in Python. */
 void filmlook_main(uint32_t load_base, uint32_t image_size);
 
-#define SIM_MENU_STATES (*(volatile uint32_t *)0x6F4A5F74u)
+#define SIM_GRAIN_COUNT (*(volatile uint16_t *)0x6F4D52FCu)
 #define SIM_MENU_COUNT (*(volatile uint16_t *)0x6F4D5798u)
 
 static const int16_t sim_film_portra[9] = { 144, 36, -52, -16, 143, 1, -31, -24, 183 };
@@ -832,8 +832,8 @@ static void sim_film_builds(void)
 	fl.wide_ok = sim_look_mat(sim_mat_wide);
 }
 
-/* The same plugin on a firmware with the FILM LOOK menu row: the top menu's first screen's state
-   count says so, and setting 266 picks the look. Velvia first, then off. */
+/* The same plugin on a firmware with the FILM LOOK menu row: the two settings' value counts say
+   so, and setting 266 picks the look. The menu's tables are not there, so pages.c changes nothing (tests/test_pages.py has it). Velvia first, then off. */
 static uint32_t sim_menu_value, sim_menu_sleeps, sim_ticks;
 /* settings 89 (grain), 169 (1 in ART and SCN) and 35 (shooting mode) */
 static uint32_t sim_grain, sim_art, sim_mode;
@@ -933,7 +933,7 @@ static void sim_menu_sleep(void)
 		SIM_CHECK(SIM_C_FILM, sim_menu_value == 8);
 	}
 	if (sim_menu_sleeps == 200)
-		SIM_MENU_STATES = 44; /* ends the plugin's polling */
+		SIM_GRAIN_COUNT = 2; /* ends the plugin's polling */
 }
 
 /* The menu's text tables and records as the image lays them out (filmlook writes the names). */
@@ -1165,7 +1165,7 @@ SIM_FAR static void sim_filmlook_menu(void)
 	sim_boot();
 	lt.bad = 0;
 	lt.local[0x1D] = lt.local[0x1E] = lt.local[0x21] = 0;
-	SIM_MENU_STATES = 50;
+	SIM_GRAIN_COUNT = 4;
 	SIM_MENU_COUNT = 9;
 	sim_block();
 	sim_texts();
@@ -1228,7 +1228,7 @@ SIM_FAR static void sim_filmlook_menu(void)
 	sim_boot();
 	lt.bad = 0;
 	lt.local[0x1D] = lt.local[0x1E] = lt.local[0x21] = 0;
-	SIM_MENU_STATES = 50;
+	SIM_GRAIN_COUNT = 4;
 	SIM_MENU_COUNT = 9;
 	sim_menu_value = sim_grain = 0;	/* the rows' own values do not count */
 	sim_ticks = sim_menu_sleeps = 0;
@@ -1288,7 +1288,7 @@ SIM_FAR static void sim_filmlook_menu(void)
 static void sim_card_sleep(void)
 {
 	if (++sim_menu_sleeps == 55)
-		SIM_MENU_STATES = 44;
+		SIM_GRAIN_COUNT = 2;
 }
 
 /* FILMFX.LKS replaces Portra400, the look of slot 1, with one that turns the channels round; its
@@ -1306,7 +1306,7 @@ static void sim_filmlook_card(void)
 	sim_boot();
 	lt.bad = 0;
 	lt.local[0x1D] = lt.local[0x1E] = lt.local[0x21] = 0;
-	SIM_MENU_STATES = 50;
+	SIM_GRAIN_COUNT = 4;
 	SIM_MENU_COUNT = 9;
 	sim_menu_value = 0;
 	sim_texts();
@@ -1815,7 +1815,7 @@ SIM_FAR static void sim_picture_boot(const char *cfg)
 {
 	sim_boot();
 	lt.bad = 0;
-	SIM_MENU_STATES = 50;
+	SIM_GRAIN_COUNT = 4;
 	SIM_MENU_COUNT = 9;
 	sim_art = sim_mode = 0;
 	sim_texts();
@@ -1886,13 +1886,13 @@ SIM_FAR static void sim_pictures(void)
 	SIM_TIMER = 0x32345678u;
 	/* a camera that has no choices yet: the first ones */
 	*(volatile uint32_t *)(0x603D5FF8u + 0xFF00u) = 0;
-	sim_picture = 1;
+	sim_picture = 2;
 	sim_picture_boot(eight);
 	SIM_CHECK(SIM_C_PICTURE, sim_look_count() == 8);
-	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(0, 2, 0, 2) && sim_picture_is(1, 0, 0, 0));	/* Velvia, none */
-	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(2, 1, 0, -1) && sim_picture_is(5, 4, 0, sim_tone_of(3)));
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(1, 2, 0, 2) && sim_picture_is(2, 0, 0, 0));	/* Velvia, none */
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(3, 1, 0, -1) && sim_picture_is(4, 4, 0, sim_tone_of(3)));
 	/* the same look is the same picture in every mode */
-	static const uint32_t with[] = { 0, 1, 2, 5 };
+	static const uint32_t with[] = { 1, 2, 3, 4 };
 	for (unsigned int i = 0; i < 4; i++) {
 		fw_camera_info_set(175, with[i]);
 		fw_camera_info_set(266, 1);
@@ -1900,23 +1900,23 @@ SIM_FAR static void sim_pictures(void)
 		SIM_CHECK(SIM_C_PICTURE, sim_look_mat(sim_film_portra));
 	}
 	/* one of its own for each: from the menu's rows, and by the panel's way */
-	fw_camera_info_set(175, 0);
+	fw_camera_info_set(175, 1);
 	fw_camera_info_set(266, 2);
 	fw_camera_info_set(89, 1);
-	fw_camera_info_set(175, 1);
+	fw_camera_info_set(175, 2);
 	SIM_CHECK(SIM_C_PICTURE, sim_menu_value == 1 && sim_grain == 0);
 	sim_row(3);
 	sim_grain_pick(2);
-	fw_camera_info_set(175, 2);
+	fw_camera_info_set(175, 3);
 	fw_camera_info_set(89, 3);
-	fw_camera_info_set(175, 5);
+	fw_camera_info_set(175, 4);
 	fw_camera_info_set(266, 0);
 	const int trix = sim_tone_of(22), gold = sim_tone_of(3);
-	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(0, 2, 1, 2) && sim_picture_is(1, 3, 2, trix) &&
-					 sim_picture_is(2, 1, 3, -1) && sim_picture_is(5, 0, 0, 0));
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(1, 2, 1, 2) && sim_picture_is(2, 3, 2, trix) &&
+					 sim_picture_is(3, 1, 3, -1) && sim_picture_is(4, 0, 0, 0));
 	/* Monotone, Custom and i-Enhance: nothing, though two of them look like Natural to the builder; a choice there is none,
 	   and Fn opens nothing */
-	static const uint32_t without[] = { 3, 6, 7 };
+	static const uint32_t without[] = { 5, 6, 7 };
 	sim_fn_setting = 2000;
 	sim_screen(0);
 	for (unsigned int i = 0; i < 3; i++) {
@@ -1929,31 +1929,31 @@ SIM_FAR static void sim_pictures(void)
 		SIM_CHECK(SIM_C_PICTURE, sim_line(0, NULL) && sim_tag_is(NULL));
 	}
 	/* the panel follows the mode, and closes in one without looks */
-	fw_camera_info_set(175, 1);
+	fw_camera_info_set(175, 2);
 	sim_live();
 	(void)sim_fn_release();
 	panel_tick();
 	SIM_CHECK(SIM_C_PICTURE, sim_line(0, "<Tri-X 400>") && sim_line(1, " GRAIN STANDARD ") && sim_line(2, NULL));
-	fw_camera_info_set(175, 0);
+	fw_camera_info_set(175, 1);
 	panel_tick();
 	SIM_CHECK(SIM_C_PICTURE, sim_line(0, "<Velvia 50>") && sim_line(1, " GRAIN LOW "));
-	fw_camera_info_set(175, 3);
+	fw_camera_info_set(175, 5);
 	panel_tick();
 	SIM_CHECK(SIM_C_PICTURE, sim_line(0, NULL));
 	/* the picture mode changed past the hook: the poll finds it */
 	void sim_fl_read(void); /* filmlook.c */
-	sim_picture = 0;
+	sim_picture = 1;
 	sim_fl_read();
 	SIM_CHECK(SIM_C_PICTURE, sim_menu_value == 2 && sim_grain == 1);
 	/* the camera's RESET, past the hook too: the rows show the choices again, which stay */
 	sim_menu_value = sim_grain = 0;
-	sim_picture = 1;
+	sim_picture = 2;
 	sim_fl_read();
 	SIM_CHECK(SIM_C_PICTURE, sim_menu_value == 3 && sim_grain == 2);
 	/* or, before the poll has seen it, OFF picked in the menu: as the row now shows OFF, it has to count */
 	sim_menu_value = 0;
 	fw_camera_info_set(266, 0);
-	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(1, 0, 2, 0));
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(2, 0, 2, 0));
 	fw_camera_info_set(266, 3);
 	sim_picture_off();
 
@@ -1961,14 +1961,14 @@ SIM_FAR static void sim_pictures(void)
 	sim_menu_value = sim_grain = 7;
 	sim_picture_boot(turned);
 	SIM_CHECK(SIM_C_PICTURE, sim_look_count() == 3);
-	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(1, 1, 2, trix) && sim_picture_is(2, 2, 3, -1) && sim_picture_is(5, 0, 0, 0));
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(2, 1, 2, trix) && sim_picture_is(3, 2, 3, -1) && sim_picture_is(4, 0, 0, 0));
 	/* Vivid's Velvia: the row at OFF written back by OK, and another grain, leave it kept */
-	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(0, 0, 1, 0));
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(1, 0, 1, 0));
 	fw_camera_info_set(266, 0);
 	fw_camera_info_set(89, 1);
 	fw_camera_info_set(89, 2);
 	/* but Muted is chosen anew */
-	fw_camera_info_set(175, 2);
+	fw_camera_info_set(175, 3);
 	fw_camera_info_set(266, 3);
 	sim_picture_off();
 
@@ -1976,9 +1976,9 @@ SIM_FAR static void sim_pictures(void)
 	for (unsigned int i = 0; i < 2; i++) {
 		sim_picture_boot(i ? NULL : other);
 		SIM_CHECK(SIM_C_PICTURE, sim_look_count() == 25);
-		SIM_CHECK(SIM_C_PICTURE, sim_picture_is(0, 8, 2, 2) && sim_picture_is(2, 3, 3, gold));
+		SIM_CHECK(SIM_C_PICTURE, sim_picture_is(1, 8, 2, 2) && sim_picture_is(3, 3, 3, gold));
 		/* Tri-X is look 22: past the image's list, whose row says OFF; the look is there all the same */
-		fw_camera_info_set(175, 1);
+		fw_camera_info_set(175, 2);
 		sim_look_build(8, sim_mat_unit);
 		SIM_CHECK(SIM_C_PICTURE, sim_menu_value == 0 && !sim_look_mat(sim_mat_unit) && sim_tag_is("TRI-X"));
 		sim_picture_off();
@@ -1986,9 +1986,9 @@ SIM_FAR static void sim_pictures(void)
 
 	/* the first list again: as chosen */
 	sim_picture_boot(eight);
-	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(0, 2, 2, 2) && sim_picture_is(1, 3, 2, trix) &&
-					 sim_picture_is(2, 4, 3, gold) && sim_picture_is(5, 0, 0, 0));
-	sim_picture = 1;
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(1, 2, 2, 2) && sim_picture_is(2, 3, 2, trix) &&
+					 sim_picture_is(3, 4, 3, gold) && sim_picture_is(4, 0, 0, 0));
+	sim_picture = 2;
 	sim_fl_read();
 	sim_row(1);
 	sim_grain_pick(0);
@@ -2038,7 +2038,7 @@ static bool sim_hook_is(const struct oly_hook *h, bool in)
 
 static void sim_row_gone(void)
 {
-	SIM_MENU_STATES = 44;	/* ends the plugin's polling */
+	SIM_GRAIN_COUNT = 2;	/* ends the plugin's polling */
 }
 
 /* A boot of the plugin where hook `bad` (SIM_H_N: none) finds other bytes at its entry and the task
@@ -2057,7 +2057,7 @@ SIM_FAR static void sim_start_with(unsigned int bad, void (*task)(void), unsigne
 	sim_boot();
 	lt.bad = 0;
 	lt.local[0x1D] = lt.local[0x1E] = lt.local[0x21] = 0;
-	SIM_MENU_STATES = 50;
+	SIM_GRAIN_COUNT = 4;
 	SIM_MENU_COUNT = 9;
 	sim_art = sim_mode = 0;
 	sim_fn_setting = 2000;

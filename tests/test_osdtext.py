@@ -203,10 +203,10 @@ def test_icons_at_the_edges_are_not_a_menu_even_with_a_name_up(lib):
 
 
 def test_panel_lines_fit(lib):
-    # the panel marks a line with < and >, and no look's name or strength value may be cut
+    # the panel marks a line with < and >, and no look's name may be cut
     for label in labels():
         assert len(f"<{label}>") <= MAX, label
-    assert len("<STRENGTH 100%>") <= MAX
+    assert len("<GRAIN STANDARD>") <= MAX
     blank = bytes(render(lib, " ").pix)
     drawn = {c: bytes(render(lib, c).pix) for c in "<>%"}
     assert len(set(drawn.values()) | {blank}) == 4

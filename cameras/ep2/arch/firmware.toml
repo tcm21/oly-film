@@ -57,6 +57,28 @@ returns = "unsigned"
 args = ["d unsigned info", "d unsigned value"]
 note = "ret [d2,d3],12. What camera_info_set ends in: only the values in RAM, the setting's own and the second one kept under tag 0x8B54, without the setting's side effects [static only]"
 
+[menu_page_run]
+address = 0x6F40B95E
+saves = ["d2", "d3", "a2", "a3"]
+frame = 0x28
+evidence = "medium"
+returns = "int"
+args = ["a void *app", "a unsigned arg", "d unsigned setting", "d unsigned flags", "d unsigned event"]
+note = "ret [d2,d3,a2,a3],0x28. Runs a page of the menu that a setting's row or value opens, from opening to closing, by the table at 0x6F4EEDFC {u16 screen, u16 setting, u32 value, ...}: Vivid's page is setting 175, value 0. Result 1: left without a choice (the camera puts its copies of the settings back), else 2 or an event [static only]"
+
+[menu_page_run.hook]
+relocate = "43 0c 08 4a 04"
+note = "mov a0,(12,sp); clr d2; mov d2,(4,sp): SP-relative stores into the callee frame. The ten CALLs name the entry [static only]"
+
+[menu_page_value]
+address = 0x6F40BE51
+saves = ["d2", "d3"]
+frame = 0xC
+evidence = "medium"
+returns = "unsigned"
+args = ["d unsigned setting", "d unsigned flags"]
+note = "ret [d2,d3],12. The value menu_page_run looks its page up by: with flag 1 the one under the menu's cursor, not yet chosen [static only]"
+
 [fn_release]
 address = 0x6F3E0C9A
 saves = []
@@ -457,7 +479,7 @@ note = "ret [d2,d3],12 at 0x6F37B606; all 297 CALLs use it. check_usb_connect (0
 address = 0x6F4A5F74
 type = "struct screen"
 evidence = "medium"
-note = "the top menu's screen 1 descriptor; its first word is the state count, 44 in stock 1.3 and 50 with the project's three rows in Shooting Menu 1 (olyfw/menurow.py)"
+note = "the top menu's screen 1 descriptor; its first word is the state count, 44 in stock 1.3 and 50 in the project's images up to camera test 93, which had three rows in Shooting Menu 1"
 
 [data.main_code_start]
 address = 0x6F181420

@@ -55,13 +55,13 @@
  * file does not say which mode has which. A choice is kept by the look's id: if the list no longer has the look, the mode
  * is OFF, and has it again with a list that does, unless something else was picked.
  *
- * The two rows are settings 266 (0 for OFF, then the list) and 89 (the grain). They only show the current mode's choice: the
- * hook on camera_info_set takes what is set there, and a change of picture mode (setting 175) puts the new mode's
- * values in. Nothing else reads them. Until the plugin has rows of its own on the Picture Mode pages, the image's
- * list has room for the first eight looks: a later one shows as OFF there. The plugin writes the short names into the
- * menu's text records, English and Japanese, which the image lays out as eight records of
- * 22 bytes one after another; a table that does not look so is left alone. The row is recognised by
- * the top menu's first screen's state count and the setting's value count; on any other firmware the look is the option
+ * In the menu each of these modes has a Film Look and a Film Grain row on its Picture Mode page (pages.c). They are
+ * settings 266 (0 for OFF, then the list) and 89 (the grain), which only show a choice: that of the mode whose page
+ * is open, else of the mode set now. The hook on camera_info_set takes what is set there; nothing else reads them. If the
+ * menu's tables are not as pages.c expects, the image's own list stays, with room for the first eight looks, whose names go
+ * into the menu's text records, English and Japanese, eight records of
+ * 22 bytes one after another; a table that does not look so is left alone. The image's lists are recognised by
+ * the two settings' value counts; on any other firmware the look is the option
  * filmlook.look, in every mode. The settings are read before the build hooks go in, so a shot right after
  * switch-on has the look, then ten times a second by this plugin's task (camera test 65: the camera has
  * them that early), and the builds use what was last read.
@@ -76,9 +76,7 @@
  * the stock and used tone values, the curve pointer and the sharpening word; with the menu row,
  * also each change of its value. Without the plugin the camera is stock.
  *
- * The image's third row, FILM STRENGTH (setting 281), does nothing any more: a look is always whole.
- *
- * ART and SCN: where the menu greys the three rows (their stock lock rules, docs/menurow.md), the
+ * ART and SCN: where the menu greys the rows (their stock lock rules, docs/menurow.md), the
  * plugin does nothing either: no look, no grain, and Fn stays the camera's (an open panel closes).
  *
  * Fn opens the look panel in live view (panel.c): the look and the grain of the picture mode set now, and nothing in a mode
@@ -123,6 +121,7 @@
 #include "toning.h"
 #include "osdname.h"
 #include "osdtext.h"
+#include "pages.h"
 #include "panel.h"
 #include "preview.h"
 
@@ -136,14 +135,19 @@
 #define FL_DEFAULT 1	/* Portra400 in main_film_ids */
 #define FL_OFF 0
 
-#define FL_MENU_STATES 50u	/* screen 1's states with the three rows of Shooting Menu 1 (stock 44) */
 #define FL_MENU_INFO 266u	/* its setting */
 #define FL_MENU_COUNT 0x6F4D5798u	/* u16: how many values the setting has */
 #define FL_SLOTS 8u
-#define FL_MENU_N (FL_SLOTS + 1u)	/* off, then the slots */
+#define FL_MENU_N (FL_SLOTS + 1u)	/* off, then the slots: the image's list, before pages.c makes its own */
 #define FL_GRAIN_INFO 89u	/* the FILM GRAIN row: thirds */
-#define FL_PICTURE_INFO 175u	/* Picture Mode: 0 Vivid, 1 Natural, 2 Muted, 3 Monotone, 5 Portrait, 6 Custom, 7 i-Enhance */
-/* What greys the three rows: setting 169 at 1 (ART and SCN), or a shooting mode (setting 35) of
+#define FL_GRAIN_COUNT 0x6F4D52FCu	/* u16: how many values it has */
+#define FL_GRAIN_N 4u
+/* The menu's copies of the settings, a word each, which it writes back: the value, and the camera's second one. */
+#define FL_MENU_COPY 0x60455498u
+#define FL_MENU_COPY2 0x60455CA8u
+#define FL_PICTURE_INFO 175u	/* Picture Mode as it is stored: 1 Vivid, 2 Natural, 3 Muted, 4 Portrait, 5 Monotone, 6 Custom,
+				   7 i-Enhance. The menu's own numbers are others (pages.c) */
+/* What greys the rows: setting 169 at 1 (ART and SCN), or a shooting mode (setting 35) of
    14 or a movie art mode. */
 #define FL_ART_INFO 169u
 #define FL_SHOOT_INFO 35u
@@ -172,7 +176,7 @@ static char fl_lks_buf[LOOKFILE_BUF];
 #define FL_READS 10	/* of the settings in one poll */
 
 #define FL_WORK_GRADATION 0x1Fu
-#define FL_WORK_PICTURE 0x25u	/* 0 Vivid, 1 Natural, 2 Muted, 3 Portrait, 4 Monotone; 1 for some without looks */
+#define FL_WORK_PICTURE 0x25u	/* 0 Vivid, 1 Natural, 2 Muted, 3 Portrait, 4 Monotone; Custom and i-Enhance are 1 too */
 #define FL_NATURAL 1u
 /* local block fields, in the order of main_film_tones: sharpness, contrast, saturation */
 #define FL_TONES 3u
@@ -247,6 +251,8 @@ static uint32_t fl_kept[FL_MODES_N];	/* each mode's choice as it is kept, also o
 static volatile uint8_t fl_row_of[FL_MODES_N];	/* its place in the list, 0 for OFF */
 static volatile uint8_t fl_grain_of[FL_MODES_N];	/* thirds */
 static volatile uint8_t fl_mode = FL_NO_MODE;	/* the picture mode set now */
+static volatile uint8_t fl_paged;	/* the mode whose page is open in the menu, + 1; 0: none */
+static unsigned int fl_rows_n = FL_MENU_N;	/* the values setting 266 can show */
 static enum kept_state fl_kept_state;	/* for the log */
 static volatile uint8_t fl_locked;	/* a mode where the menu greys the rows */
 /* The Fn hook's record for the log: entries, the last Fn FUNCTION value read, steps made and the
@@ -296,13 +302,21 @@ static unsigned int fl_info(unsigned int id)
 	return (unsigned int)fw_camera_info_get(id) & 0xFFFF;
 }
 
-/* The two rows' values for the current mode, straight into the settings: no side effects, and no choice. */
+/* Whose values the two rows are: the open page's mode, else the one set now. */
+static unsigned int fl_rows_mode(void)
+{
+	unsigned int paged = fl_paged;
+
+	return paged ? paged - 1u : fl_mode;
+}
+
+/* The two rows' values, straight into the settings: no side effects, and no choice. */
 static void fl_rows_show(void)
 {
-	unsigned int mode = fl_mode, row = 0, grain = 0;
+	unsigned int mode = fl_rows_mode(), row = 0, grain = 0;
 
 	if (mode < FL_MODES_N) {
-		row = fl_row_of[mode] < FL_MENU_N ? fl_row_of[mode] : 0;
+		row = fl_row_of[mode] < fl_rows_n ? fl_row_of[mode] : 0;
 		grain = fl_grain_of[mode];
 	}
 	if (fl_info(FL_MENU_INFO) != row)
@@ -315,12 +329,30 @@ static void fl_rows_show(void)
    camera's RESET (FUN_6f3c3e7e) writes the default of every setting straight into RAM. */
 static void fl_mode_read(void)
 {
-	static const uint8_t of[] = { 0, 1, 2, FL_NO_MODE, FL_NO_MODE, 3 };
 	unsigned int v = fl_info(FL_PICTURE_INFO);
 
-	fl_mode = v < sizeof(of) ? of[v] : FL_NO_MODE;
+	/* as the camera makes the work block's number of it (0x6F3105B0), which also takes 0 for Vivid */
+	fl_mode = (uint8_t)(v > FL_MODES_N ? FL_NO_MODE : v ? v - 1u : 0);
 	if (fl_has_row)
 		fl_rows_show();
+}
+
+/* The menu opens or closes a mode's page. It keeps copies of the settings and writes them back when the page is left with
+   OK, so they have to follow, or one mode would get another's look. */
+void fl_page(int mode)
+{
+	static const uint16_t rows[] = { FL_MENU_INFO, FL_GRAIN_INFO };
+
+	if (!fl_has_row)
+		return;
+	fl_paged = (uint8_t)(mode + 1);
+	fl_mode_read();
+	for (unsigned int i = 0; i < 2; i++) {
+		uint32_t v = fl_info(rows[i]);
+
+		*(volatile uint32_t *)(FL_MENU_COPY + 4 * rows[i]) = v;
+		*(volatile uint32_t *)(FL_MENU_COPY2 + 4 * rows[i]) = v;
+	}
 }
 
 /* The kept choices, or the first ones, against the list. Before the hooks. */
@@ -368,7 +400,7 @@ static void fl_set(unsigned int info, unsigned int value)
 	bool row = fl_has_row && (id == FL_MENU_INFO || id == FL_GRAIN_INFO);
 
 	if (row) {
-		fl_mode_read();		/* the rows are the current mode's before they are compared */
+		fl_mode_read();		/* the rows are their mode's before they are compared */
 		was = fl_info(id);
 	}
 	OLY_ORIG(camera_info_set)(info, value);
@@ -376,9 +408,9 @@ static void fl_set(unsigned int info, unsigned int value)
 		value &= 0xFFFFu;
 		/* the value it has is no choice: OK writes a page's rows back, and a look that is not offered shows as OFF */
 		if (value != was && id == FL_MENU_INFO)
-			fl_choose_look(fl_mode, value);
+			fl_choose_look(fl_rows_mode(), value);
 		else if (value != was)
-			fl_choose_grain(fl_mode, value);
+			fl_choose_grain(fl_rows_mode(), value);
 		if (value != was)
 			fl_rows_show();
 	} else if (fl_has_row && id == FL_PICTURE_INFO) {
@@ -1173,6 +1205,19 @@ static unsigned int fl_names_sync(void)
 	return done;
 }
 
+/* The rows on the Picture Mode pages, with every look of the list. Without them the image's own list stays, for the first eight. */
+static int fl_pages_start(void)
+{
+	const char *names[MAIN_FILM_N];
+	int r;
+
+	for (unsigned int v = 1; v < fl_list_n; v++)
+		names[v - 1] = fl_tab[fl_list[v]].menu;
+	r = pages_start(names, fl_list_n - 1u);
+	fl_rows_n = r ? FL_MENU_N : fl_list_n;
+	return r;
+}
+
 /* What the builds use, from the camera's settings. */
 static void fl_settings_read(void)
 {
@@ -1215,7 +1260,8 @@ static void fl_menu_poll(void)
 	static uint8_t mode = 0xFF, row, grain, locked;
 	static uint32_t calls;
 
-	fl_names_sync();
+	if (!pages_names())
+		fl_names_sync();
 	if (calls != fl_fn_calls) {
 		calls = fl_fn_calls;
 		oly_log("Fn released %u, Fn FUNCTION %u, steps %u, row %u",
@@ -1305,7 +1351,7 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	int init = 0;
 	const int8_t *t;
 	unsigned int look;
-	int r, r89, cfg;
+	int r, r89, cfg, pages;
 
 	oly_file_read_only(true);
 	fl_looks_load();	/* first: FILMFX.CFG may name the card file's ids */
@@ -1321,15 +1367,16 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	oly_log("FILMFX.LKS read %u, version ok %u", (unsigned int)fl_lks_read,
 		       (unsigned int)fl_lks.version);
 	oly_log("  looks replaced %u, refused %u", fl_lks.applied, fl_lks.refused);
-	fl_has_row = oly_rd32(FW_MENU_SCREEN) == FL_MENU_STATES &&
-		     (oly_rd32(FL_MENU_COUNT) & 0xFFFF) == FL_MENU_N;
+	fl_has_row = oly_rd16(FL_MENU_COUNT) == FL_MENU_N && oly_rd16(FL_GRAIN_COUNT) == FL_GRAIN_N;
 	oly_log("menu FILM LOOK row %u", (unsigned int)fl_has_row);
 	if (fl_has_row) {	/* before the hooks: a shot may follow switch-on at once */
 		fl_list_make();
 		fl_choices_load();
 		oly_log("looks offered %u, choices kept %u (0 none, 1 found, 2 no place)", fl_list_n - 1u,
 			(unsigned int)fl_kept_state);
-		oly_log("menu names written to %u tables", fl_names_sync());
+		pages = fl_pages_start();
+		oly_log("rows on the Picture Mode pages %d (0 in place)", pages);
+		oly_log("menu names written to %u tables", pages ? fl_names_sync() : pages_names());
 		fl_settings_read();
 	}
 	look = fl_look_of(fl_mode);
@@ -1405,7 +1452,7 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	/* the screens go on being sampled for the log after the last report */
 	for (unsigned int n = 0; fl_logging && fl_has_row && n < FL_SCREEN_POLLS; n++)
 		fl_wait();
-	while (fl_has_row && oly_rd32(FW_MENU_SCREEN) == FL_MENU_STATES) {
+	while (fl_has_row && oly_rd16(FL_GRAIN_COUNT) == FL_GRAIN_N) {
 		fl_wait();
 		fl_menu_poll();
 	}

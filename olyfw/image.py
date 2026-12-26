@@ -1,7 +1,7 @@
 """The film-look firmware image (the E-P2 1.3 one so far), built from the stock image in three steps:
 
 1. The FLASH loader (cameras/<id>/loader/flash.toml): copies the plugin from the image to RAM at boot.
-2. The FILM LOOK, FILM STRENGTH and FILM GRAIN rows in Shooting Menu 1 (menurow.py).
+2. The labels and lists of the FILM LOOK and FILM GRAIN rows (menurow.py); the plugin puts the rows on the Picture Mode pages.
 3. The plugin, inside the image at its run address 0x6F4F0000, in a gap the boot copy skips.
 
 The stock image is not part of this repository: it is passed in by path and checked by its sha256.

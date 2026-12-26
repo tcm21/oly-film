@@ -211,7 +211,7 @@ Pick the look first, then develop. With Custom Menu B > Fn FUNCTION at OFF, the 
 3. Press OK, choose RAW Data Edit and confirm.
 4. **Set the look back** before the next shot: it is the same setting the camera shoots with, for the picture mode set now.
 
-Without the panel: MENU > Shooting Menu 1 > the Look and Grain rows, then steps 2 to 4.
+Without the panel: MENU > Shooting Menu 1 > Picture Mode > right arrow on the mode set now > the Film Look and Film Grain rows, then steps 2 to 4.
 
 - Needs the ORF. A look cannot be applied to a photo saved only as JPEG.
 - With the mode dial on ART or SCN the plugin does nothing, so a develop there gets no look.

@@ -4,9 +4,10 @@ Status of each camera: [the notes index](../README.md). Results of each camera t
 How each feature works: [15](15-in-camera-editor.md), [16](16-card-looks.md), [17](17-look-tag.md) and [oly-film/README.md](../../../README.md).
 Done, decided and shelved items: [20-done.md](20-done.md). Missing section numbers have nothing open.
 
-**Next (asked Dec 26): looks in the Picture Mode menu, one for each mode, and no strength.** Plan:
-[21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). Steps 1 to 3 (kept choices, look and grain by mode, strength out) are built and
-pass in the simulator; nothing of it has run on the camera. Next: step 4, the rows on the Picture Mode pages. The invisible Fn panel (section 7) goes with step 5.
+**Next (asked Dec 26): looks in the Picture Mode menu, one for each mode, and no strength.**
+[21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). Built and passing in the simulator: the kept choices, the look and grain by mode, the rows on
+the four pages with a list of any length, and the image without the old rows. Nothing of it has run on the camera. Next: the invisible Fn panel
+(section 7) goes in with it, then the card test (the note has the list), on today's image, and only then the flash.
 
 ## 1. Looks on RAW files already taken
 
@@ -71,7 +72,7 @@ Most useful first. Explained in the test files under `tests/`.
   `SIM_SCRATCH` (`test_ep2.c`).
 - Alignment: not seen is a misaligned pointer from memory, an argument or a computed index; the simulator does not trap on one.
 - Interrupts off: not seen are hooks the firmware itself calls with interrupts off, and the loaders.
-- **Hooks across a 16-byte line:** the 5-byte jump does so at `img_curve_build89`, `img_curve_upload` and `exif_serialize`.
+- **Hooks across a 16-byte line:** the 5-byte jump does so at `img_curve_build89`, `img_curve_upload`, `exif_serialize`, `camera_info_set` and `menu_page_run`.
   This matters only if a second core runs that code while the hook is written. [olympus-firmware-notes](https://github.com/nsud-dev/olympus-firmware-notes) finds the CPU1 and CPU2
   interrupt controllers only from the E-P3 on, which hints that the E-P2 has one core: a lead, not checked here.
 
