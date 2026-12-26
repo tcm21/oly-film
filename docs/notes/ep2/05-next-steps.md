@@ -4,7 +4,8 @@ Status of each camera: [the notes index](../README.md). Results of each camera t
 How each feature works: [15](15-in-camera-editor.md), [16](16-card-looks.md), [17](17-look-tag.md) and [oly-film/README.md](../../../README.md).
 Done, decided and shelved items: [20-done.md](20-done.md). Missing section numbers have nothing open.
 
-Waiting for the next plugin change: the invisible Fn panel (section 7).
+**Next (asked Dec 26): looks in the Picture Mode menu, one for each mode, and no strength.** Planned, nothing built:
+[21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). The invisible Fn panel (section 7) goes with it.
 
 ## 1. Looks on RAW files already taken
 
@@ -28,6 +29,7 @@ Waiting for the next plugin change: the invisible Fn panel (section 7).
 
 ## 3. Strength and warmth
 
+- The strength setting goes away with [the Picture Mode plan](21-looks-by-picture-mode.md).
 - The other two callers of the gain code (`FUN_6f1fed89`, sites 6F1FEB14 in `FUN_6f1fea0d` and 6F1FCF58) are traced to the call
   sites only (`research/ep2/ghidra/out/wb_calls2.txt`, `wb_calls3.txt`). `FUN_6f1fea0d` runs from `FUN_6f1fcc87` on another block
   (0x603F6ECC); 6F1FCF58 is in code Ghidra has no function for. Not needed so far, since JPEG, live view and RAW Data Edit

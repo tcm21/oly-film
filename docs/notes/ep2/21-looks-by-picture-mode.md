@@ -1,0 +1,161 @@
+# Looks in the Picture Mode menu: plan
+
+Dec 26, 2026. Asked by the author: the looks in the Picture Mode menu as on the XZ-1, the Fn panel changing only the current
+picture mode's look, and no strength setting. **A plan: nothing is built.** The firmware facts below are read from the 1.3 image,
+not tried on the camera, unless a test is named.
+
+**In short:** feasible, by the XZ-1's way ([its menu](../xz1/11-menu-map.md)). The E-P2 has a page for each picture mode too, made of
+the same tables as Shooting Menu 1, which the project already edits. One function runs such a page from opening to closing, and the
+settings block has the same free tail that keeps the XZ-1's choices.
+
+## What the camera will do
+
+- **MENU > Shooting Menu 1 > Picture Mode > right arrow** on Vivid, Natural, Muted or Portrait: two more rows below Contrast, Sharpness and
+  Saturation, **Film Look** (OFF and the looks of the list) and **Film Grain** (OFF, LOW, STANDARD, HIGH). Each mode has its own.
+- The three rows in Shooting Menu 1 go away.
+- **Fn panel:** two lines, look and grain. They change the current picture mode only.
+- **Strength is gone:** a look is always at 100%.
+- i-Enhance, Monotone and Custom stay as Olympus made them: no look, no grain, no tag, and Fn does not open the panel. ART and SCN as today.
+
+## Decisions
+
+The first two are the author's (Dec 26). The others were taken here so that work can start; the author may change them.
+
+| Question | Choice | Why |
+|---|---|---|
+| Grain in the Fn panel | Stays, for the current mode | The author |
+| Looks in the list | The up to eight that `FILMFX.CFG` names; without the file, all 25 | The author: as in the [GF1's plan](../gf1/16-card-looks.md). See "The list" below |
+| First values | Vivid Velvia, Natural OFF, Muted Portra 400, Portrait Gold 200; grain OFF | The XZ-1's pattern. They count only until something is picked in the camera; one that is not in the list is OFF |
+| Base of a look | Natural, gradation Normal, whatever mode picked it | As on the XZ-1: the looks were made for Natural. High Key and Low Key give way to the look, Auto stays. A look without its own contrast, sharpness or saturation gets 0, not the mode's |
+| Kept over power-off | A record of ours in the settings block's tail | As on the XZ-1, but by the look's id, and without its rule that an edited file wins |
+
+### The list
+
+- **`FILMFX.CFG` names up to eight looks**, with the lines it has today: `filmlook.slot1=Portra400` to `filmlook.slot8=AcrosR`. Read at switch-on. A card file of today goes on working, and so do
+  looks of your own (`FILMFX.LKS`) and the look editor's "Write FILMFX.CFG".
+- **No card, no file, or no good slot line in it: every look of the image**, 25 and OFF, in the order of `looks/index.json`. A look from `FILMFX.LKS` stands in the place of the one it replaces.
+- With slot lines, only the looks they name. New against today, where a slot without a line got its default look: the defaults of the eight slots go away.
+- **The file does not say which mode has which look.** That is picked in the camera alone, so the two cannot disagree.
+- One list for all four modes, in the menu, the Fn panel and RAW Data Edit.
+- **A choice is kept by the look's id, not by its slot,** so another list or order never turns it into another look. If the list no longer has the look, the mode shows OFF and has none;
+  the choice stays kept and is back with a list that has it, until something else is picked.
+
+## What was found (static)
+
+### The pages
+
+Right arrow in the Picture Mode list runs 0x6F3E5CB7, which opens a page by the table at 0x6F4EEDFC (24 bytes a record: screen, setting, value).
+
+| Mode | Setting 175 | Work block +0x25 | Screen | Rows now | Last word of its states |
+|---|---|---|---|---|---|
+| Vivid | 0 | 0 | 11 | 183, 184, 185 | 0x6F |
+| Natural | 1 | 1 | 12 | 186, 187, 188 | 0x70 |
+| Muted | 2 | 2 | 13 | 189, 190, 191 | 0x72 |
+| Portrait | 5 | 3 | 15 | 283, 284, 285 | 0x76 |
+| Monotone | 3 | 4 | 14 | 192 to 195 | 0x71 |
+| i-Enhance | 7 | not known, likely 1 | 16 | 433 to 436 | 0x77 |
+| Custom | 6 | not known | 17 to 22, by its base mode | 313 and others | 0x78 to 0x7D |
+
+- The mode names follow from the rows and the value order; the work block's numbers are the XZ-1's and the map in `docs/ep2-port.md`.
+- Each of the four pages has 7 states and 3 rows. Pages with 6 rows exist (screens 21 and 22), so 5 should fit.
+- **Row to copy:** EFFECT on screen 16 (states 4 and 8). Contrast and the like use other list handlers (0x6F3BA448, 0x6F3BA494), for numbers.
+- All these tables are in 0x6F371000 to 0x6F4EF77C, which is in RAM when the plugin starts. So **the plugin can add the rows itself**, and a card run
+  can test them without a flash.
+
+### One pair of settings for four pages
+
+Eight rows would need eight unused settings; there are three (266, 281, 89). So 266 (look) and 89 (grain) become **edit registers**: they
+hold the values of the page that is open, or of the current mode when none is.
+
+- **`FUN_6f40b95e` runs a page from opening to closing** (setting in D0, 175 for these). A hook around it loads the page's values before,
+  and puts the current mode's back after. Its first 5 bytes (`43 0c 08 4a 04`) are three whole instructions with nothing relative to the address.
+- **The page's mode is not the current mode.** It is the highlighted one, whose value the menu holds as pending.
+- **The trap:** the menu works on copies of all settings, so the hook has to change them all, or OK gives one mode another's look:
+  - the setting itself, by the camera's own write (`FUN_6f3bcfcd`), which also keeps a second value of each setting under tag 0x8B54;
+  - the menu's copy at 0x60455498, 4 bytes a setting, and that of the second value at 0x60455CA8 (`FUN_6f3c3a7c`, `FUN_6f3c3afa`: filled when a list first opens).
+    OK on a page (0x6F40BF09) writes the first one back for every row. Another way out (result 1, `FUN_6f3bdf92`) refills the copies from the settings.
+- **A choice** always ends in `camera_info_set` (0x6F3BDC1D), from OK in a list and from OK on the page. A hook there (first 5 bytes `f1 e6 83 1f 8c`, four whole instructions) gives a
+  write of 266 or 89 to the open page's mode, or to the current mode if no page is open. The registers are never compared or polled for choices: after a change of
+  picture mode they still hold the old mode's look.
+- OK on a page writes one more setting after the rows, most likely 175, so it may also switch to that mode. The page hook therefore reads 175 after the page has closed. A write of 175 through the same hook reloads the registers.
+- OK on a page writes every row back, changed or not. A write of the value the register already has is therefore not a choice: else OK would replace a kept look that is not in the list with OFF.
+- The builds never read 266 or 89, nor do the tag, the RAW dialog and the panel: all take the look and grain from the plugin's table.
+- **Grey rows:** 266 and 89 have the lock conditions 4, 10, 11, 13 and 14. The stock rows of these pages have the same and 9, 16 and 18 (not decoded), so ours are never grey where those are not.
+
+### Room for a list of 26
+
+The list is made by the plugin at switch-on, in its own memory, since its length depends on the card. The tables that point to it are all in RAM: the value list (0x6F4D578C), the value shown in the row
+(0x6F48EAB8), the pop-up (element 590 in the table at 0x6F487FF0) and the text table, which the plugin writes today.
+
+| Needs | For 25 looks and OFF | There is |
+|---|---|---|
+| Values in one list | 26 | The menu keeps a mark for 30 (`FUN_6f38a44a`), and drops any further one safely |
+| Elements for the value in the row | 26, and 4 for the grain | 62 that point at the empty list. Code that computes ids in 3980 to 4030 is not ruled out |
+| Texts | 25 names and 2 labels | 21 in use today, 11 of them for strength. So 6 more: 549 to 572 are paper sizes of direct printing that no element draws. That no code draws them is to be checked |
+| Pages of five in the pop-up | 6 | 3 passed test 12. The longest list in the firmware has 20 values (element 194) |
+
+- The names' records go into the plugin's memory too, as the runs in the image are too short for 25 of them. The text table gets their uncached addresses (0xAF...), as its own have.
+- **Not known until the camera shows it:** whether a pop-up of more than 20 values draws right. If not, the list without a file is cut to the most that does.
+
+### Where the choices are kept
+
+The same block as on the XZ-1, with the same rules.
+
+- In RAM at 0x603D5FF8, 0x10000 bytes, its copy in flash at 0xAFFDA000, its defaults at 0x6F2E1910: 560 tags, **used up to +0x6A26**. Picture Mode (tag 0x9481) and 266, 281 and 89 are in it.
+- `FUN_6f1bfb36` saves: it compares the whole block with the copy and, if anything differs, sums and writes all of it. So a record at +0xFF00 (0x603E5EF8) is saved with it.
+- Three words in the image have values inside the tail (0x603DDD0E, 0x603E085C, 0x603E1CBC). They may be chance bytes, which was not
+  traced; none is near +0xFF00. To check in step 1.
+- The loading side was not read. On the XZ-1 it takes the whole block back, and camera test 13 there passed.
+- **If it fails:** 281 is free now, and 266, 281 and 89 together have exactly the 24 bits that four modes need (4 for the look, 2 for the grain). That keeps slots, not ids, and the
+  registers need another place, so this is the second choice.
+
+## Steps
+
+1. **The record**, after `plugin/xzlook/saved.c`: a mark, for each mode a number made from the look's id and the grain, and a sum. The XZ-1's keeps look numbers and the file's own choices, so the E-P2
+   gets its own layout; the check of the block can be shared, with the addresses in each camera's `oly_target.h`. Simulator: the camera's own code that
+   loads and saves the block, as `tests/test_xzsaved.py` does.
+2. **Look and grain by mode** in `plugin/filmlook/main.c`.
+   - A table of four modes in place of `fl_menu` and `fl_grain`, filled from the record, or from the first values if there is none. The list comes from `filmlook.slot1` to `.slot8`, or is all looks; the slots' defaults become "none".
+   - **The mode of a pass:** the builds and `fl_nr` have the work block. `fl_toning` has only ctrl, so the build leaves its look for the upload of the same pass, as `xl_built` does.
+     `fl_grain_level` runs before the still is built: it takes setting 175. It must not follow ctrl+0x3C as the XZ-1 does: seven callers leave rubbish there, and that froze the camera in test 79.
+   - No look while setting 175 is Monotone, Custom or i-Enhance, since those may look like Natural in the work block.
+   - With a look the builder sees Natural and gradation Normal, and the bytes go back after it, as `xl_build` does. The 6-colour stage reads the same byte, inside the still builder we hook
+     (`FUN_6f1ff91f`, `FUN_6f1ff97f`), so it should follow. The live view builder was not read for this: check it.
+3. **Strength out**, in the same change: `fl_strength`, `fl_blend`, the scaling of tone, warmth, curve and toning, the tag's condition, the panel line, the RAW dialog and the EXIF text (`Portra 400 Grain Low`).
+   Setting 281 is left alone, so the fallback image still finds it.
+4. **The page rows**, a new file in the plugin: the four pages' states, maps, items and lists in the plugin's memory, then the screen descriptors pointed at them. The list of looks of any length, with its pop-up, elements and names. Every stock word is compared
+   first, and nothing is changed if one differs. The hooks on `FUN_6f40b95e` and `camera_info_set` go in before the rows.
+5. **The panel** (`panel.c`): two lines; Fn does nothing in a mode without looks. If the picture mode changes while it is open, it shows the new mode's values.
+   With it goes the fix for the invisible panel ([next steps](05-next-steps.md), section 7).
+6. **RAW Data Edit** (`preview.c`, `fl_raw_text`): CURRENT is the look and grain of the picture mode set now. A picked look takes that mode's grain, and none in a mode without looks.
+7. **The image** (`olyfw/menurow.py`, `olyfw/check.py`): the lists, pop-ups, names and labels of 266 and 89 stay; the rows on screens 1 to 4 and all of the strength row go. `fl_has_row` knows the
+   rows by screen 1's 50 states, and so does the last loop of `plugin_main`, which would end and stop reading the settings: both change: the start looks at the value counts of 266 and 89 before the plugin puts its own list in, the loop at the pages. That accepts today's image as well, which the card run needs.
+8. **Docs**, in the same commit: `README.md` (features, pictures, the attribute table if it names strength), [15](15-in-camera-editor.md), [17](17-look-tag.md), [18](18-look-in-exif.md), and `git grep -i strength`.
+   Strength in the look editor's matrix and in the grain texture is something else and stays.
+9. **Later, if wanted:** Film Grain grey while the look is OFF, as on the XZ-1 (the lock rules at 0x6F411DD8); more than eight slot lines.
+
+Steps 1 to 3 can be built and tested without the menu; 4 needs 1 and 2; 5 to 7 need 2.
+
+## Tests
+
+**Simulator**, with the camera's own menu code around the rows, as `tests/test_xzmenu.py`: every page fills with five rows; a choice lands in its own mode; **opening another mode's page and leaving it
+by OK, by MENU or by a half-press changes no other mode**; a new picture mode brings its own look; a picked value goes back on MENU; lists of 1, 8 and 26 values, walked to the end and round; with another list or order each mode keeps its look, a look not in the list is OFF, survives OK on its page and comes back with the old list; a table that differs is left alone.
+
+**Camera, first from the card** (`FILMDEV.BIN` on today's image; its three rows in Shooting Menu 1 are still there then, Strength does nothing, and the other two show the current mode):
+
+1. The log's work block number for all seven picture modes, live view and still. It settles the "not known" entries above.
+2. The rows on the four pages; five rows on the screen; names whole.
+3. One look in all four modes, same scene: Vivid, Muted and Portrait match Natural. Natural with the look matches the plugin of test 93.
+4. A different look and grain in each mode, a photo of each, then the same after power off and on. One run where only our choice changed before power-off.
+5. Without `FILMFX.CFG`: all 25 looks on six pages, each name right and whole, the cursor and the arrows on the last page, and the last look in a photo. Then another file: its looks in the menu, the panel and RAW Data Edit; a mode whose look is gone shows OFF, and has it again with the first file.
+6. Fn in each mode: only the current one changes; nothing opens in i-Enhance, Monotone and Custom.
+7. RAW Data Edit with CURRENT and with a pick; EXIF text; tag; a half-press right after a change (test 25's freeze).
+
+**Then the flash**, with the author's go-ahead, and the test 93 image as the fallback.
+
+## Risks
+
+- **The menu's copy of the settings** has more readers than were traced. The simulator test of leaving a page by OK and MENU is there for this.
+- **Going back to an older image** is safe: it reads 266, 281 and 89 as before (266 and 89 hold the current mode's last values, and a 266 above 8 counts as OFF there) and ignores the record.
+- **RESET** clears 266 and 89 but probably not the record; the same question is open on the XZ-1. To see in the card run.
+- RAW Data Edit should take the picture mode set now, not the shot's: `docs/ep2-port.md` has its record filled from the camera's settings. Read from the code only; camera check 7 above shows it.

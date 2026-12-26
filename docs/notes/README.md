@@ -46,6 +46,7 @@ Olympus PEN E-P2 (`ep2/`):
 | [18-look-in-exif.md](ep2/18-look-in-exif.md) | The look's name in each photo's EXIF: how it works |
 | [19-toning.md](ep2/19-toning.md) | Split toning: built and flashed (tests 57, 58, 62) |
 | [20-done.md](ep2/20-done.md) | Done, decided and shelved items, moved out of the open work |
+| [21-looks-by-picture-mode.md](ep2/21-looks-by-picture-mode.md) | Plan: looks in the Picture Mode menu, one for each mode, and no strength (nothing built) |
 
 Records of finished or dropped work, kept for reference:
 
