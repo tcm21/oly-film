@@ -1,8 +1,8 @@
 # Looks in the Picture Mode menu
 
 Dec 26, 2026. Asked by the author: the looks in the Picture Mode menu as on the XZ-1, the Fn panel changing only the current
-picture mode's look, and no strength setting. **Built (Dec 26); it passes in the simulator
-and passed from the card (test 95); not flashed yet.** The firmware facts below are read from the 1.3 image, unless a test is named.
+picture mode's look, and no strength setting. **Built (Dec 26); passed from the card
+(test 95) and flashed (test 96).** The firmware facts below are read from the 1.3 image, unless a test is named.
 
 **In short:** feasible, by the XZ-1's way ([its menu](../xz1/11-menu-map.md)). The E-P2 has a page for each picture mode too, made of
 the same tables as Shooting Menu 1, which the project already edits. One function runs such a page from opening to closing, and the
@@ -136,7 +136,7 @@ The same block as on the XZ-1, with the same rules.
    and the arrows, so RAW Data Edit has no pick then either. A start with that task refused is in the simulator test.
 6. **Done with step 2. RAW Data Edit** (`fl_raw_text`; `preview.c` needed no change): CURRENT is the look and grain of the picture mode set now. A picked look takes that mode's grain, and none in a mode without looks.
 7. **Done. The image** (`olyfw/menurow.py`, `olyfw/check.py`): only the labels, lists, pop-ups and names of 266 and 89 stay. The menu's screens are stock in it, so Shooting Menu 1 is the camera's own again and the rows are there only while the
-   plugin runs. The plugin knows the image by the value counts of 266 and 89. Today's flashed image (test 93) has the same, so the plugin runs from the card on it too: its three rows are then still in Shooting Menu 1. The
+   plugin runs. The plugin knows the image by the value counts of 266 and 89. The image before it (test 93) has the same, so the plugin runs from the card on it too: its three rows are then still in Shooting Menu 1. The
    simulator test runs on that image too.
 8. **Done. Docs**, in the same commit: `README.md` (features, pictures, the attribute table if it names strength), [15](15-in-camera-editor.md), [17](17-look-tag.md), [18](18-look-in-exif.md), and `git grep -i strength`.
    Strength in the look editor's matrix and in the grain texture is something else and stays.
@@ -159,7 +159,8 @@ by OK, by MENU or by a half-press changes no other mode**; a new picture mode br
 7. Fn in each mode: only the current one changes; nothing opens in i-Enhance, Monotone and Custom.
 8. RAW Data Edit with CURRENT and with a pick; EXIF text; tag; a half-press right after a change (test 25's freeze).
 
-**Then the flash**, with the author's go-ahead, and the test 93 image as the fallback.
+**The flash** (test 96, `flashtest/ep2/96-looks-by-mode-flash`) passed, with check 3 (one look in Natural by the old plugin and in Vivid by the new one: the same picture) and the change of file in 6.
+Not done on the camera: RESET, Myset, and the log's numbers in 1.
 
 ## Risks
 

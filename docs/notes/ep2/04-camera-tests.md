@@ -1178,3 +1178,15 @@ The photos agree. The picture mode is the one in the camera's own EXIF:
 - So setting 175's numbers and the work block's agree for the four modes: the look in the picture is the one its mode has in the name.
 - PC265447 to 50 are from before this plugin was built (test 94's).
 - Not covered: RESET, Myset, a change of look file, the work block's numbers in the log, and a picture compared with test 93's plugin.
+
+## Flash of the looks by picture mode (test 96, Dec 26): passed
+
+`flashtest/ep2/96-looks-by-mode-flash`, image `4785478e`, plugin `f9bfef16` (test 95's). No log. The author reported no fault.
+
+- **The same look before and after:** the RAW of PC265463 developed with Portra 400 by the old plugin in Natural (PC265464, strength 100%) and by the new one in Vivid (PC265472).
+  The mean difference is 0.002 of 255 and the largest 7; 0.01% of the values differ by more than 2. 99.8% of the pixels are identical; the rest lie in patches in the lower half (cause not looked into). So the picture does not depend on which picture mode has the look. The old plugin's development
+  was identical with its own JPEG from the shot.
+- **Each mode has its own:** Vivid Velvia 50, Natural none, Muted Portra 400 with Grain Med, Portrait Reggie Portra with Grain Med, then High. The names and the pictures agree.
+- **Grain** is in the JPEGs: fine noise 5.5 with Med and 10.9 with High (same mode and look, ISO 500), and High again after the movie (PC265471, 10.9).
+- **The author's own card files:** a `FILMFX.CFG` with eight looks, one of them a look of their own (Airy Blue), works.
+- Not reported: RESET, and Velvia before and after. A Myset recall was not in the test.

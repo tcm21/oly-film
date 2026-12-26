@@ -4,10 +4,11 @@ Status of each camera: [the notes index](../README.md). Results of each camera t
 How each feature works: [15](15-in-camera-editor.md), [16](16-card-looks.md), [17](17-look-tag.md) and [oly-film/README.md](../../../README.md).
 Done, decided and shelved items: [20-done.md](20-done.md). Missing section numbers have nothing open.
 
-**Next (asked Dec 26): looks in the Picture Mode menu, one for each mode, and no strength.**
-[21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). Built, with the fix for an invisible Fn panel, and passed from the card (test 95).
-Next: the flash, with the author's go-ahead: test 96, `flashtest/ep2/96-looks-by-mode-flash`, laid out, not run. It also has what test 95 left out: a photo developed
-before and after with the same look, RESET, and a change of look file. Not tried and in no test: a Myset recall.
+**Looks in the Picture Mode menu, one for each mode** ([21](21-looks-by-picture-mode.md)): flashed (test 96, Dec 26). Left:
+
+- RESET and a Myset recall were not tried on the camera: do the looks stay, and do the pages say so?
+- `README.md` still shows photos of the three old rows in Shooting Menu 1, the rows greyed in SCN and the Fn panel with a strength line. New ones are needed:
+  a Picture Mode page with the two rows, the look list, and the panel with its two lines (the author has to take them).
 
 ## 1. Looks on RAW files already taken
 
