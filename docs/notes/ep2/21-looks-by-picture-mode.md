@@ -1,8 +1,8 @@
 # Looks in the Picture Mode menu
 
 Dec 26, 2026. Asked by the author: the looks in the Picture Mode menu as on the XZ-1, the Fn panel changing only the current
-picture mode's look, and no strength setting. **Built (Dec 26); it passes in the simulator. On the
-camera: test 94 showed that the rows were not drawn, which is fixed; test 95 is next.** The firmware facts below are read from the 1.3 image, unless a test is named.
+picture mode's look, and no strength setting. **Built (Dec 26); it passes in the simulator
+and passed from the card (test 95); not flashed yet.** The firmware facts below are read from the 1.3 image, unless a test is named.
 
 **In short:** feasible, by the XZ-1's way ([its menu](../xz1/11-menu-map.md)). The E-P2 has a page for each picture mode too, made of
 the same tables as Shooting Menu 1, which the project already edits. One function runs such a page from opening to closing, and the
@@ -100,7 +100,7 @@ The list is made by the plugin at switch-on, in its own memory, since its length
 | Pages of five in the pop-up | 6 | 3 passed test 12. The longest list in the firmware has 20 values (element 194) |
 
 - The names' records go into the plugin's memory too, as the runs in the image are too short for 25 of them. The text table gets their uncached addresses (0xAF...), as its own have.
-- **Not known until the camera shows it:** whether a pop-up of more than 20 values draws right. If not, the list without a file is cut to the most that does.
+- A pop-up of 26 values, six pages, draws right (test 95).
 
 ### Where the choices are kept
 
@@ -147,7 +147,7 @@ The same block as on the XZ-1, with the same rules.
 **Simulator** (`tests/test_pages.py`, passes), with the camera's own menu and settings code around the rows: every page fills with five rows; a choice lands in its own mode; **opening another mode's page and leaving it
 by OK, by MENU or by a half-press changes no other mode**; a new picture mode brings its own look; a picked value goes back on MENU; lists of 1, 8 and 25 looks, walked to the end and round; for eight, the pop-up is the image's in every place and number; the same on the image on the camera now (test 93); with another list or order each mode keeps its look, a look not in the list is OFF, survives OK on its page and comes back with the old list; a table that differs is left alone. The camera's own function draws all five rows of each page, and the pages of Monotone and i-Enhance as before. Not covered: how it looks on the screen, the grey rows (their rules are stand-ins), and what else the camera does around a page.
 
-**Camera, first from the card** (test 94 stopped at check 2; test 95, `flashtest/ep2/95-five-rows`, is a shorter list without the log, laid out, not run; `FILMDEV.BIN` on today's image; its three rows in Shooting Menu 1 are still there then, Strength does nothing, and the other two show the current mode):
+**Camera, first from the card** (test 94 stopped at check 2; test 95, `flashtest/ep2/95-five-rows`, is a shorter list without the log and passed: not in it are 1's log, 3, 5 and the change of file in 6; `FILMDEV.BIN` on today's image; its three rows in Shooting Menu 1 are still there then, Strength does nothing, and the other two show the current mode):
 
 1. The log's work block number for all seven picture modes, live view and still, and in iAUTO, a movie and a RAW develop: does the tag name the look the picture has? It checks the table above.
 2. The rows on the four pages; five rows on the screen, alike in style; names whole. On today's image FILM STRENGTH's row is still there and, with nine looks or more, shows look names, since the list takes over its texts;

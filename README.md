@@ -92,8 +92,8 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
 *One scene, shot once as RAW+JPEG with FILM LOOK off, then developed in the camera with RAW Data Edit: stock, Portra 400, Velvia 50, Tri-X 400 and Kodak Gold.*
 
 - **On the camera now is an older plugin** (test 93): one look, strength and grain for all picture modes, set by three rows in Shooting Menu 1.
-  The looks by picture mode below, without a strength and with their rows on the Picture Mode pages, are in the code and tested in the
-  simulator only ([how it works](docs/notes/ep2/21-looks-by-picture-mode.md)).
+  The looks by picture mode below, without a strength and with their rows on the Picture Mode pages, are in the code and passed from the
+  card (camera test 95), not flashed yet ([how it works](docs/notes/ep2/21-looks-by-picture-mode.md)).
 - **Plugin** (`plugin/filmlook/`): hooks the camera's tone curve and colour matrix and applies one of
   25 film looks to live view and JPEGs. With Fn FUNCTION set to OFF, the Fn button opens the look panel.
   It does nothing in the menus, at any level, or on the super control panel (tests 23, 27, 28). In ART and SCN, where

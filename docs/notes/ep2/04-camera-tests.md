@@ -1155,3 +1155,26 @@ show three rows, but up and down go through five. Nothing else reported.
 
 - **Cause:** the camera draws a page from a list of its own ([21](21-looks-by-picture-mode.md), The pages), which the plugin did not know of. The simulator test covered the cursor
   and the values, not the drawing; it now runs the camera's drawing function too, and failed the same way before the fix. Next: test 95.
+
+## Looks by picture mode, drawn (test 95, Dec 26): passed from the card
+
+`flashtest/ep2/95-five-rows`, plugin `f9bfef16`, no `FILMFX.CFG` and no log, nothing flashed. The author: all steps passed. That is the five rows on the four pages, the
+list of 26 on six pages, other pages unchanged, leaving a page by OK, MENU and half-press, Fn, power-off and RAW Data Edit.
+
+The photos agree. The picture mode is the one in the camera's own EXIF:
+
+| Photo | Picture mode | Name in the EXIF | Seen |
+|---|---|---|---|
+| PC265452 | Vivid | Tri-X 400, Grain Off | black and white |
+| PC265453 | Natural | none (OFF) | natural |
+| PC265454 | Muted | Aerochrome, Grain Off | the red ball is yellow |
+| PC265455 | Portrait | Teal Orange, Grain Off | orange ball |
+| PC265456 | i-Enhance | none | no look |
+| PC265457 | Natural, Grainy Film | none | the art filter alone |
+| PC265459, 60 | Natural (RAW Data Edit) | none | no look |
+| PC265461 | Muted (RAW Data Edit) | Portra 400, Grain Med | the look |
+| PC265462 | Vivid (RAW Data Edit) | Velvia 50, Grain Off | the look |
+
+- So setting 175's numbers and the work block's agree for the four modes: the look in the picture is the one its mode has in the name.
+- PC265447 to 50 are from before this plugin was built (test 94's).
+- Not covered: RESET, Myset, a change of look file, the work block's numbers in the log, and a picture compared with test 93's plugin.

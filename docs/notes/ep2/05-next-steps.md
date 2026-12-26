@@ -5,10 +5,9 @@ How each feature works: [15](15-in-camera-editor.md), [16](16-card-looks.md), [1
 Done, decided and shelved items: [20-done.md](20-done.md). Missing section numbers have nothing open.
 
 **Next (asked Dec 26): looks in the Picture Mode menu, one for each mode, and no strength.**
-[21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). Built and passing in the simulator: all of it, with the fix for an invisible Fn panel.
-On the camera only test 94 so far: the rows took the cursor but were not drawn. Fixed. Next: camera test 95, `flashtest/ep2/95-five-rows`, from the card on
-today's image (plugin `f9bfef16`; laid out, not run). Not in its short list: RESET, Myset, a change of look file, and the photo compared with test 93's plugin
-(test 94's README has the steps). Only if it passes, the flash, with the author's go-ahead.
+[21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). Built, with the fix for an invisible Fn panel, and passed from the card (test 95).
+Next: the flash, with the author's go-ahead: test 96, `flashtest/ep2/96-looks-by-mode-flash`, laid out, not run. It also has what test 95 left out: a photo developed
+before and after with the same look, RESET, and a change of look file. Not tried and in no test: a Myset recall.
 
 ## 1. Looks on RAW files already taken
 
