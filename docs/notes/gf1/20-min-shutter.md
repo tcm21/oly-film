@@ -1,0 +1,91 @@
+# GF1: a minimum shutter speed for ISO AUTO
+
+Dec 26, 2026. The author's question: can the GF1 have a minimum shutter speed in auto ISO? Read from the 1.22 firmware and run in the simulator. **Nothing of it is in `gf1fw` or in an image, and nothing was tried on the camera.** *Read*: in the code. *Simulator*: Panasonic's own metering functions ran. *Seen*: in photos taken earlier.
+
+## Answer
+
+**Yes.** The camera already has one, fixed at 1/30 s and faster for long lenses. A hook of 6 bytes and about 70 bytes of code make it any faster speed, in P and A with ISO AUTO or INTELLIGENT ISO only. Panasonic's menu row MIN. SHTR SPEED is still in the REC menu, switched off, and can be used to set it.
+
+## What the camera does now
+
+- `FUN_7bc56c78` picks a program by shooting mode, flash and ISO setting: an entry of three words, {shutter, ISO from, ISO to}. P with ISO AUTO is at file 0x61A4DE, A at 0x61A536, INTELLIGENT ISO at 0x61A50E: 0x500 (1/30, in 1/256 stop), ISO 100 to 400. (*read*)
+- `FUN_7bc5f553` uses it: if the scene asks for a slower shutter than the entry's, the shutter stays there and the ISO goes up. When the ISO is at its limit, the shutter gets slower after all, so no shot is underexposed for it. (*read, simulator*)
+- **ISO LIMIT SET** (0x74276E41; 21 is OFF) replaces the 400. With OFF, ISO AUTO stops at 400 and INTELLIGENT ISO at 800. (*read, simulator*)
+- **The 1/30 already follows the focal length:** three shifts are looked at and the largest is added. 0x742839D6 is log2(focal length / 45), from 45 mm up, in 35 mm terms (0x74275FF8); 0x742839D8 is for some scene modes; **0x742839DA is always 0** and only `FUN_7bc5f553` reads it. (*read*)
+- So stock's minimum is 1/30 to 45 mm (35 mm terms), 1/64 at 90, 1/142 at 200, 1/284 at 400: slower than one over the focal length. (*simulator*)
+- **Photos of the author's camera agree** (*seen*; maker note tag 0x3C, the ISO setting, says AUTO: 65535). 24 mm in 35 mm terms, f/3.5: 1/30 at ISO 320 (P1050154, 155, in P) and 1/30 at ISO 250 (P1050112 to 114, My Color, which has the same entry).
+  In less light, in P, ISO 400 and 1/13 (P1050152, 153): the limit reached, then a slower shutter.
+
+## The change
+
+At 0x7BC58ED0 (file 0x568ED0) `movhu d0,(0x742839da)`, 6 bytes, `fc 83 da 39 28 74`, writes that 0. A `calls` of the same length goes to new code, which writes the wanted speed there instead (0x100 for 1/60, 0x200 for 1/125, 0x300 for 1/250) and 0 in every other case.
+
+**When it writes the speed:** shooting mode 0x74276BC8 is 0x0B (P) or 0x10 (A); ISO setting 0x74276C24 is 0 (AUTO) or 1 (INTELLIGENT ISO); 0x74275E88 & 8 is 0 (no flash); 0x74276E8A is 0 and 0x74275AD0 is not 5 (no movie). d0 and d1 are free there.
+
+As the largest shift wins, the result is the faster of the wanted speed and Panasonic's own for the lens. It cannot be slower than 1/30; that would need the entries themselves.
+
+P mode, 24 mm (35 mm terms), f/3.5, ISO LIMIT 1600 (*simulator*; the light falls by a stop a line):
+
+| Stock | Minimum 1/60 | Minimum 1/125 | Minimum 1/250 |
+|---|---|---|---|
+| 1/113, ISO 100 | 1/113, ISO 100 | 1/128, ISO 113 | 1/256, ISO 226 |
+| 1/59, ISO 100 | 1/64, ISO 109 | 1/128, ISO 218 | 1/256, ISO 436 |
+| 1/32, ISO 109 | 1/64, ISO 218 | 1/128, ISO 436 | 1/256, ISO 872 |
+| 1/32, ISO 218 | 1/64, ISO 436 | 1/128, ISO 872 | 1/233, ISO 1587 |
+| 1/32, ISO 436 | 1/64, ISO 872 | 1/116, ISO 1587 | 1/116, ISO 1587 |
+| 1/32, ISO 872 | 1/58, ISO 1587 | 1/58, ISO 1587 | 1/58, ISO 1587 |
+
+- The exposure is the same as stock's within 0.01 stop. A is the same with its set aperture. A minimum of 1/30 gives stock exactly.
+- **Nothing else changes** (minimum 1/125, limit 1600, light over 11 stops): every other shooting mode number from 0 to 0x48, with ISO AUTO and INTELLIGENT ISO; a set ISO; the flash; movies on C1.
+- INTELLIGENT ISO has a rule of its own that goes up to 1/125 when the subject moves. In the simulator, without a picture to see movement in, it always did, so what a minimum adds there was not measured.
+- **Not covered by the simulator:** the lens and the light are made up, and only the steps for half press and for the shot ran. The step that may correct the ISO after them (`FUN_7bc5deb2`) was read, not run.
+
+**What to know when using it**
+
+- **With ISO LIMIT SET on OFF it does little:** at ISO 400 the shutter falls below the minimum soon. Set the limit to 800 or 1600.
+- **P chooses the aperture first,** and does not know about the minimum. With a slow zoom and 1/250 the ISO goes up while the lens is still a stop or so from wide open (f/5.0 at ISO 113, up to f/3.6 at ISO 226). With 1/125 it starts at f/4.0, with 1/60 only wide open, and a f/1.7 lens is wide open in all three.
+  Writing the same shift to 0x742839D4 cures it but opens the aperture in bright light too (1/902 at f/3.6 in place of 1/285 at f/6.3). Better left alone.
+
+## Without new code
+
+- **By focal length: two bytes.** The 45 stands at file 0x568DBE and 0x568DD1. A smaller number makes the minimum faster for all lenses at once (*simulator*, P, f/3.5):
+
+  | 35 mm terms | 45 (stock) | 30 | 20 | 15 |
+  |---|---|---|---|---|
+  | 28 mm | 1/32 | 1/32 | 1/45 | 1/60 |
+  | 40 mm | 1/32 | 1/43 | 1/64 | 1/85 |
+  | 90 mm | 1/64 | 1/96 | 1/144 | 1/192 |
+  | 200 mm | 1/142 | 1/213 | 1/320 | not reached |
+
+  30 is about one over the focal length, 15 about one over twice that. But the same number also moves P's aperture, with a set ISO too, and it is not limited to P and A (*read*).
+- **The entries' 1/30:** one word for each mode, but the shift by focal length comes on top, and P's entry also serves other modes. Not recommended.
+
+## Panasonic's menu row
+
+- **MIN. SHTR SPEED is text 0x1F6, in all languages, and item 0x10 of the REC menu.** Its row is in the menu's list (RAM 0x74121A28, file 0x4D26C8), between MIRROR UP and COLOR SPACE, with state 1. Rows in use have 3, the only state the cursor stops at; 2 is very likely greyed and 1 hidden, as `FUN_400375b1` gives whole pages 1 where they do not apply. MIRROR UP is the only other row with 1. No code found changes the state of either. (*read*)
+- It has nine values, 1 and 3 to 10 (file 0x4D2CD8), all on, but their names are gone: its entry in the item table (file 0x3759FC) points to an empty list. (*read*)
+- Nothing keeps a choice: `FUN_4003e8ab`, which stores what is picked, has no case for 0x10, and `FUN_4003e042`, which opens a row, opens it at 0. The metering code has no trace of such a setting. (*read*)
+- **So turning the row on alone gives a row that does nothing.** It needs:
+  1. the state byte, file 0x4D26CA, 1 to 3;
+  2. a list of names (16 bytes a value, as ISO LIMIT SET's at file 0x3748DC) and its address in the item table; the names as texts of our own, answered as the looks' names are ([16-card-looks.md](16-card-looks.md#names));
+  3. a case for 0x10 in the two functions;
+  4. a byte in the free part of the camera's settings, beside the picked looks ([16-card-looks.md](16-card-looks.md#kept-over-power-off)), which the metering code reads.
+- *Open:* how the row and its value are drawn, and whether another place filters rows. The values of other rows look like pictures from the icon font, not letters, so names in plain text may need another way than the looks' names. The drawing code runs in the simulator, so this can be seen before a flash.
+
+## Ways to set it
+
+| | How | For and against |
+|---|---|---|
+| A. Fixed in the image | `min_shutter = "1/125"` in `looks/gf1.toml` | Least code: the hook alone. Another speed needs another flash |
+| **B. In the REC menu (recommended)** | Panasonic's row: OFF, 1/60, 1/125, 1/250 | Where one looks for it, beside ISO LIMIT SET, and kept over power-off. Four more changes |
+| C. By focal length | The two bytes | No new code, but no choice, and it moves P's aperture |
+
+B holds A: first the hook with a fixed value, checked in photos, then the menu row. The hook does not touch what the looks change; its place at 0x7BC58ED0 is Panasonic's in all images so far.
+
+The changed code runs whenever the camera meters, live view included, as the exposure shift of [14-cross-check.md](14-cross-check.md).
+
+**A camera test would ask:** one dim scene in P and A, ISO AUTO, limit 1600, with the minimum and without; brighter and darker until the ISO limit; a long lens; flash, S, M, iA and a movie as before; the shutter speed shown at half press the same as in the file.
+
+## Tools
+
+`research/gf1/minshutter/` (not in git): `hook.S`, `probe.py` (the camera's order: meter with `FUN_7bc56c78(4)` and `FUN_7bc5dd13`, then the shot with `FUN_7bc56c78(5)` and `FUN_7bc5d9f8`), `run1.py` to `run3.py`; `sh go.sh run1.py` runs one. `research/gf1/video/menu.py` has the menu's texts.

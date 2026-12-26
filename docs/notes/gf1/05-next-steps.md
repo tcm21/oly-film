@@ -13,6 +13,9 @@ are in [README.md](README.md), the tools in [19-how-to.md](19-how-to.md).
 
 The numbers are those of the old list; the missing ones are done.
 
+13. **Minimum shutter speed for ISO AUTO** ([20-min-shutter.md](20-min-shutter.md)): works in the simulator with a trial hook, in P and A only; not in `gf1fw`, not built. Next, if wanted: the hook with a fixed speed in `gf1fw` and
+    `looks/gf1.toml`, then Panasonic's own menu row MIN. SHTR SPEED, which is still there but switched off.
+
 12. **Menu languages on a Japanese camera** ([17-language.md](17-language.md)): read and right in the simulator, not built. Next: `gf1fw`
     and `looks/gf1.toml`, then the next image.
 
