@@ -6,8 +6,9 @@ Done, decided and shelved items: [20-done.md](20-done.md). Missing section numbe
 
 **Next (asked Dec 26): looks in the Picture Mode menu, one for each mode, and no strength.**
 [21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). Built and passing in the simulator: all of it, with the fix for an invisible Fn panel.
-Nothing of it has run on the camera. Next: camera test 94, `flashtest/ep2/94-looks-by-mode`, from the card on today's image (plugin `27cc8006`; laid out, not run).
-Only if it passes, the flash, with the author's go-ahead.
+On the camera only test 94 so far: the rows took the cursor but were not drawn. Fixed. Next: camera test 95, `flashtest/ep2/95-five-rows`, from the card on
+today's image (plugin `f9bfef16`; laid out, not run). Not in its short list: RESET, Myset, a change of look file, and the photo compared with test 93's plugin
+(test 94's README has the steps). Only if it passes, the flash, with the author's go-ahead.
 
 ## 1. Looks on RAW files already taken
 

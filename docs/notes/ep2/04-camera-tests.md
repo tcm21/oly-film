@@ -1147,3 +1147,11 @@ a dialog left without OK.
   dialog opened right after leafing, was cleared, and the preview and Execute (PC235444, Tri-X) followed.
 - The grain texture is in all four JPEGs, both ORFs decode with no empty rows, and the names are right.
 - The log has one start after the flash: no switching off and on with a photo after it, as the steps asked. The movie is not reported.
+
+## Looks by picture mode (test 94, Dec 26): the rows were not drawn
+
+`flashtest/ep2/94-looks-by-mode`, plugin `27cc8006`, from the card without the log, nothing flashed. The author: the pages of Vivid, Natural, Muted and Portrait still
+show three rows, but up and down go through five. Nothing else reported.
+
+- **Cause:** the camera draws a page from a list of its own ([21](21-looks-by-picture-mode.md), The pages), which the plugin did not know of. The simulator test covered the cursor
+  and the values, not the drawing; it now runs the camera's drawing function too, and failed the same way before the fix. Next: test 95.

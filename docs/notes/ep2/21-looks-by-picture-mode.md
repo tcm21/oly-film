@@ -1,8 +1,8 @@
 # Looks in the Picture Mode menu
 
 Dec 26, 2026. Asked by the author: the looks in the Picture Mode menu as on the XZ-1, the Fn panel changing only the current
-picture mode's look, and no strength setting. **Built (Dec 26); it passes in the simulator and
-nothing of it has run on the camera.** The firmware facts below are read from the 1.3 image, unless a test is named.
+picture mode's look, and no strength setting. **Built (Dec 26); it passes in the simulator. On the
+camera: test 94 showed that the rows were not drawn, which is fixed; test 95 is next.** The firmware facts below are read from the 1.3 image, unless a test is named.
 
 **In short:** feasible, by the XZ-1's way ([its menu](../xz1/11-menu-map.md)). The E-P2 has a page for each picture mode too, made of
 the same tables as Shooting Menu 1, which the project already edits. One function runs such a page from opening to closing, and the
@@ -60,6 +60,9 @@ Right arrow in the Picture Mode list runs 0x6F3E5CB7, which opens a page by the 
   and the image code have the stored ones, which the map 0x6F3105B0 turns into the work block's, 6 and up into 1. Found when the camera's own menu code ran in the simulator.
 - `camera_info_set` takes setting 175 as a pointer to such a row, for it stands for 175 and 59 together.
 - Each of the four pages has 7 states and 3 rows. Pages with 6 rows exist (screens 21 and 22), so 5 should fit.
+- **What draws a row is in a list apart** (found after camera test 94, where the two rows took the cursor but were not drawn). `FUN_6f394ee6` draws a page: five rows at fixed places, each looked up by its setting in a list
+  `{u16 setting, u16 element}` up to `{2000, 0}`. The code has each list's address (Vivid 0x6F48F47A, Natural 0x6F48F48A, Muted 0x6F48F49A, Portrait 0x6F48F4D2); a row not in it is drawn as nothing.
+  The lists lie back to back, so the plugin turns the ends of six of them into its two rows, and the look-up runs on into the next list for the other one. Data only.
 - **Row to copy:** EFFECT on screen 16 (states 4 and 8). Contrast and the like use other list handlers (0x6F3BA448, 0x6F3BA494), for numbers.
 - All these tables are in 0x6F371000 to 0x6F4EF77C, which is in RAM when the plugin starts. So **the plugin can add the rows itself**, and a card run
   can test them without a flash.
@@ -142,9 +145,9 @@ The same block as on the XZ-1, with the same rules.
 ## Tests
 
 **Simulator** (`tests/test_pages.py`, passes), with the camera's own menu and settings code around the rows: every page fills with five rows; a choice lands in its own mode; **opening another mode's page and leaving it
-by OK, by MENU or by a half-press changes no other mode**; a new picture mode brings its own look; a picked value goes back on MENU; lists of 1, 8 and 25 looks, walked to the end and round; for eight, the pop-up is the image's in every place and number; the same on the image on the camera now (test 93); with another list or order each mode keeps its look, a look not in the list is OFF, survives OK on its page and comes back with the old list; a table that differs is left alone. Not covered: the drawing, the grey rows (their rules are stand-ins), and what else the camera does around a page.
+by OK, by MENU or by a half-press changes no other mode**; a new picture mode brings its own look; a picked value goes back on MENU; lists of 1, 8 and 25 looks, walked to the end and round; for eight, the pop-up is the image's in every place and number; the same on the image on the camera now (test 93); with another list or order each mode keeps its look, a look not in the list is OFF, survives OK on its page and comes back with the old list; a table that differs is left alone. The camera's own function draws all five rows of each page, and the pages of Monotone and i-Enhance as before. Not covered: how it looks on the screen, the grey rows (their rules are stand-ins), and what else the camera does around a page.
 
-**Camera, first from the card** (test 94, `flashtest/ep2/94-looks-by-mode`, laid out, not run; `FILMDEV.BIN` on today's image; its three rows in Shooting Menu 1 are still there then, Strength does nothing, and the other two show the current mode):
+**Camera, first from the card** (test 94 stopped at check 2; test 95, `flashtest/ep2/95-five-rows`, is a shorter list without the log, laid out, not run; `FILMDEV.BIN` on today's image; its three rows in Shooting Menu 1 are still there then, Strength does nothing, and the other two show the current mode):
 
 1. The log's work block number for all seven picture modes, live view and still, and in iAUTO, a movie and a RAW develop: does the tag name the look the picture has? It checks the table above.
 2. The rows on the four pages; five rows on the screen, alike in style; names whole. On today's image FILM STRENGTH's row is still there and, with nine looks or more, shows look names, since the list takes over its texts;

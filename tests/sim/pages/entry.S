@@ -72,6 +72,14 @@ _call_key:
 	movm	(sp),[d2,d3,a2,a3]
 	ret	[],0
 
+	/* the camera draws element d1 at a place (FUN_6f3c6caf): harness.c notes which */
+	.global	_stub_draw
+_stub_draw:
+	add	-12,sp
+	call	_page_draws,[],0
+	add	12,sp
+	ret	[a2],12
+
 	/* the keys while a page is open (FUN_6f401bd4): harness.c's */
 	.global	_stub_keys
 _stub_keys:

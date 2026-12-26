@@ -10,6 +10,7 @@ typedef unsigned int fwcall(const uint32_t *r);
 fwcall call_settings, call_lists, call_copies, call_page_run, call_page_enter, call_page_note;
 unsigned int call_key(uint32_t handler, void *app);
 void stub_keys(void);
+void stub_draw(void);
 
 /* what the rest of the plugin would do */
 struct grain_state gr_st;
@@ -99,6 +100,23 @@ static uint8_t app[0x400] __attribute__((aligned(4)));
 static const uint8_t *script;	/* the keys of the page that is run */
 static void (*look)(unsigned int step, unsigned int state, unsigned int setting);
 
+/* What the camera draws for the rows of the open page, by its own function (FUN_6f394ee6), from the record of the page's element. */
+static uint16_t drawn[16];
+static unsigned int drawn_n;
+
+void page_draws(unsigned int layer, unsigned int element)
+{
+	(void)layer;
+	if (drawn_n < 16)
+		drawn[drawn_n++] = (uint16_t)element;
+}
+
+static void draw_rows(unsigned int element)
+{
+	drawn_n = 0;
+	call_key(0x6F394EE6, (void *)(oly_rd32(0x6F487FF0u + 4 * element) + 24));
+}
+
 /* The keys of an open page. */
 int page_keys(void)
 {
@@ -172,6 +190,8 @@ static unsigned int page(unsigned int v, const uint8_t *keys)
 
 static const uint8_t value_of[4] = { 0, 1, 2, 5 };	/* the menu's numbers */
 static const uint8_t screen_of[4] = { 11, 12, 13, 15 };
+static const uint16_t element_of[4] = { 1426, 1433, 1440, 1882 };	/* what draws each page */
+static const uint16_t first_drawn[4] = { 1427, 1434, 1441, 1883 };
 static uint8_t want_look[4], want_grain[4];
 
 /* Every mode has what it should; the rows show the current one's. */
@@ -199,6 +219,22 @@ static void note(unsigned int step, unsigned int state, unsigned int setting)
 		if (fl_paged)		/* the menu's second copy */
 			check(oly_rd32(FL_MENU_COPY2 + 4 * 266) == SETTING(266) && oly_rd32(FL_MENU_COPY2 + 4 * 89) == SETTING(89), 29);
 	}
+}
+
+static unsigned int draws_page;
+
+static void note_draw(unsigned int step, unsigned int state, unsigned int setting)
+{
+	(void)step, (void)state, (void)setting;
+	draw_rows(element_of[draws_page]);
+}
+
+static unsigned int other;
+
+static void note_other(unsigned int step, unsigned int state, unsigned int setting)
+{
+	(void)step, (void)state, (void)setting;
+	draw_rows(other);
 }
 
 static uint32_t step_look[32];
@@ -256,6 +292,8 @@ void harness_main(void)
 	nothing(0x6F40CF20, 0xC0, 12);		/* the display's mode for a page */
 	nothing(0x6F40CF55, 0, 4);
 	jump(0x6F401BD4, (uint32_t)stub_keys);
+	jump(0x6F3C6CAF, (uint32_t)stub_draw);
+	nothing(0x6F38A5FE, 0, 0);		/* keeps the place for the next thing drawn */
 	run(call_settings);
 	run(call_lists);
 	fw_camera_info_set(175, (uint32_t)picture(1));	/* as the menu does */
@@ -268,6 +306,11 @@ void harness_main(void)
 	check(!SETTING(183), 7);
 	page(0, (const uint8_t[]){ KEY_RIGHT, KEY_UP, KEY_OK, KEY_MENU });
 	check((SETTING(183) & 0xFF) == 1 && seen_list[1] == 1 && !seen_list[3], 8);
+
+	/* and as the camera draws it */
+	look = note_draw;
+	page(0, none);
+	check(drawn_n == 3 && drawn[0] == 1427 && drawn[1] == 1429 && drawn[2] == 1431, 120);
 
 	for (k = 0; k < 40; k++)
 		for (unsigned int i = 0; i < 12; i++)
@@ -297,6 +340,9 @@ void harness_main(void)
 	*(volatile uint32_t *)(0x6F487FF0 + 4 * 4001) += 4;
 	check(fl_pages_start() == PAGES_ETABLE, 14);
 	*(volatile uint32_t *)(0x6F487FF0 + 4 * 4001) -= 4;
+	*(volatile uint16_t *)0x6F48F4F2 = 7;
+	check(fl_pages_start() == PAGES_ETABLE && oly_rd16(0x6F48F486) == 2000, 122);
+	*(volatile uint16_t *)0x6F48F4F2 = 2000;
 	refuse = true;
 	check(fl_pages_start() == OLY_HOOK_EBYTES && SCREEN(11)[0] == 7 && oly_rd16(FL_MENU_COUNT) == 9 && !pages_names(), 15);
 	refuse = false;
@@ -383,6 +429,17 @@ void harness_main(void)
 		check(page(value_of[m], (const uint8_t[]){ KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_HALF }) == 1, 65);
 		all(66);
 
+		/* the camera draws all five, the page's own first, whichever row the cursor is on */
+		look = note_draw;
+		draws_page = m;
+		for (k = 0; k < 5; k++) {
+			for (unsigned int i = 0; i < k; i++)
+				keys[i] = KEY_DOWN;
+			keys[k] = KEY_END;
+			page(value_of[m], keys);
+			check(drawn_n == 5 && drawn[0] == first_drawn[m] && drawn[3] == 589 && drawn[4] == 263, 121);
+		}
+
 		/* the list, once round: each value under the cursor, and nothing chosen by moving or by going back */
 		for (k = 0; k < 3; k++)
 			keys[k] = to_look[k];
@@ -433,6 +490,17 @@ void harness_main(void)
 	page(3, (const uint8_t[]){ KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_OK });
 	check(seen[0] == 192 && seen[3] == 195 && seen[4] == 192, 103);
 	all(104);
+	/* it and i-Enhance's are drawn as before too, and nothing for a row that no list has */
+	look = note_other;
+	other = 1447;
+	page(3, none);
+	check(drawn_n == 4 && drawn[0] == 1448 && drawn[1] == 1450 && drawn[2] == 1452 && drawn[3] == 1454, 123);
+	other = 2817;
+	page(7, none);
+	check(drawn_n == 4 && drawn[0] == 2818 && drawn[1] == 2821 && drawn[2] == 2824 && drawn[3] == 2827, 124);
+	other = 1899;		/* Custom's list has none of i-Enhance's rows */
+	page(7, none);
+	check(drawn_n == 4 && !drawn[0] && !drawn[3], 126);
 
 	/* kept, by the camera's own block */
 	uint32_t kept[KEPT_MODES];

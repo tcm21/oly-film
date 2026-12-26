@@ -7,6 +7,9 @@
  * longer copies and points the descriptors at them. The rows are settings 266 (the look) and 89 (the grain), for which the
  * image has the labels and the grain's list (olyfw/menurow.py).
  *
+ * Which element draws a row is in lists of their own, one a page, whose addresses are in the camera's code (FUN_6f394ee6): a row
+ * that its page's list lacks takes the cursor but is not drawn (camera test 94). See pg_drawn.
+ *
  * The same two settings are on all four pages. FUN_6f40b95e runs a page from opening to closing, so the hook on it tells
  * main.c whose values they have to be, before and after.
  *
@@ -90,6 +93,23 @@ static const struct {
 	{ 15, 0x76, { 283, 284, 285 } },
 };
 
+/* The lists {u16 setting, u16 element} that say what draws each row, back to back, each up to its {2000, 0}. A row is looked up from
+   its page's list on until its setting or 2000 is found. So the ends of these six become our two rows, and a look-up runs on into
+   the next list, where the other one is: Vivid's, Natural's, Muted's and Monotone's ends in turn, and Portrait's and
+   i-Enhance's. A setting is in one list only, so the camera's own rows are found as before. */
+static const struct {
+	uint32_t at;
+	uint16_t n, first, own;		/* rows, the first one's setting, which of pg_own its end becomes */
+} pg_drawn[] = {
+	{ 0x6F48F47Au, 3, 183, 0 },
+	{ 0x6F48F48Au, 3, 186, 1 },
+	{ 0x6F48F49Au, 3, 189, 0 },
+	{ 0x6F48F4AAu, 4, 192, 1 },
+	{ 0x6F48F4D2u, 3, 283, 0 },
+	{ 0x6F48F4E2u, 4, 433, 1 },
+};
+#define PG_DRAWN (sizeof(pg_drawn) / sizeof(pg_drawn[0]))
+
 static struct {
 	uint32_t template[PG_TEMPLATE], group[8], map[PG_STATES], rows[6], lists[6];
 	uint32_t state[PG_STATES][PG_STATE];
@@ -154,6 +174,20 @@ static bool pg_page_ok(unsigned int page)
 		    oly_rd32(row + 48) != last)
 			return false;
 		if (oly_rd32(list + 20) != PG_LIST_LEFT || oly_rd32(list + 36) != PG_LIST_OK || oly_rd32(list + 48) != last)
+			return false;
+	}
+	return true;
+}
+
+static bool pg_drawn_ok(void)
+{
+	for (unsigned int i = 0; i < PG_DRAWN; i++) {
+		uint32_t end = pg_drawn[i].at + 4 * pg_drawn[i].n;
+
+		for (unsigned int k = 0; k < pg_drawn[i].n; k++)
+			if (oly_rd16(pg_drawn[i].at + 4 * k) != pg_drawn[i].first + k)
+				return false;
+		if (oly_rd16(end) != PG_END || oly_rd16(end + 2))
 			return false;
 	}
 	return true;
@@ -392,7 +426,7 @@ int pages_start(const char *const *names, unsigned int n)
 {
 	int err;
 
-	if (!n || n > PAGES_LOOKS || !pg_list_ok())
+	if (!n || n > PAGES_LOOKS || !pg_list_ok() || !pg_drawn_ok())
 		return PAGES_ETABLE;
 	for (unsigned int p = 0; p < PG_PAGES; p++)
 		if (!pg_page_ok(p))
@@ -415,6 +449,12 @@ int pages_start(const char *const *names, unsigned int n)
 		pg_point(pg_own[i].row, pg_list.row[i]);
 		pg_point(pg_own[i].field, pg_list.field[i]);
 		pg_point(pg_own[i].popup, i ? (const void *)pg_list.grain_popup : (const void *)pg_list.popup);
+	}
+	for (unsigned int i = 0; i < PG_DRAWN; i++) {
+		volatile uint16_t *end = (volatile uint16_t *)(pg_drawn[i].at + 4 * pg_drawn[i].n);
+
+		end[1] = pg_own[pg_drawn[i].own].row;	/* first: until the setting is there it is still an end */
+		end[0] = pg_own[pg_drawn[i].own].setting;
 	}
 	*(volatile uint32_t *)(PG_SHOWN + 4) = (uint32_t)pg_list.shown;
 	*(volatile uint32_t *)(PG_SHOWN + 8) = n + 1;
