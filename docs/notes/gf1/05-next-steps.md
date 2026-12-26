@@ -13,8 +13,8 @@ are in [README.md](README.md), the tools in [19-how-to.md](19-how-to.md).
 
 The numbers are those of the old list; the missing ones are done.
 
-13. **Minimum shutter speed for ISO AUTO** ([20-min-shutter.md](20-min-shutter.md)): works in the simulator as a trial, the metering and Panasonic's own menu row MIN. SHTR SPEED (OFF, 1/60 to 1/500). Not in `gf1fw`, not built. Next, if wanted: into
-    `lumixfw/card/` and `looks/gf1.toml`, with tests, then the next image.
+13. **Minimum shutter speed for ISO AUTO** ([20-min-shutter.md](20-min-shutter.md)): Panasonic's own menu row MIN. SHTR SPEED, OFF and 1/60 to 1/500, right in the simulator and in the code, off. Next: `min_shutter = true` in `looks/gf1.toml`, the next image, and
+    the camera test at the end of that page.
 
 12. **Menu languages on a Japanese camera** ([17-language.md](17-language.md)): read and right in the simulator, not built. Next: `gf1fw`
     and `looks/gf1.toml`, then the next image.

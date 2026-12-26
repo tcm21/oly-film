@@ -1,6 +1,6 @@
 # GF1: a minimum shutter speed for ISO AUTO
 
-Dec 26, 2026. The author's question: can the GF1 have a minimum shutter speed in auto ISO? Read from the 1.22 firmware and run in the simulator. **Nothing of it is in `gf1fw` or in an image, and nothing was tried on the camera.** *Read*: in the code. *Simulator*: Panasonic's own metering functions ran. *Seen*: in photos taken earlier.
+Dec 26, 2026. The author's question: can the GF1 have a minimum shutter speed in auto ISO? Read from the 1.22 firmware and run in the simulator. **Since Dec 26 in `gf1fw` and `looks/gf1.toml`, off; not in an image, and nothing was tried on the camera.** *Read*: in the code. *Simulator*: Panasonic's own metering functions ran. *Seen*: in photos taken earlier.
 
 ## Answer
 
@@ -62,7 +62,7 @@ P mode, 24 mm (35 mm terms), f/3.5, ISO LIMIT 1600 (*simulator*; the light falls
 
 ## Panasonic's menu row
 
-**MIN. SHTR SPEED is still in the REC menu, switched off, and can be made to work** (*simulator*, on top of image 0x3F: the camera's own code draws it, opens it, stores the choice and meters with it). About 650 bytes of code and data in the blank flash, and 30 bytes changed in place.
+**MIN. SHTR SPEED is still in the REC menu, switched off, and can be made to work** (*simulator*: the camera's own code draws it, opens it, stores the choice and meters with it).
 
 What stock has left (*read*):
 
@@ -78,7 +78,7 @@ What stock has left (*read*):
 | 0x368CD4 | 0x4003E1E6 | our code | Jump table of `FUN_4003e042`: the value the list opens at |
 | 0x368F08 | 0x4003EEAE | our code | Jump table of `FUN_4003e8ab`: stores the choice |
 | 0x3780BC | 0x40085E31 | our code | Jump table of `FUN_40085a03`: the value shown in the row |
-| 0x07DB98 | the looks' jump | a jump | `FUN_4007db98`, for the names of the speeds. In the real change, a few more texts in `card_text` |
+| 0x07DB98 | `mov` and more | a jump | `FUN_4007db98`, for the names of the speeds. With the looks in the image too, our code comes first and hands on to theirs |
 | 0x568ED0 | `movhu` | `calls` | The metering, as above, with the speed from the choice |
 
 - **The nine values:** OFF, 1/60, 1/80, 1/100, 1/125, 1/160, 1/200, 1/250, 1/500. OFF is stock's rule (1/30, faster for long lenses).
@@ -86,7 +86,7 @@ What stock has left (*read*):
 - **Kept** in one byte of the free part of the settings, 0x74003CA8 (the picked looks use the first 44 from 0x74003BA4, [16-card-looks.md](16-card-looks.md#kept-over-power-off)). 0, as it is now, or any other number counts as OFF.
 - `FUN_40085a03` ends with `retf`, which returns by a register: code reached from its table must not use `calls`.
 
-Tested in the simulator (`run4.py` to `run7.py`):
+Tested in the simulator:
 
 - From COLOR SPACE up to the row, open, down to 1/125, set, open again at 1/125; the end of the list; a spoilt byte opens at OFF. The row also comes up in MY MENU's list of rows used last.
 - In use in P, A and S, greyed in M, iA and a scene mode. In S the choice does nothing, as the shutter is set by hand.
@@ -95,15 +95,14 @@ Tested in the simulator (`run4.py` to `run7.py`):
 
 *Open, for the camera:* that the choice is there after switching off and on (the picked looks are, in the same place), and everything about real buttons and timing: the steps were called one by one. Whether RESET in the SETUP menu clears the choice was not traced. The page's title came out as SETUP in the simulator, for other rows and image 0x3F too: a part of the state that the test does not set.
 
-## Ways to set it
+## In the code
 
-| | How | For and against |
-|---|---|---|
-| A. Fixed in the image | `min_shutter = "1/125"` in `looks/gf1.toml` | Least code: the hook alone. Another speed needs another flash |
-| **B. In the REC menu (recommended)** | Panasonic's own row, above | Where one looks for it, two pages after ISO LIMIT SET, and kept where the picked looks are. Works in the simulator |
-| C. By focal length | The two bytes | No new code, but no choice, and it moves P's aperture |
+`min_shutter = true` under `[iso_auto]` in `looks/gf1.toml` puts the menu row and its metering in the next `gf1build`; `gf1fw patch --min-shutter` does it alone. **Off until the author asks for the image**, so that `gf1build --check` still gives image 0x3F.
 
-B has the hook of A in it, and OFF is stock, so one image can go straight to B. The hook does not touch what the looks change; its place at 0x7BC58ED0 is Panasonic's in all images so far.
+- `lumixfw/shutter/` (`shutter.S`, `link.ld`): 670 bytes, in nine places of Panasonic's and in blank flash at file 0x50F000, past the looks. Its bytes are in `shutter/code.txt`; `uv run python -m lumixfw.minshutter` makes them again (toolchain), a test compares.
+- `lumixfw/minshutter.py`: goes with the looks on the dial, or without. `gf1fw` takes the change whole, with its exact bytes, and the kind for the looks only with them.
+- Tests: `tests/gf1/test_gf1_shutter.py`, for the above but MY MENU (seen in the first trials only), on Panasonic's image and on one with looks.
+- Not done: a speed fixed in the image without the menu, and the two bytes for the focal length. The menu makes them needless.
 
 The changed code runs whenever the camera meters, live view included, as the exposure shift of [14-cross-check.md](14-cross-check.md).
 
@@ -111,4 +110,4 @@ The changed code runs whenever the camera meters, live view included, as the exp
 
 ## Tools
 
-`research/gf1/minshutter/` (not in git): `hook.S`, `probe.py` (the camera's order: meter with `FUN_7bc56c78(4)` and `FUN_7bc5dd13`, then the shot with `FUN_7bc56c78(5)` and `FUN_7bc5d9f8`), `run1.py` to `run3.py`; for the menu `menu.S`, `menutrial.py` (puts it into image 0x3F, in memory only) and `run4.py` to `run7.py`. `sh go.sh run1.py` runs one. `research/gf1/video/menu.py` has the menu's texts.
+The first trials, `research/gf1/minshutter/` (not in git): `hook.S`, `probe.py` (the camera's order: meter with `FUN_7bc56c78(4)` and `FUN_7bc5dd13`, then the shot with `FUN_7bc56c78(5)` and `FUN_7bc5d9f8`), `run1.py` to `run3.py`; for the menu `menu.S`, `menutrial.py` (puts it into image 0x3F, in memory only) and `run4.py` to `run7.py`. `sh go.sh run1.py` runs one. `research/gf1/video/menu.py` has the menu's texts.

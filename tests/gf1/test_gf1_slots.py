@@ -18,12 +18,12 @@ pytest.importorskip("scipy")
 pytest.importorskip("PIL")
 
 from looklab import camera, gf1, gf1colour, gf1slots, looks  # noqa: E402
-from lumixfw import cardlooks  # noqa: E402
+from lumixfw import cardlooks, minshutter  # noqa: E402
 from lumixfw import patch as patcher  # noqa: E402
 
 KEPT = gf1slots.SLOTS.read_text(encoding="utf-8")
 # The tests set everything under the slots themselves, whatever the kept file has.
-TEXT = re.sub(r'(?m)^(bw|manual|open_gate|looks) = "[^"]*"', r'\1 = ""', re.sub(r"(?m)^menu = \[.*\]", "menu = []", KEPT)).replace("shadows = true", "shadows = false")
+TEXT = re.sub(r'(?m)^(bw|manual|open_gate|looks) = "[^"]*"', r'\1 = ""', re.sub(r"(?m)^menu = \[.*\]", "menu = []", KEPT)).replace("shadows = true", "shadows = false").replace("min_shutter = true", "min_shutter = false")
 EMPTY = dict.fromkeys(gf1slots.NAMES, "")
 
 pytestmark = pytest.mark.xdist_group("gf1slots")  # one process: `maker` keeps what it has worked out
@@ -391,6 +391,27 @@ def test_the_page(maker, tmp_path):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+@needs_stock
+@pytest.mark.parametrize("how, picks", [("trial", {"nature": "Portra400"}), ("", {"nature": "Portra400"}), ("", {})])
+def test_the_menu_row_is_built_with_looks_and_alone(maker, tmp_path, how, picks):
+    path = with_card(file(tmp_path, **picks), how)
+    path.write_text(path.read_text(encoding="utf-8").replace("min_shutter = false", "min_shutter = true"), encoding="utf-8", newline="\n")
+    got = maker.build(path, tmp_path / "out")
+    data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
+    others = maker.card_edits(gf1slots.parse(path.read_text(encoding="utf-8"))) if how else []
+    assert all(data[at:at + len(new)] == new for at, new in minshutter.merge(others))
+    assert got["more"] == [gf1slots.SHUTTER]
+    session = gf1slots.Session(maker, path, tmp_path / "out")
+    session.save({**EMPTY, "vibrant": "Velvia"}, session.state()["version"])  # as the page does
+    assert gf1slots.parse(path.read_text(encoding="utf-8")).min_shutter
+
+
+@pytest.mark.parametrize("bad", ['min_shutter = "1/125"', "max_shutter = true"])
+def test_a_bad_iso_auto_section_is_refused(bad):
+    with pytest.raises(gf1slots.SlotError, match="iso_auto"):
+        gf1slots.parse(TEXT.replace("min_shutter = false", bad))
 
 
 def test_open_gate_is_an_experiment_and_off():

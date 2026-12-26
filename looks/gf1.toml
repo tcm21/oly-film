@@ -34,6 +34,12 @@ manual = "c1"
 # top 876). The camera cannot play these clips, and Panasonic's VGA is gone. 1344x1008 never ran on a camera and only enlarges.
 open_gate = ""
 
+[iso_auto]
+# NOT ON A CAMERA YET. true: MIN. SHTR SPEED in the REC menu, page 5: the slowest shutter speed ISO AUTO takes in P and A before it raises
+# the ISO. OFF (as now: 1/30, faster for long lenses), 1/60 to 1/500; the camera keeps the choice. Set ISO LIMIT SET to 800 or 1600 with it:
+# at OFF, ISO AUTO stops at 400 (docs/notes/gf1/20-min-shutter.md).
+min_shutter = false
+
 [card]
 # Looks picked in the camera instead of by a new image (docs/notes/gf1/16-card-looks.md). "trial" is on the camera (GF1 tests 20 to 22).
 # "": the slots above are built into the image, as up to now.

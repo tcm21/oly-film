@@ -107,11 +107,10 @@ def named(image: bytes, label: str, bw: bool) -> bool:
 
 # --- the image ---------------------------------------------------------------------------------
 
-@cache
-def code() -> tuple[tuple[int, bytes], ...]:
-    """(image offset, bytes) of the camera code: the changed places in Panasonic's, and our own."""
+def read_code(path: Path) -> tuple[tuple[int, bytes], ...]:
+    """(image offset, bytes) from a file that `write_code` made."""
     out: list[tuple[int, bytes]] = []
-    for line in CODE.read_text(encoding="ascii").splitlines():
+    for line in path.read_text(encoding="ascii").splitlines():
         if line and line[0] != "#":
             at, new = int(line.split()[0], 16), bytes.fromhex(line.split()[1])
             if out and out[-1][0] + len(out[-1][1]) == at:  # a further row of the same piece
@@ -119,6 +118,12 @@ def code() -> tuple[tuple[int, bytes], ...]:
             else:
                 out.append((at, new))
     return tuple(out)
+
+
+@cache
+def code() -> tuple[tuple[int, bytes], ...]:
+    """(image offset, bytes) of the camera code: the changed places in Panasonic's, and our own."""
+    return read_code(CODE)
 
 
 def _state(first: dict[str, int], names: bool) -> bytes:
@@ -229,15 +234,16 @@ FLAGS = ("-Os -ffreestanding -mno-mult-bug -fno-common -fno-tree-loop-distribute
          "-fno-asynchronous-unwind-tables -Wall -Wextra -Werror").split()
 
 
-def compile_code(tool, work: Path) -> list[tuple[int, bytes]]:
-    """The camera code from its source. `tool`: name -> path of a toolchain program."""
+def build_code(tool, work: Path, source: Path) -> list[tuple[int, bytes]]:
+    """(image offset, bytes) of the sources in a folder (*.c, *.S, link.ld). `tool`: name -> path of a toolchain program."""
     def run(*command) -> None:
         done = subprocess.run([str(c) for c in command], check=False, capture_output=True, text=True)
         _need(done.returncode == 0, f"{Path(command[0]).name}: {done.stderr}")
-    c, s, elf = work / "card.o", work / "stubs.o", work / "card.elf"
-    run(tool("gcc"), *FLAGS, "-c", SOURCE / "card.c", "-o", c)
-    run(tool("as"), "-o", s, SOURCE / "stubs.S")
-    run(tool("ld"), "-T", SOURCE / "link.ld", "-o", elf, s, c)
+    objects, elf = [], work / "code.elf"
+    for file in sorted(source.glob("*.S")) + sorted(source.glob("*.c")):
+        objects.append(work / (file.stem + ".o"))
+        run(*([tool("gcc"), *FLAGS, "-c"] if file.suffix == ".c" else [tool("as")]), "-o", objects[-1], file)
+    run(tool("ld"), "-T", source / "link.ld", "-o", elf, *objects)
     raw, out = elf.read_bytes(), []
     at, size, count = struct.unpack_from("<I", raw, 32)[0], *struct.unpack_from("<2H", raw, 46)
     for i in range(count):  # the sections, as the segments bring the ELF header along
@@ -247,18 +253,28 @@ def compile_code(tool, work: Path) -> list[tuple[int, bytes]]:
     return sorted(out)
 
 
-def main() -> None:
+def compile_code(tool, work: Path) -> list[tuple[int, bytes]]:
+    """The camera code from its source."""
+    return build_code(tool, work, SOURCE)
+
+
+def write_code(path: Path, title: str, make) -> None:
+    """Compiles with `make` (compile_code) and keeps the bytes in a text file."""
     from olyfw import toolchain
 
     found = toolchain.find()
     _need(found is not None, "no mn10300-elf toolchain (on Windows run this in WSL)")
     with tempfile.TemporaryDirectory() as work:
-        parts = compile_code(found.tool, Path(work))
-    text = "# The GF1's card code, from card.c, stubs.S and link.ld: `uv run python -m lumixfw.cardlooks`. Image offset, bytes.\n"
+        parts = make(found.tool, Path(work))
+    text = f"# {title} Image offset, bytes.\n"
     for at, new in parts:
         text += "".join(f"{at + i:#08x} {new[i:i + 60].hex()}\n" for i in range(0, len(new), 60))
-    CODE.write_text(text, encoding="ascii", newline="\n")
-    print(f"{CODE}: {sum(len(new) for _, new in parts)} bytes in {len(parts)} places")
+    path.write_text(text, encoding="ascii", newline="\n")
+    print(f"{path}: {sum(len(new) for _, new in parts)} bytes in {len(parts)} places")
+
+
+def main() -> None:
+    write_code(CODE, "The GF1's card code, from card.c, stubs.S and link.ld: `uv run python -m lumixfw.cardlooks`.", compile_code)
 
 
 if __name__ == "__main__":
