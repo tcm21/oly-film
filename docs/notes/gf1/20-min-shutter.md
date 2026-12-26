@@ -112,13 +112,14 @@ The changed code runs whenever the camera meters, live view included, as the exp
 
 ## ISO LIMIT SET at OFF: up to ISO 3200
 
-The author, after test 23: OFF should mean no limit, so the highest ISO the camera has, 3200. Panasonic stops at 400 there (800 with INTELLIGENT ISO). **Since Dec 26 in `gf1fw` (`--iso-max`) and `looks/gf1.toml` (`off_is_max` under `[iso_auto]`), off: right in the simulator, not in an image yet.**
+The author, after test 23: OFF should mean no limit, so the highest ISO the camera has, 3200. Panasonic stops at 400 there (800 with INTELLIGENT ISO). **Since Dec 26 in `gf1fw` (`--iso-max`) and `looks/gf1.toml` (`off_is_max` under `[iso_auto]`), on, and in image 0x41, which is built but not flashed: right in the simulator only.**
 
 - **How:** the limit is an ISO number (kept in 0x74001D0F, metered from 0x74276E41): 8, 11, 14, 17 are 200 to 1600, 21 is OFF, and 20 would be 3200, which the menu leaves out but the metering takes. `FUN_7bc56c78` reads it at 0x7BC58F5D, 0x7BC58F89 and 0x7BC5900F. Each read, 6 bytes, becomes a `calls` to 63 bytes at file 0x50FF00, which give 20 for OFF. The setting itself stays OFF, so the menu is as before.
 - **Where:** P, A and S, with ISO AUTO and INTELLIGENT ISO, where the menu offers the limit. Not with the flash, in movies or in any other mode: `0x400185D5` tells iA and others OFF whatever is set (*read*), and they keep Panasonic's 400.
 - *Simulator:* OFF meters exactly as a limit of 3200 does, with a minimum shutter speed and without. In less light the ISO goes on to 3200 at the same exposure, and only then does the shutter get slower. Limits of 200 to 1600, a set ISO, the flash, movies and all other modes are the same to the bit.
 - **To know:** where OFF gave a slow shutter at ISO 400, it now gives 1/30 and up to ISO 3200. For the old way, on a tripod say, set the limit to 400.
 - `lumixfw/isomax.py`, `lumixfw/isomax/` (`isomax.S`, `link.ld`; `uv run python -m lumixfw.isomax` makes `code.txt`); tests in `tests/gf1/test_gf1_shutter.py`.
+- **Image 0x41**, sha256 `3e467df8...43e78f`, `out/gf1/slots-0x41/`: 0x40 and this change, nothing else but the build number. Until it has passed, `gf1build --check` says "different from image 0x40"; with `off_is_max = false` it gives 0x40. The camera test: `flashtest/gf1/24-iso-off-3200-0x41/`.
 - Not done: "3200" as a further choice in the list. It works in the simulator (`research/gf1/minshutter/run9.py`), but needs a text of ours, and OFF does the same.
 
 ## Tools

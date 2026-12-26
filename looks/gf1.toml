@@ -40,7 +40,7 @@ open_gate = ""
 # to 800 or 1600 with it: at OFF, ISO AUTO stops at 400 (docs/notes/gf1/20-min-shutter.md).
 min_shutter = true
 # NOT ON A CAMERA YET. true: ISO LIMIT SET at OFF is no limit in P, A and S: ISO AUTO goes up to 3200, the camera's highest, not 400.
-off_is_max = false
+off_is_max = true
 
 [card]
 # Looks picked in the camera instead of by a new image (docs/notes/gf1/16-card-looks.md). "trial" is on the camera (GF1 tests 20 to 22).
@@ -56,4 +56,4 @@ menu = []
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
-last_build = 0x40
+last_build = 0x41

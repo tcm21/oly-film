@@ -13,7 +13,7 @@ are in [README.md](README.md), the tools in [19-how-to.md](19-how-to.md).
 
 The numbers are those of the old list; the missing ones are done.
 
-13. **ISO LIMIT SET at OFF up to ISO 3200** ([20-min-shutter.md](20-min-shutter.md#iso-limit-set-at-off-up-to-iso-3200)): in the code, off, right in the simulator. Next: the author's go-ahead, `off_is_max = true`, an image and a camera test.
+13. **ISO LIMIT SET at OFF up to ISO 3200** ([20-min-shutter.md](20-min-shutter.md#iso-limit-set-at-off-up-to-iso-3200)): right in the simulator. **The next image is built with it (Dec 26), not flashed.** Next: GF1 test 24, `flashtest/gf1/24-iso-off-3200-0x41/`. If it passes: `lumixfw/known.toml`, the status table, [18-done.md](18-done.md), and "NOT ON A CAMERA YET" in `looks/gf1.toml`.
     Left of the minimum shutter speed, which is on the camera (GF1 test 23): S with ISO AUTO, and RESET.
 
 12. **Menu languages on a Japanese camera** ([17-language.md](17-language.md)): read and right in the simulator, not built. Next: `gf1fw`
