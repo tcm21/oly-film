@@ -167,6 +167,18 @@ Of items 10 to 12 this is the done part; what is left of them is in [05-next-ste
 
 12. **Menu languages on a Japanese camera: read, not built (Dec 25)** ([17-language.md](17-language.md)). Three checks hold region 0x100 to Japanese; five bytes open the 15 languages of region 0x102, right in the simulator.
 
+13. **Minimum shutter speed for ISO AUTO: on the camera** ([20-min-shutter.md](20-min-shutter.md)). **GF1 test 23 passed (Dec 26): image 0x40 is on the camera**, `out/gf1/slots-0x40/`, sha256 `b7a70fc5...919a30`, `flashtest/gf1/23-min-shutter-0x40/`. The shots, one dim room at f/3.5, ISO LIMIT 1600, equally bright (mean 106 to 109 of 255):
+
+    | Mode | MIN. SHTR SPEED | Shot |
+    |---|---|---|
+    | P | OFF | 1/30, ISO 320 |
+    | P | 1/60 | 1/60, ISO 640 |
+    | P | 1/125 | 1/125, ISO 1250 |
+    | A | 1/125 | 1/125, ISO 1250 |
+    | P | 1/500 | 1/160, ISO 1600: the limit, then a slower shutter |
+
+    P at a set ISO 400, S and M (both at ISO 400), P with flash and iA keep their own speeds, and a movie from iA records. The speed at half press looked like the file's (the author). Not told or not tried: the choice after switching off and on, live view, S with ISO AUTO, RESET, the menu in Japanese.
+
 ## Checked facts about the camera
 
 - Colour: both sets of tables are decoded (tests 2 and 4).

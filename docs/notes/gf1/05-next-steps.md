@@ -13,8 +13,8 @@ are in [README.md](README.md), the tools in [19-how-to.md](19-how-to.md).
 
 The numbers are those of the old list; the missing ones are done.
 
-13. **Minimum shutter speed for ISO AUTO** ([20-min-shutter.md](20-min-shutter.md)): Panasonic's own menu row MIN. SHTR SPEED, OFF and 1/60 to 1/500, right in the simulator. **Image 0x40 is built (Dec 26), not flashed.** Next: GF1 test 23,
-    `flashtest/gf1/23-min-shutter-0x40/`. If it passes: `lumixfw/known.toml`, the status table, [18-done.md](18-done.md), and "NOT ON A CAMERA YET" in `looks/gf1.toml`.
+13. **ISO LIMIT SET up to 3200** ([20-min-shutter.md](20-min-shutter.md#iso-limit-set-up-to-3200-possible-not-built)): right in the simulator, not in the code yet. Next: the author's go-ahead, then `lumixfw/minshutter.py` with a text "3200", and an image.
+    Left of the minimum shutter speed, which is on the camera (GF1 test 23): whether the choice is there after switching off and on, S with ISO AUTO, and RESET.
 
 12. **Menu languages on a Japanese camera** ([17-language.md](17-language.md)): read and right in the simulator, not built. Next: `gf1fw`
     and `looks/gf1.toml`, then the next image.

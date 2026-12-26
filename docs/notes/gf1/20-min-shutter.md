@@ -1,6 +1,6 @@
 # GF1: a minimum shutter speed for ISO AUTO
 
-Dec 26, 2026. The author's question: can the GF1 have a minimum shutter speed in auto ISO? Read from the 1.22 firmware and run in the simulator. **Since Dec 26 in `gf1fw` and `looks/gf1.toml`, on, and in image 0x40, which is built but not flashed: nothing was tried on the camera.** *Read*: in the code. *Simulator*: Panasonic's own metering functions ran. *Seen*: in photos taken earlier.
+Dec 26, 2026. The author's question: can the GF1 have a minimum shutter speed in auto ISO? Read from the 1.22 firmware and run in the simulator. **Since Dec 26 in `gf1fw` and `looks/gf1.toml`, on, and since image 0x40 on the camera: GF1 test 23 passed ([18-done.md](18-done.md), item 13).** *Read*: in the code. *Simulator*: Panasonic's own metering functions ran. *Seen*: in photos.
 
 ## Answer
 
@@ -93,13 +93,13 @@ Tested in the simulator:
 - Each speed holds in P with ISO AUTO; OFF meters as image 0x3F does. S, M, iA, a set ISO, the flash, movies, sport and My Color meter as before with 1/125 picked.
 - 13 other views of the menu, in English and Japanese, are the same to the pixel.
 
-*Open, for the camera:* that the choice is there after switching off and on (the picked looks are, in the same place), and everything about real buttons and timing: the steps were called one by one. Whether RESET in the SETUP menu clears the choice was not traced. The page's title came out as SETUP in the simulator, for other rows and image 0x3F too: a part of the state that the test does not set.
+*Seen* (test 23): the row sets the speed, 1/60, 1/125 and 1/500 tried. *Still open:* that the choice is there after switching off and on (the picked looks are, in the same place), and everything about real buttons and timing: the steps were called one by one. Whether RESET in the SETUP menu clears the choice was not traced. The page's title came out as SETUP in the simulator, for other rows and image 0x3F too: a part of the state that the test does not set.
 
 ## In the code
 
-`min_shutter = true` under `[iso_auto]` in `looks/gf1.toml` puts the menu row and its metering in the next `gf1build`; `gf1fw patch --min-shutter` does it alone. On since image 0x40 (Dec 26, the author said to), so until that image has passed, `gf1build --check` says "different from image 0x3F"; with `false` it gives 0x3F.
+`min_shutter = true` under `[iso_auto]` in `looks/gf1.toml` puts the menu row and its metering in the next `gf1build`; `gf1fw patch --min-shutter` does it alone. On since image 0x40 (Dec 26, the author said to).
 
-**Image 0x40**, sha256 `b7a70fc5...919a30`, `out/gf1/slots-0x40/`: 0x3F and this change, nothing else but the build number. The camera test: `flashtest/gf1/23-min-shutter-0x40/`.
+**Image 0x40**, sha256 `b7a70fc5...919a30`, `out/gf1/slots-0x40/`: 0x3F and this change, nothing else but the build number. The camera test, passed: `flashtest/gf1/23-min-shutter-0x40/`.
 
 - `lumixfw/shutter/` (`shutter.S`, `link.ld`): 670 bytes, in nine places of Panasonic's and in blank flash at file 0x50F000, past the looks. Its bytes are in `shutter/code.txt`; `uv run python -m lumixfw.minshutter` makes them again (toolchain), a test compares.
 - `lumixfw/minshutter.py`: goes with the looks on the dial, or without. `gf1fw` takes the change whole, with its exact bytes, and the kind for the looks only with them.
@@ -108,7 +108,18 @@ Tested in the simulator:
 
 The changed code runs whenever the camera meters, live view included, as the exposure shift of [14-cross-check.md](14-cross-check.md).
 
-**A camera test would ask:** one dim scene in P and A, ISO AUTO, limit 1600, with the minimum and without; brighter and darker until the ISO limit; a long lens; flash, S, M, iA and a movie as before; the shutter speed shown at half press the same as in the file. For the menu: every value, switching off and on, MY MENU, both languages, and the other rows.
+**Not tried on the camera:** a long lens, S with ISO AUTO, MY MENU, the other speeds, Japanese.
+
+## ISO LIMIT SET up to 3200: possible, not built
+
+The author's question after test 23: with the limit OFF, ISO AUTO stops at 400; can it go to 3200? **Yes, as a sixth choice, 3200, in ISO LIMIT SET** (*simulator*, in memory on image 0x40).
+
+- The limit is kept as an ISO number (0x74001D0F; 8, 11, 14, 17 are 200 to 1600, 21 OFF). 3200 is 20, as for a set ISO, and the metering takes it without new code: P, A and S with ISO AUTO go on to ISO 3200 at the same exposure, then the shutter gets slower. With a minimum of 1/125 that is one more stop of darkness. A set ISO, M and the flash stay as they are.
+- `0x400185D5` hands the limit on, and gives OFF for shooting modes 39, 52 (iA) and 68 (My Color), so iA stays at its own limit (*read*).
+- **The menu:** the values that can be reached are at file 0x4D27F0, 8 bytes each, with four never shown (2 to 5): without the 5 there is room for 20 at the end, and nothing else points into that list. The names are at 0x3748DC, with no room, so the longer list goes to blank flash and the pointer at 0x3758E0 to it. Up, down, set and open again are right with 20.
+- **The name:** no picture of "3200" was found for this list, so it must be a text of ours, as the speeds have.
+- OFF itself stays 400, as Panasonic has it (`0x7BC59021`, and the entries' 400, which other modes share).
+- Trials: `research/gf1/minshutter/run8.py` (metering), `run9.py` and `run10.py` (menu).
 
 ## Tools
 

@@ -1,5 +1,5 @@
 """MIN. SHTR SPEED in the GF1's REC menu, for ISO AUTO (lumixfw/minshutter.py, lumixfw/shutter/). Panasonic's own functions meter, open
-the menu, store the choice and draw it in the simulator (fwsim.py). Not on a camera yet."""
+the menu, store the choice and draw it in the simulator (fwsim.py). On the camera since image 0x40 (GF1 test 23)."""
 
 import math
 import struct

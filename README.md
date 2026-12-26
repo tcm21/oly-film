@@ -76,7 +76,7 @@ The tools (in detail: [docs/notes/gf1/19-how-to.md](docs/notes/gf1/19-how-to.md)
   Do not commit such files: they are computed from the cameras' own curves.
 - `lumixfw/patch.py` (`uv run gf1fw`): patches and checks the update file, a separate format. It changes the film modes' tables and a few known pieces of code, nothing else.
 - `lumixfw/cardlooks.py` and `lumixfw/card/`: every look in the image, picked with the rear dial on the FILM MODE button's screen, and the film modes show the looks' names; `FILMFX.CFG` on the card says which looks the dial offers. **The dial, the names and the look beside the film mode work on the camera (GF1 tests 20 to 22, Dec 25); reading the card is tested in the simulator only** ([docs/notes/gf1/16-card-looks.md](docs/notes/gf1/16-card-looks.md)). `uv run looklab gf1card` writes the file.
-- `lumixfw/minshutter.py` and `lumixfw/shutter/`: a minimum shutter speed for ISO AUTO, in Panasonic's own menu row MIN. SHTR SPEED (`min_shutter` in `looks/gf1.toml`). Right in the simulator, not on a camera yet ([docs/notes/gf1/20-min-shutter.md](docs/notes/gf1/20-min-shutter.md)).
+- `lumixfw/minshutter.py` and `lumixfw/shutter/`: a minimum shutter speed for ISO AUTO, in Panasonic's own menu row MIN. SHTR SPEED (`min_shutter` in `looks/gf1.toml`). Works on the camera (GF1 test 23, Dec 26) ([docs/notes/gf1/20-min-shutter.md](docs/notes/gf1/20-min-shutter.md)).
 - `lumixfw/usbread.py` (`uv run --group usb gf1usb`): read-only backup of the flash over USB.
 - `lumixfw/ahx.py` (`uv run gf1ahx`): recovery file from a backup or the stock file.
 

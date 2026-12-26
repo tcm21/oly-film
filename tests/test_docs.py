@@ -111,4 +111,4 @@ def test_the_status_table_names_the_image_on_the_gf1():
     assert f"runs image 0x{known['build']:X} " in row
     assert re.search(rf"\b{known['test']}\b", row)
     others = (ROOT / "README.md", ROOT / "docs/notes/gf1/05-next-steps.md")
-    assert not [name(p) for p in others if f"0x{known['build']:X}" in TEXT[p]], "link to the status table instead"
+    assert not [name(p) for p in others if re.search(rf"\b0x{known['build']:X}\b", TEXT[p])], "link to the status table instead"
