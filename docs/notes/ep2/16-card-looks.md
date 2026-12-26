@@ -13,7 +13,7 @@ Changing your looks then needs no reflash. This needs new plugin code, so one fl
 - Delete the file, or format the card in the camera, and the next power-on has the flashed 25 again.
 - The count stays 26 (OFF and 25). OFF cannot be replaced.
 - The new look takes the old one's place in the menu. A look that replaces Velvia shows up in every slot that held
-  Velvia (slot 2 by default).
+  Velvia, and in the list of all looks without one.
 - The file is read once. The card only needs to be in at power-on; after a change, switch the camera off and on.
 
 ## The file
@@ -74,9 +74,8 @@ writes `out/FILMFX.LKS` (in `ep2-film`; `out/card/` is cleared by each build), w
 comes from `ep2look fit`, or is a copy of one in `looks/`, edited by hand. Its file name is the new id, which may
 not be another look's.
 
-A FILMFX.CFG slot line that names a replaced id (`filmlook.slot4=Gold200` in the example) is then unknown, and the
-slot takes its default position, which holds the new look if that position was the replaced one. The tool should
-say so.
+A FILMFX.CFG slot line that names a replaced id (`filmlook.slot4=Gold200` in the example) is then unknown and
+left out of the list. The tool should say so.
 
 ## Tests
 
@@ -98,7 +97,7 @@ After it passes, update `KNOWN` in `ep2fw/__main__.py`.
 
 ## Later
 
-- **More than 25 looks** (extra places for your own, beside the flashed ones): the count and the slot defaults are
+- **More than 25 looks** (extra places for your own, beside the flashed ones): the count is
   fixed when the plugin is built, so it needs spare room built in. Not in the first version.
 - Editing on the camera ([15-in-camera-editor](15-in-camera-editor.md)) could write this file, but that means card
   writes, which test 25 warns against.

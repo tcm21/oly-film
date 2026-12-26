@@ -51,7 +51,7 @@ _X = np.linspace(0, 1, 256)
 
 
 def compose(look_q12, cam_q7) -> list[int]:
-    """The Q7 matrix the camera gets for a look at full strength: plugin/filmlook/main.c
+    """The Q7 matrix the camera gets for a look: plugin/filmlook/main.c
     fl_compose."""
     def q12(a: int) -> int:
         return (abs(a) + 2048) // 4096 * (1 if a >= 0 else -1)

@@ -1,12 +1,12 @@
 /*
- * The look panel: Fn in live view opens three lines over the histogram's place,
+ * The look panel: Fn in live view opens two lines over the histogram's place, the look and grain of the picture mode set now,
  *
  *    <Portra 400>       the marked line takes LEFT and RIGHT
- *     STRENGTH 100%
- *    *     GRAIN LOW           OFF, LOW, STANDARD, HIGH
+ *     GRAIN LOW           OFF, LOW, STANDARD, HIGH
  *
  * UP and DOWN pick the line, LEFT and RIGHT change it, OK or Fn closes. So do any other button
- * (which the camera also gets), a menu on screen, ART or SCN and PANEL_IDLE_US without a key.
+ * (which the camera also gets), a menu on screen, ART, SCN or a picture mode without looks, and
+ * PANEL_IDLE_US without a key. In another picture mode with looks it goes on with that mode's.
  *
  * Keys: the key driver posts {u16 flag, u32 event, u32 param} to its own queue through queue_send
  * (camera test 22: press 0x0200cccc, release 0x0201cccc; OK 4, Up 5, Down 6, Left 7, Right 8, Fn
@@ -40,8 +40,8 @@
 #define PANEL_TICK_MS 20
 #define PANEL_RING 16u
 #define PANEL_STACK 0x1000u
-#define PANEL_LINES 3u
-enum { PANEL_LOOK, PANEL_STRENGTH, PANEL_GRAIN };
+#define PANEL_LINES 2u
+enum { PANEL_LOOK, PANEL_GRAIN };
 
 enum { PANEL_WHY_FN, PANEL_WHY_OK, PANEL_WHY_KEY, PANEL_WHY_MENU, PANEL_WHY_IDLE, PANEL_WHY_MODE };
 static const char *const panel_why[] = { "Fn", "OK", "another button", "menu", "idle", "mode" };
@@ -60,6 +60,8 @@ static struct {
 	bool up;
 	unsigned int sel;	/* the marked line, kept between openings */
 	uint32_t seen, idle_from, covers;
+	unsigned int row;	/* what is drawn: the picture mode may bring others */
+	int grain;
 	char text[2][PANEL_LINES][OSDTEXT_MAX + 1];	/* drawn from one while the other is built */
 	unsigned int buf;
 } pn;
@@ -163,10 +165,8 @@ static void panel_draw(void)
 {
 	char (*text)[OSDTEXT_MAX + 1] = pn.text[pn.buf ^= 1];
 	unsigned int row = fl_row_get();
-	int amount = fl_amount_get();
-	char num[5];
+	int grain = fl_grain_get();
 	char *d, *end;
-	unsigned int n = sizeof(num) - 1;
 
 	d = text[0];
 	end = d + OSDTEXT_MAX;
@@ -175,31 +175,15 @@ static void panel_draw(void)
 	d = panel_put(d, end, pn.sel == 0 ? ">" : " ");
 	*d = 0;
 
-	num[n] = 0;
-	{
-		unsigned int v = (unsigned int)amount;
-
-		do {
-			num[--n] = (char)('0' + v % 10);
-			v /= 10;
-		} while (v && n);
-	}
 	d = text[1];
 	end = d + OSDTEXT_MAX;
-	d = panel_put(d, end, pn.sel == 1 ? "<STRENGTH " : " STRENGTH ");
-	d = panel_put(d, end, amount ? num + n : "OFF");	/* 0%: as the menu */
-	d = panel_put(d, end, amount ? "%" : "");
-	d = panel_put(d, end, pn.sel == 1 ? ">" : " ");
-	*d = 0;
-
-	amount = fl_grain_get();
-	d = text[2];
-	end = d + OSDTEXT_MAX;
 	d = panel_put(d, end, pn.sel == PANEL_GRAIN ? "<GRAIN " : " GRAIN ");
-	d = panel_put(d, end, panel_grain[amount]);
+	d = panel_put(d, end, panel_grain[grain]);
 	d = panel_put(d, end, pn.sel == PANEL_GRAIN ? ">" : " ");
 	*d = 0;
-	osdname_pin(text[0], text[1], text[2]);
+	pn.row = row;
+	pn.grain = grain;
+	osdname_pin(text[0], text[1], 0);
 }
 
 static void panel_change(int dir)
@@ -210,12 +194,9 @@ static void panel_change(int dir)
 		row = (row + count + (unsigned int)dir) % count;
 		fl_row_set(row);
 		oly_log("panel: row %u: %s", row, fl_row_label(row));
-	} else if (pn.sel == PANEL_GRAIN) {
+	} else {
 		fl_grain_step(dir);
 		oly_log("panel: grain %d", fl_grain_get());
-	} else {
-		fl_amount_step(dir);
-		oly_log("panel: strength %d", fl_amount_get());
 	}
 }
 
@@ -262,7 +243,7 @@ void panel_tick(void)
 	}
 	if (pn.open && (fl_menu_up(&screen) || osdname_covers() != pn.covers))
 		panel_close(PANEL_WHY_MENU);
-	if (pn.open && fl_mode_locked())
+	if (pn.open && fl_no_looks())
 		panel_close(PANEL_WHY_MODE);
 	if (pn.open && OLY_TIMER_ELAPSED(pn.idle_from, OLY_TIMER_NOW()) >= PANEL_IDLE_US)
 		panel_close(PANEL_WHY_IDLE);
@@ -270,7 +251,7 @@ void panel_tick(void)
 		panel_closed();
 		return;
 	}
-	if (changed) {
+	if (changed || pn.row != fl_row_get() || pn.grain != fl_grain_get()) {
 		panel_draw();
 		if (!pn.open)	/* a button closed it while it was drawn */
 			osdname_hide();

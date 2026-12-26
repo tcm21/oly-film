@@ -160,8 +160,8 @@ no way out: it takes seconds (grain, test 9).
 `plugin/filmlook/toning.c` and the hook `fl_upload` in `main.c`; `camera.toning` in the preview and `.cube`.
 
 - After every upload with a curve of its own, outside art filter passes, the three tables are written with +0xE4
-  plus the look's tint at its strength, and `0x6038A174` is cleared, so the next pass loads the stock curve. No
-  state and no cache of toned tables: 768 words a pass. The cost is not measured (the probe did far less work per
+  plus the look's tint, and `0x6038A174` is cleared, so the next pass loads the stock curve. No
+  cache of toned tables: 768 words a pass. The cost is not measured (the probe did far less work per
   word); test 58's log gives it (`toned N, slowest T us`).
 - `filmlook.toning=off` in FILMFX.CFG. The `.cube` and XMP exports have the tint. Two gaps of this build are closed:
   a look from `FILMFX.LKS` can have toning (test 64), and the editor shows and saves it (test 89).

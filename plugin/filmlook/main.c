@@ -13,8 +13,10 @@
  * the builder's local block (the third argument, filled by FUN_6f1fd007 before the builder) for
  * the length of the stock build, then go back. So the camera's own tables pick the curve and the
  * sharpening strength, and its "did sharpness change" test stays right (writing the strength into
- * the curve block would compound: the builder only recomputes it on a change). A field is replaced
- * only when both values are in the menu's range -2..2. The noise filter is left alone (later units
+ * the curve block would compound: the builder only recomputes it on a change). A field the look does
+ * not set is 0, not the picture mode's. The builder also sees the picture mode Natural and, for High and
+ * Low Key, gradation Normal: the looks were made for that, and the curve, the 6-colour stage and the
+ * sharpening follow those bytes. So a look is the same whichever mode picked it. The noise filter is left alone (later units
  * may read it from the same block). The curve selector (FUN_6f1ffda2) reads contrast only with
  * ucTcp (local +0x2B) 0 and gradation (+0x1F) not +-1, outside the Art and scene codes; with ucTcp
  * nonzero it returns a fixed curve (6f308e88 or 6f308c88, by local +0x29), and the same pair is what
@@ -23,37 +25,44 @@
  * builders (traced Dec 21). No halation, no white balance tint.
  *
  * Highlight and Shadow: after the stock build, the camera's tone curve (block +0xE0) goes through
- * the look's (tonecurve.c), at the look's strength, and the block points at the result, for live
+ * the look's (tonecurve.c), and the block points at the result, for live
  * view and stills. filmlook.tonecurve=off leaves the camera's curve.
  *
  * Toning (toning.c): after the camera has uploaded a pass's curves (FUN_6f1f5b0f), the three channel
- * tables are written with its gamma curve (+0xE4) plus the look's tint in shadows and highlights, at
- * the look's strength, and the camera's "uploaded" mark is cleared, so the next pass sends the stock
+ * tables are written with its gamma curve (+0xE4) plus the look's tint in shadows and highlights,
+ * and the camera's "uploaded" mark is cleared, so the next pass sends the stock
  * curve again (camera test 57). Not in art filter passes, nor passes with no curve of their own.
  * filmlook.toning=off leaves the tables alone.
  *
- * Grain (menu rows only): setting 89, the FILM GRAIN row, in thirds, 0 off to 3 full (the menu's
- * OFF, LOW, STANDARD, HIGH), also the panel's GRAIN line. It goes with a look, any one; with the
+ * Grain (menu rows only): of each picture mode, in thirds, 0 off to 3 full (the menu's
+ * OFF, LOW, STANDARD, HIGH). It goes with a look, any one; with the
  * look OFF there is none. It is the sensor's own noise, let through: after nr_build has built the noise filter's
  * block for a JPEG pass (ucMode 0 and 1), the four brightness layers keep only 2/3, 1/3 or none of
  * their filtering; the colour layers stay (camera test 34: brightness noise as with the filter
  * skipped, colour noise as stock). From ISO band 5 (ISO 3200) full is held at 2/3, where the
  * camera otherwise compresses hard and the JPEG blocks; filmlook.graincap=off lifts that, for
  * Super Fine. Live view shows none, and at low ISO there is little noise to let through.
- * That is the fallback. First comes the camera's own grain texture (grain.c, camera test 85): the same row, LOW,
+ * That is the fallback. First comes the camera's own grain texture (grain.c, camera test 85): the same setting, LOW,
  * STANDARD and HIGH, at full size and up to ISO 2304; a still that got it keeps the whole noise filter.
  * filmlook.graintexture=off goes back to the noise filter grain for all.
  *
- * The look: option filmlook.look (cfg library), default Portra400. To change it, put a text file
- * FILMFX.CFG with one line, for example filmlook.look=Velvia, in the card root.
+ * The look (docs/notes/ep2/21-looks-by-picture-mode.md): on a firmware with the FILM LOOK row (olyfw/menurow.py)
+ * each of the picture modes Vivid, Natural, Muted and Portrait has a look and a grain of its own. They are picked in the
+ * camera, by the Fn panel or the rows, always for the mode set now, and kept over power-off by kept.c. Monotone, i-Enhance
+ * and Custom have none and stay as they are.
  *
- * On a firmware with the FILM LOOK row of eight slots in Shooting Menu 1 (olyfw/menurow.py), the row decides instead: setting 266 is 0 for off (the hooks leave the
- * block stock), 1..8 for the looks in the options filmlook.slot1..slot8, so a FILMFX.CFG with lines
- * like filmlook.slot3=Velvia changes what the row offers. The plugin writes each slot's short name
- * into the menu's text records, English and Japanese, which the image lays out as eight records of
+ * The list: the looks that filmlook.slot1 to filmlook.slot8 name in FILMFX.CFG, or every look without such a line. The
+ * file does not say which mode has which. A choice is kept by the look's id: if the list no longer has the look, the mode
+ * is OFF, and has it again with a list that does, unless something else was picked.
+ *
+ * The two rows are settings 266 (0 for OFF, then the list) and 89 (the grain). They only show the current mode's choice: the
+ * hook on camera_info_set takes what is set there, and a change of picture mode (setting 175) puts the new mode's
+ * values in. Nothing else reads them. Until the plugin has rows of its own on the Picture Mode pages, the image's
+ * list has room for the first eight looks: a later one shows as OFF there. The plugin writes the short names into the
+ * menu's text records, English and Japanese, which the image lays out as eight records of
  * 22 bytes one after another; a table that does not look so is left alone. The row is recognised by
- * the top menu's first screen's state count and the setting's value count, so on any other firmware setting
- * 266 is not read. The settings are read before the build hooks go in, so a shot right after
+ * the top menu's first screen's state count and the setting's value count; on any other firmware the look is the option
+ * filmlook.look, in every mode. The settings are read before the build hooks go in, so a shot right after
  * switch-on has the look, then ten times a second by this plugin's task (camera test 65: the camera has
  * them that early), and the builds use what was last read.
  *
@@ -67,34 +76,33 @@
  * the stock and used tone values, the curve pointer and the sharpening word; with the menu row,
  * also each change of its value. Without the plugin the camera is stock.
  *
- * Strength (menu rows only): setting 281, the FILM STRENGTH row, 0..10 for 100% down to 0% (which
- * the menu calls OFF). It takes the look's matrix towards the identity and its tone values towards
- * the camera's own. Look, strength and grain are apart: changing one leaves the other two.
+ * The image's third row, FILM STRENGTH (setting 281), does nothing any more: a look is always whole.
  *
  * ART and SCN: where the menu greys the three rows (their stock lock rules, docs/menurow.md), the
  * plugin does nothing either: no look, no grain, and Fn stays the camera's (an open panel closes).
  *
- * Fn opens the look panel in live view (panel.c): a line each for the three settings.
+ * Fn opens the look panel in live view (panel.c): the look and the grain of the picture mode set now, and nothing in a mode
+ * without looks.
  * filmlook.panel=off brings back a step through the looks per Fn press.
  *
- * The look in EXIF (plan 18): every photo the camera writes gets the look, strength and grain its
- * still build used in ImageDescription ("Portra 400 100% Grain Low"), or the camera's own text
+ * The look in EXIF (plan 18): every photo the camera writes gets the look and grain its
+ * still build used in ImageDescription ("Portra 400 Grain Low"), or the camera's own text
  * with the look OFF or in ART and SCN; filmlook.exif=off stops that. The settings are those the picture was
  * developed with (fl_note_still). Each still build's last pass (mode 4) counts one photo to name, each call of the EXIF writer takes one, and a call with none
  * left (nothing was built: camera test 48 saw a build before every photo and develop) leaves the
  * record alone. The record's bytes go back after the writer.
  *
  * RAW Data Edit: on its Execute / Cancel dialog LEFT and RIGHT pick the look for the develop:
- * CURRENT (the default: the settings as they are), OFF, or a menu slot, drawn left of the buttons
- * with the strength and grain, which stay the settings'. The pick is kept here (setting 266 is not
- * written) until a live view build, so it never stays for shooting. The photo behind the dialog changes to
+ * CURRENT (the default: the look of the picture mode set now), OFF, or a look of the list, drawn left of the buttons
+ * with the grain, which stays the mode's (none in a mode without looks). The pick is kept here (no mode's choice is
+ * changed) until a live view build, so it never stays for shooting. The photo behind the dialog changes to
  * the pick (preview.c); filmlook.rawpreview=off leaves it alone. The dialog is recognised from
  * what is on screen (osdname_dialog_seen): camera test 52 showed that playback's dialogs are not on
  * the GUI's screen stack.
  *
  * The plugin does not write to the card: a write of ours while the camera saved a photo broke that
- * photo (camera test 25). C:\FILMFX.CFG is read at every boot and stays; the look, strength and
- * grain are camera settings, which the camera saves itself. The exception is filmlook.debuglog=on, for
+ * photo (camera test 25). C:\FILMFX.CFG is read at every boot and stays; the looks and
+ * grain are kept with the camera's settings, which it saves itself. The exception is filmlook.debuglog=on, for
  * camera tests only: it writes FILMFX.LOG, on a firmware with the menu rows only once no still was made for 15 s
  * (grain_quiet).
  *
@@ -108,6 +116,7 @@
 #include <oly.h>
 #include "cfg.h"
 #include "grain.h"
+#include "kept.h"
 #include "log.h"
 #include "lookfile.h"
 #include "tonecurve.h"
@@ -132,8 +141,8 @@
 #define FL_MENU_COUNT 0x6F4D5798u	/* u16: how many values the setting has */
 #define FL_SLOTS 8u
 #define FL_MENU_N (FL_SLOTS + 1u)	/* off, then the slots */
-#define FL_STRENGTH_INFO 281u	/* the FILM STRENGTH row: 0..10 for 100% down to 0% */
 #define FL_GRAIN_INFO 89u	/* the FILM GRAIN row: thirds */
+#define FL_PICTURE_INFO 175u	/* Picture Mode: 0 Vivid, 1 Natural, 2 Muted, 3 Monotone, 5 Portrait, 6 Custom, 7 i-Enhance */
 /* What greys the three rows: setting 169 at 1 (ART and SCN), or a shooting mode (setting 35) of
    14 or a movie art mode. */
 #define FL_ART_INFO 169u
@@ -162,6 +171,9 @@ static char fl_lks_buf[LOOKFILE_BUF];
 #define FL_POLL_TICKS 1000
 #define FL_READS 10	/* of the settings in one poll */
 
+#define FL_WORK_GRADATION 0x1Fu
+#define FL_WORK_PICTURE 0x25u	/* 0 Vivid, 1 Natural, 2 Muted, 3 Portrait, 4 Monotone; 1 for some without looks */
+#define FL_NATURAL 1u
 /* local block fields, in the order of main_film_tones: sharpness, contrast, saturation */
 #define FL_TONES 3u
 static const uint8_t fl_tone_at[FL_TONES] = { 0x1D, 0x1E, 0x21 };
@@ -181,15 +193,16 @@ static const uint8_t fl_tone_at[FL_TONES] = { 0x1D, 0x1E, 0x21 };
 #define FL_REPORT_POLLS 10u	/* polls between reports */
 
 static OLY_CFG_ENUM(fl_look, "filmlook.look", FL_DEFAULT, fl_ids);
-#define FL_SLOT(n, def) static OLY_CFG_ENUM(fl_slot##n, "filmlook.slot" #n, def, fl_ids)
-FL_SLOT(1, 1);		/* Portra400 */
-FL_SLOT(2, 8);		/* Velvia */
-FL_SLOT(3, 22);		/* TriX */
-FL_SLOT(4, 3);		/* Gold200 */
-FL_SLOT(5, 5);		/* Kodachrome */
-FL_SLOT(6, 12);		/* ClassicNeg */
-FL_SLOT(7, 13);		/* Cinestill */
-FL_SLOT(8, 24);		/* AcrosR */
+/* the looks the list offers; OFF leaves one out, all OFF: every look */
+#define FL_SLOT(n) static OLY_CFG_ENUM(fl_slot##n, "filmlook.slot" #n, FL_OFF, fl_ids)
+FL_SLOT(1);
+FL_SLOT(2);
+FL_SLOT(3);
+FL_SLOT(4);
+FL_SLOT(5);
+FL_SLOT(6);
+FL_SLOT(7);
+FL_SLOT(8);
 /* not "filmlook.log": the settings files older builds wrote hold that one as on */
 static OLY_CFG_BOOL(fl_logging, "filmlook.debuglog", 0);
 static OLY_CFG_BOOL(fl_name, "filmlook.name", 1);
@@ -223,14 +236,18 @@ static const uint8_t fl_nr_luma[] = { 72, 84, 96, 104 };
 #define FL_PASS_LAST 4u		/* stills build modes 1, 0 and 4, in that order */
 #define FL_SHOTS_MAX 32u	/* photos waiting for their EXIF */
 
-#define FL_FULL 100	/* strength: the look as the table has it */
-#define FL_STEP 10
-#define FL_STEPS (FL_FULL / FL_STEP)	/* setting 281's last value */
+#define FL_FULL 100	/* toning_make's per cent of the look */
 
 static volatile uint8_t fl_has_row;
-static volatile uint8_t fl_menu;	/* setting 266, below FL_MENU_N */
-static volatile uint8_t fl_strength = FL_FULL;	/* setting 281, as percent */
-static volatile uint8_t fl_grain;	/* setting 89 */
+#define FL_MODES_N KEPT_MODES	/* the picture modes with a look, as the work block numbers them */
+#define FL_NO_MODE FL_MODES_N	/* one without */
+static uint8_t fl_list[MAIN_FILM_N];	/* the looks offered; entry 0 is OFF */
+static unsigned int fl_list_n = 1;
+static uint32_t fl_kept[FL_MODES_N];	/* each mode's choice as it is kept, also of a look that is not offered */
+static volatile uint8_t fl_row_of[FL_MODES_N];	/* its place in the list, 0 for OFF */
+static volatile uint8_t fl_grain_of[FL_MODES_N];	/* thirds */
+static volatile uint8_t fl_mode = FL_NO_MODE;	/* the picture mode set now */
+static enum kept_state fl_kept_state;	/* for the log */
 static volatile uint8_t fl_locked;	/* a mode where the menu greys the rows */
 /* The Fn hook's record for the log: entries, the last Fn FUNCTION value read, steps made and the
    row's value read back after the last one. */
@@ -241,21 +258,37 @@ static struct osdname_screen fl_fn_screen;
 static volatile uint32_t fl_tag_stale;	/* times the tag's text was asked for with no live view */
 static volatile uint32_t fl_fn_menu, fl_fn_ui, fl_fn_ui_half, fl_fn_age;
 
-#define FL_PICKS (FL_MENU_N + 1u)	/* current, then the row's values */
-
-static volatile uint8_t fl_pick;	/* 0: current, else the row value + 1 */
+static volatile uint8_t fl_pick;	/* 0: current, else the place in the list + 1 */
 
 #define FL_UI_WORD 0x60450600u
 #define FL_UI_HALF 0x604505FCu
 
-/* The look of menu value v. */
+/* The look at place v of the list. */
 static unsigned int fl_slot_look(unsigned int v)
 {
-	const int32_t slot[FL_MENU_N] = { FL_OFF, fl_slot1, fl_slot2, fl_slot3, fl_slot4,
-					  fl_slot5, fl_slot6, fl_slot7, fl_slot8 };
-	uint32_t look = (uint32_t)slot[v];
+	return v < fl_list_n ? fl_list[v] : FL_OFF;
+}
 
-	return look < MAIN_FILM_N ? look : FL_OFF;
+/* The list: what the options name, in their order and each once, or every look. */
+static void fl_list_make(void)
+{
+	const int32_t slot[FL_SLOTS] = { fl_slot1, fl_slot2, fl_slot3, fl_slot4,
+					 fl_slot5, fl_slot6, fl_slot7, fl_slot8 };
+
+	fl_list[0] = FL_OFF;
+	fl_list_n = 1;
+	for (unsigned int i = 0; i < FL_SLOTS; i++) {
+		uint32_t look = (uint32_t)slot[i];
+		unsigned int k = 0;
+
+		while (k < fl_list_n && fl_list[k] != look)
+			k++;
+		if (k == fl_list_n && look < MAIN_FILM_N)	/* OFF is there already */
+			fl_list[fl_list_n++] = (uint8_t)look;
+	}
+	if (fl_list_n == 1)
+		for (unsigned int look = 1; look < MAIN_FILM_N; look++)
+			fl_list[fl_list_n++] = (uint8_t)look;
 }
 
 static unsigned int fl_info(unsigned int id)
@@ -263,38 +296,113 @@ static unsigned int fl_info(unsigned int id)
 	return (unsigned int)fw_camera_info_get(id) & 0xFFFF;
 }
 
-/* The strength setting, 0..100. */
-int fl_amount_get(void)
+/* The two rows' values for the current mode, straight into the settings: no side effects, and no choice. */
+static void fl_rows_show(void)
 {
-	unsigned int v = fl_info(FL_STRENGTH_INFO);
+	unsigned int mode = fl_mode, row = 0, grain = 0;
 
-	return v <= FL_STEPS ? FL_FULL - (int)v * FL_STEP : FL_FULL;
+	if (mode < FL_MODES_N) {
+		row = fl_row_of[mode] < FL_MENU_N ? fl_row_of[mode] : 0;
+		grain = fl_grain_of[mode];
+	}
+	if (fl_info(FL_MENU_INFO) != row)
+		fw_camera_setting_write(FL_MENU_INFO, row);
+	if (fl_info(FL_GRAIN_INFO) != grain)
+		fw_camera_setting_write(FL_GRAIN_INFO, grain);
 }
 
-void fl_amount_step(int dir)
+/* The picture mode set now; the rows follow a new one. They also come back after what sets them past the hook: the
+   camera's RESET (FUN_6f3c3e7e) writes the default of every setting straight into RAM. */
+static void fl_mode_read(void)
 {
-	int s = fl_amount_get() + dir * FL_STEP;
+	static const uint8_t of[] = { 0, 1, 2, FL_NO_MODE, FL_NO_MODE, 3 };
+	unsigned int v = fl_info(FL_PICTURE_INFO);
 
-	s = s < 0 ? 0 : s > FL_FULL ? FL_FULL : s;
-	fw_camera_info_set(FL_STRENGTH_INFO, (unsigned int)((FL_FULL - s) / FL_STEP));
-	fl_strength = (uint8_t)s;
+	fl_mode = v < sizeof(of) ? of[v] : FL_NO_MODE;
+	if (fl_has_row)
+		fl_rows_show();
 }
 
-/* The grain setting, in thirds. */
+/* The kept choices, or the first ones, against the list. Before the hooks. */
+static void fl_choices_load(void)
+{
+	static const uint8_t first[FL_MODES_N] = { 8, FL_OFF, 1, 3 };	/* Velvia, none, Portra400, Gold200 */
+
+	for (unsigned int m = 0; m < FL_MODES_N; m++)
+		fl_kept[m] = first[m] ? kept_id(main_film_ids[first[m]]) : 0;
+	fl_kept_state = kept_load(fl_kept);
+	for (unsigned int m = 0; m < FL_MODES_N; m++) {
+		uint32_t want = KEPT_LOOK(fl_kept[m]), grain = KEPT_GRAIN(fl_kept[m]);
+
+		fl_row_of[m] = 0;
+		for (unsigned int v = 1; want && v < fl_list_n; v++)
+			if (kept_id(fl_tab[fl_list[v]].id) == want)
+				fl_row_of[m] = (uint8_t)v;
+		fl_grain_of[m] = (uint8_t)(grain <= FL_GRAIN_FULL ? grain : 0);
+	}
+}
+
+/* A choice for a mode: from the panel, or from the camera's menu. */
+static void fl_choose_look(unsigned int mode, unsigned int v)
+{
+	if (mode >= FL_MODES_N || v >= fl_list_n)
+		return;
+	fl_row_of[mode] = (uint8_t)v;
+	fl_kept[mode] = KEPT_WORD(v ? kept_id(fl_tab[fl_list[v]].id) : 0, fl_grain_of[mode]);
+	kept_store(fl_kept);
+}
+
+static void fl_choose_grain(unsigned int mode, unsigned int thirds)
+{
+	if (mode >= FL_MODES_N || thirds > FL_GRAIN_FULL)
+		return;
+	fl_grain_of[mode] = (uint8_t)thirds;
+	fl_kept[mode] = KEPT_WORD(KEPT_LOOK(fl_kept[mode]), thirds);	/* also of a look not offered now */
+	kept_store(fl_kept);
+}
+
+/* Every setting the camera changes by its number comes through here, in the task that does it. */
+static void fl_set(unsigned int info, unsigned int value)
+{
+	unsigned int id = info & 0xFFFFu, was = 0;
+	bool row = fl_has_row && (id == FL_MENU_INFO || id == FL_GRAIN_INFO);
+
+	if (row) {
+		fl_mode_read();		/* the rows are the current mode's before they are compared */
+		was = fl_info(id);
+	}
+	OLY_ORIG(camera_info_set)(info, value);
+	if (row) {
+		value &= 0xFFFFu;
+		/* the value it has is no choice: OK writes a page's rows back, and a look that is not offered shows as OFF */
+		if (value != was && id == FL_MENU_INFO)
+			fl_choose_look(fl_mode, value);
+		else if (value != was)
+			fl_choose_grain(fl_mode, value);
+		if (value != was)
+			fl_rows_show();
+	} else if (fl_has_row && id == FL_PICTURE_INFO) {
+		fl_mode_read();
+	}
+}
+OLY_HOOK(camera_info_set, fl_set);
+
+/* The current mode's grain, in thirds. */
 int fl_grain_get(void)
 {
-	unsigned int v = fl_info(FL_GRAIN_INFO);
+	unsigned int mode = fl_mode;
 
-	return v <= FL_GRAIN_FULL ? (int)v : 0;
+	return mode < FL_MODES_N ? fl_grain_of[mode] : 0;
 }
 
 void fl_grain_step(int dir)
 {
 	int g = fl_grain_get() + dir;
 
-	g = g < 0 ? 0 : g > FL_GRAIN_FULL ? FL_GRAIN_FULL : g;
-	fw_camera_info_set(FL_GRAIN_INFO, (unsigned int)g);
-	fl_grain = (uint8_t)g;
+	if (g < 0 || g > FL_GRAIN_FULL)
+		return;
+	fl_choose_grain(fl_mode, (unsigned int)g);
+	fl_rows_show();
 }
 
 /* True in the modes where the menu greys the rows (ART, SCN, movie art). */
@@ -307,22 +415,29 @@ bool fl_mode_locked(void)
 	return fl_locked;
 }
 
+bool fl_no_looks(void)
+{
+	bool locked = fl_mode_locked();
+
+	return locked || fl_mode >= FL_MODES_N;
+}
+
 unsigned int fl_row_count(void)
 {
-	return FL_MENU_N;
+	return fl_list_n;
 }
 
 unsigned int fl_row_get(void)
 {
-	unsigned int v = (unsigned int)fw_camera_info_get(FL_MENU_INFO) & 0xFFFF;
+	unsigned int mode = fl_mode;
 
-	return v < FL_MENU_N ? v : 0;
+	return mode < FL_MODES_N ? fl_row_of[mode] : 0;
 }
 
 void fl_row_set(unsigned int v)
 {
-	fw_camera_info_set(FL_MENU_INFO, v);
-	fl_menu = (uint8_t)v;	/* the next build, not the next poll */
+	fl_choose_look(fl_mode, v);
+	fl_rows_show();
 }
 
 const char *fl_row_label(unsigned int v)
@@ -351,6 +466,7 @@ static struct {
 	struct {
 		volatile int8_t stock[FL_TONES], used[FL_TONES];
 		volatile int8_t grad;		/* local +0x1F */
+		volatile uint8_t picture;	/* local +0x25 */
 		volatile uint8_t l29, tcp;	/* local +0x29, +0x2B: the curve selector's gate */
 		volatile uint32_t curve;	/* curve block +0xE0 */
 		volatile uint32_t sharp;	/* curve block +0x4C: coring low, strength high */
@@ -375,28 +491,6 @@ static int32_t fl_q12(int32_t a)
 static int32_t fl_abs(int32_t v)
 {
 	return v < 0 ? -v : v;
-}
-
-/* a / FL_FULL, rounding half away from zero */
-static int32_t fl_part(int32_t a)
-{
-	return a >= 0 ? (a + FL_FULL / 2) / FL_FULL : -((-a + FL_FULL / 2) / FL_FULL);
-}
-
-/* The look's matrix at `strength` of 100: I + (L - I) x s, each row's rounding in its diagonal. */
-static void fl_blend(int16_t *out, const int16_t *l, int strength)
-{
-	for (unsigned int r = 0; r < 3; r++) {
-		int32_t sum = 0;
-
-		for (unsigned int c = 0; c < 3; c++) {
-			int32_t unit = r == c ? 4096 : 0;
-
-			out[3 * r + c] = (int16_t)(unit + fl_part((l[3 * r + c] - unit) * strength));
-			sum += out[3 * r + c];
-		}
-		out[4 * r] = (int16_t)(out[4 * r] + 4096 - sum);
-	}
 }
 
 /*
@@ -451,11 +545,11 @@ static bool fl_unit_rows(const volatile int16_t *m)
 }
 
 /* Both builders leave the same block layout (firmware.toml img_curve_build, img_curve_build89). */
-static void fl_apply(void *blk, void *ctrl, unsigned int look, int strength)
+static void fl_apply(void *blk, void *ctrl, unsigned int look)
 {
 	volatile int16_t *m = (volatile int16_t *)((uint8_t *)blk + FL_MAT);
 	uint8_t mode = ctrl ? oly_rd8((uint32_t)ctrl + 0x9B) : 0xFF;
-	int16_t in[9], out[9], l[9];
+	int16_t in[9], out[9];
 
 	fl_st.calls++;
 	if (!ctrl || !preview_own(ctrl))	/* or the look tag takes it for live view */
@@ -463,14 +557,13 @@ static void fl_apply(void *blk, void *ctrl, unsigned int look, int strength)
 	fl_st.mode[mode < FL_MODES - 1 ? mode : FL_MODES - 1]++;
 	for (unsigned int i = 0; i < 9; i++)
 		fl_st.stock[i] = in[i] = m[i];
-	if (look == FL_OFF && fl_has_row)
+	if (look == FL_OFF)
 		return;
 	if (!fl_unit_rows(m)) {
 		fl_st.skipped++;
 		return;
 	}
-	fl_blend(l, fl_tab[look].mat, strength);
-	if (!fl_compose(out, l, in)) {
+	if (!fl_compose(out, fl_tab[look].mat, in)) {
 		fl_st.range++;
 		return;
 	}
@@ -498,66 +591,79 @@ uint32_t fl_live_builds(void)
 bool fl_raw_key(int dir)
 {
 	unsigned int seen = fl_raw_allowed() ? osdname_dialog_seen() : 0;
+	unsigned int picks = fl_list_n + 1u;	/* current, then the list */
 
 	if (fl_logging)
 		oly_log("arrow %d: dialog %02x", dir, seen);
 	if (seen != OSDNAME_DIALOG)
 		return false;
-	fl_pick = (uint8_t)((fl_pick + FL_PICKS + (unsigned int)dir) % FL_PICKS);
+	fl_pick = (uint8_t)((fl_pick + picks + (unsigned int)dir) % picks);
 	return true;
 }
 
-/* The row value the builds take: the dialog's pick over the setting. */
-static unsigned int fl_row_used(void)
+/* The look of a picture mode (the work block's number), the dialog's pick over it. */
+static unsigned int fl_look_of(unsigned int mode)
 {
 	unsigned int pick = fl_pick;
 
-	return pick ? pick - 1u : fl_menu;
-}
-
-static unsigned int fl_cur(void)
-{
-	uint32_t v = (uint32_t)fl_look;
-
-	if (fl_has_row)
-		return fl_slot_look(fl_menu);
-
-	return v < MAIN_FILM_N ? v : FL_DEFAULT;
-}
-
-/* The look and its strength for one build, read once. */
-static unsigned int fl_cur_at(int *strength)
-{
-	*strength = fl_has_row ? fl_strength : FL_FULL;
 	if (!fl_has_row)
-		return fl_cur();
-	return fl_locked ? FL_OFF : fl_slot_look(fl_row_used());
+		return (uint32_t)fl_look < MAIN_FILM_N ? (unsigned int)fl_look : FL_DEFAULT;
+	if (fl_locked)
+		return FL_OFF;
+	if (pick)
+		return fl_slot_look(pick - 1u);
+	/* setting 175 rules out the modes without looks, which the work block may number like Natural */
+	return mode < FL_MODES_N && fl_mode < FL_MODES_N ? fl_slot_look(fl_row_of[mode]) : FL_OFF;
 }
 
+static unsigned int fl_grain_with(unsigned int mode, unsigned int look)
+{
+	return fl_has_row && look != FL_OFF && mode < FL_MODES_N && fl_mode < FL_MODES_N ? fl_grain_of[mode] : 0;
+}
+
+/* Before the still is built, so with no work block: the mode set now. */
 unsigned int fl_grain_level(void)
 {
-	int strength;
+	unsigned int mode = fl_mode;
 
-	return fl_has_row && fl_graintexture && fl_cur_at(&strength) != FL_OFF ? fl_grain : 0;
+	return fl_graintexture ? fl_grain_with(mode, fl_look_of(mode)) : 0;
 }
 
-/* Puts the look's tone into the local block; saved gets the camera's values. */
-static void fl_tone_set(volatile int8_t *local, unsigned int look, int strength, int8_t *saved,
-			unsigned int live)
+/* The look of the last build, for the upload of the same pass (img_exec's semaphore covers both). */
+static struct {
+	volatile uint32_t ctrl;	/* 0: none */
+	volatile uint8_t mode, look;
+} fl_built;
+
+/* What the builder sees in place of the camera's, and what goes back after it. */
+struct fl_work {
+	int8_t tone[FL_TONES], gradation;
+	uint8_t picture;
+};
+
+/* Puts the look's tone into the local block, over the picture mode Natural; saved gets the camera's values. */
+static void fl_tone_set(volatile int8_t *local, unsigned int look, struct fl_work *saved, unsigned int live)
 {
+	saved->gradation = local[FL_WORK_GRADATION];
+	saved->picture = (uint8_t)local[FL_WORK_PICTURE];
 	for (unsigned int i = 0; i < FL_TONES; i++) {
 		int8_t cur = local[fl_tone_at[i]], want = fl_tab[look].tone[i];
 
-		saved[i] = cur;
-		if (!(look == FL_OFF && fl_has_row) && cur >= FL_TONE_MIN &&
-		    cur <= FL_TONE_MAX && want >= FL_TONE_MIN && want <= FL_TONE_MAX)
-			local[fl_tone_at[i]] = (int8_t)(cur + fl_part((want - cur) * strength));
+		saved->tone[i] = cur;
+		if (look != FL_OFF)
+			local[fl_tone_at[i]] = want >= FL_TONE_MIN && want <= FL_TONE_MAX ? want : 0;
 		fl_st.tone[live].stock[i] = cur;
 		fl_st.tone[live].used[i] = local[fl_tone_at[i]];
 	}
-	fl_st.tone[live].grad = local[0x1F];
+	fl_st.tone[live].grad = saved->gradation;
+	fl_st.tone[live].picture = saved->picture;
 	fl_st.tone[live].l29 = (uint8_t)local[0x29];
 	fl_st.tone[live].tcp = (uint8_t)local[0x2B];
+	if (look == FL_OFF)
+		return;
+	if (saved->gradation == 1 || saved->gradation == -1)	/* High Key, Low Key; Auto stays */
+		local[FL_WORK_GRADATION] = 0;
+	local[FL_WORK_PICTURE] = FL_NATURAL;
 }
 
 #define FL_IMG_PARAM 0x3Cu	/* ctrl: pointer to IMG_PARAM (docs/ep2-port.md, Hook points) */
@@ -567,13 +673,13 @@ static void fl_tone_set(volatile int8_t *local, unsigned int look, int strength,
 /* Scales R and B of the builder's white balance gains before the stock builder reads them
  * (FUN_6f1fed89); fl_wb_restore puts them back, so nothing compounds if IMG_PARAM is reused.
  * Returns the IMG_PARAM address, or 0 if nothing was changed. */
-static uint32_t fl_wb_set(void *ctrl, unsigned int look, int strength, uint16_t saved[2])
+static uint32_t fl_wb_set(void *ctrl, unsigned int look, uint16_t saved[2])
 {
-	int32_t pr, pb, wr = fl_wbr + fl_tab[look].warmth[0], wb = fl_wbb + fl_tab[look].warmth[1];
+	int32_t wr = fl_wbr + fl_tab[look].warmth[0], wb = fl_wbb + fl_tab[look].warmth[1];
 	uint32_t ip;
 	volatile uint16_t *r, *b;
 
-	if (!ctrl || (!wr && !wb) || (look == FL_OFF && fl_has_row))
+	if (!ctrl || (!wr && !wb) || look == FL_OFF)
 		return 0;
 	ip = oly_rd32((uint32_t)ctrl + FL_IMG_PARAM);
 	if ((ip >> 28) != 6 || (ip & 1)) {	/* RAM, 16-bit aligned */
@@ -584,11 +690,9 @@ static uint32_t fl_wb_set(void *ctrl, unsigned int look, int strength, uint16_t 
 	b = (volatile uint16_t *)(ip + FL_WB_B);
 	saved[0] = *r;
 	saved[1] = *b;
-	pr = fl_part(wr * strength);	/* per thousand, at this strength */
-	pb = fl_part(wb * strength);
 	{
-		int32_t nr = saved[0] + (int32_t)saved[0] * pr / 1000;
-		int32_t nb = saved[1] + (int32_t)saved[1] * pb / 1000;
+		int32_t nr = saved[0] + (int32_t)saved[0] * wr / 1000;	/* per thousand */
+		int32_t nb = saved[1] + (int32_t)saved[1] * wb / 1000;
 
 		*r = (uint16_t)(nr < 0 ? 0 : nr > 0xFFFF ? 0xFFFF : nr);
 		*b = (uint16_t)(nb < 0 ? 0 : nb > 0xFFFF ? 0xFFFF : nb);
@@ -611,17 +715,16 @@ static void fl_wb_restore(uint32_t ip, const uint16_t saved[2])
 
 /* The look's Highlight and Shadow on the curve the stock builder chose. The builder writes the
    pointer anew each time, so nothing compounds. */
-static void fl_curve(void *blk, unsigned int look, int strength, unsigned int live)
+static void fl_curve(void *blk, unsigned int look, unsigned int live)
 {
 	static uint16_t made[2][TONECURVE_N];	/* apart: a still's build may break into live view's */
 	volatile uint32_t *word = (volatile uint32_t *)((uint8_t *)blk + FL_CURVE);
-	int32_t h = fl_part(fl_tab[look].curve[0] * strength);
-	int32_t s = fl_part(fl_tab[look].curve[1] * strength);
+	int32_t h = fl_tab[look].curve[0], s = fl_tab[look].curve[1];
 	const volatile uint16_t *stock;
 	const uint16_t *ours;
 	uint32_t at, psw;
 
-	if (!fl_tonecurve || (!h && !s) || (look == FL_OFF && fl_has_row))
+	if (!fl_tonecurve || (!h && !s) || look == FL_OFF)
 		return;
 	at = *word;
 	if ((at >> 28) != 6 || (at & 1)) {	/* RAM, 16-bit aligned */
@@ -645,17 +748,23 @@ static void fl_curve(void *blk, unsigned int look, int strength, unsigned int li
 }
 
 static void fl_after(void *blk, void *ctrl, volatile int8_t *local, unsigned int look,
-		     int strength, const int8_t *saved, unsigned int live)
+		     const struct fl_work *saved, unsigned int live)
 {
 	for (unsigned int i = 0; i < FL_TONES; i++)
-		local[fl_tone_at[i]] = saved[i];
+		local[fl_tone_at[i]] = saved->tone[i];
+	local[FL_WORK_GRADATION] = saved->gradation;
+	local[FL_WORK_PICTURE] = (int8_t)saved->picture;
 	fl_st.tone[live].curve = oly_rd32((uint32_t)blk + 0xE0);
 	fl_st.tone[live].sharp = oly_rd32((uint32_t)blk + 0x4C);
-	fl_apply(blk, ctrl, look, strength);
-	fl_curve(blk, look, strength, live);
+	fl_apply(blk, ctrl, look);
+	fl_curve(blk, look, live);
+	fl_built.ctrl = 0;
+	fl_built.look = (uint8_t)look;
+	fl_built.mode = ctrl ? oly_rd8((uint32_t)ctrl + 0x9B) : 0;
+	fl_built.ctrl = (uint32_t)ctrl;
 }
 
-/* The last still's look, strength and grain (a byte each), and the stills whose EXIF is to come. */
+/* The last still's look and grain (a byte each), and the stills whose EXIF is to come. */
 static volatile uint32_t fl_shot;
 static volatile uint32_t fl_shots;
 static volatile uint32_t fl_exif_named;	/* for the log */
@@ -666,9 +775,9 @@ static uint32_t fl_developed;
 
 /* The picture is developed in modes 1 and 0 or by grain.c's own pass, the last of them being the one kept; the
    camera's mode 4 pass, one per photo, comes up to 1.5 s later, when the panel may have changed a setting (camera test 88). */
-static void fl_note_still(const void *ctrl, unsigned int look, int strength)
+static void fl_note_still(const void *ctrl, unsigned int look, unsigned int grain)
 {
-	unsigned int grain, mode;
+	unsigned int mode;
 	uint32_t psw, shot;
 
 	if (!ctrl || preview_own(ctrl))		/* the preview's develop is no photo */
@@ -676,8 +785,7 @@ static void fl_note_still(const void *ctrl, unsigned int look, int strength)
 	mode = oly_rd8((uint32_t)ctrl + 0x9B);
 	if (mode > 1 && mode != FL_PASS_LAST)
 		return;
-	grain = fl_has_row && look != FL_OFF ? fl_grain : 0;
-	shot = look | (uint32_t)strength << 8 | (uint32_t)grain << 16;
+	shot = look | (uint32_t)grain << 8;
 	if (mode != FL_PASS_LAST || grain_own(ctrl)) {
 		fl_developed = shot | FL_NOTED;
 		return;
@@ -696,20 +804,18 @@ static void fl_note_still(const void *ctrl, unsigned int look, int strength)
 static unsigned int fl_build(void *blk, void *ctrl, unsigned int work)
 {
 	volatile int8_t *local = (volatile int8_t *)work;
-	int strength;
-	unsigned int look = fl_cur_at(&strength);
-	int8_t saved[FL_TONES];
+	unsigned int mode = (uint8_t)local[FL_WORK_PICTURE], look = fl_look_of(mode), grain = fl_grain_with(mode, look);
+	struct fl_work saved;
 	unsigned int r;
-
 	uint16_t wb[2];
 	uint32_t ip;
 
-	fl_tone_set(local, look, strength, saved, 0);
-	ip = fl_wb_set(ctrl, look, strength, wb);
+	fl_tone_set(local, look, &saved, 0);
+	ip = fl_wb_set(ctrl, look, wb);
 	r = OLY_ORIG(img_curve_build)(blk, ctrl, work);
 	fl_wb_restore(ip, wb);
-	fl_after(blk, ctrl, local, look, strength, saved, 0);
-	fl_note_still(ctrl, look, strength);
+	fl_after(blk, ctrl, local, look, &saved, 0);
+	fl_note_still(ctrl, look, grain);
 	return r;
 }
 OLY_HOOK(img_curve_build, fl_build);
@@ -718,24 +824,19 @@ OLY_HOOK(img_curve_build, fl_build);
 static unsigned int fl_build89(void *blk, void *ctrl, unsigned int work)
 {
 	volatile int8_t *local = (volatile int8_t *)work;
-	int strength;
-	unsigned int look = fl_cur_at(&strength);
-	int8_t saved[FL_TONES];
-	unsigned int r;
-
-	fl_st.calls89++;
-	if (fl_pick) {	/* live view is back: the pick was for developing */
-		fl_pick = 0;
-		look = fl_cur_at(&strength);
-	}
+	struct fl_work saved;
+	unsigned int look, r;
 	uint16_t wb[2];
 	uint32_t ip;
 
-	fl_tone_set(local, look, strength, saved, 1);
-	ip = fl_wb_set(ctrl, look, strength, wb);
+	fl_st.calls89++;
+	fl_pick = 0;	/* live view is back: the pick was for developing */
+	look = fl_look_of((uint8_t)local[FL_WORK_PICTURE]);
+	fl_tone_set(local, look, &saved, 1);
+	ip = fl_wb_set(ctrl, look, wb);
 	r = OLY_ORIG(img_curve_build89)(blk, ctrl, work);
 	fl_wb_restore(ip, wb);
-	fl_after(blk, ctrl, local, look, strength, saved, 1);
+	fl_after(blk, ctrl, local, look, &saved, 1);
 	return r;
 }
 OLY_HOOK(img_curve_build89, fl_build89);
@@ -743,21 +844,22 @@ OLY_HOOK(img_curve_build89, fl_build89);
 /* The look's tint on the tables the camera has just loaded. */
 static void fl_toning(const void *ctrl)
 {
-	int strength;
 	unsigned int look;
 	uint32_t g;
 
 	if (!fl_toning_on || !ctrl || (oly_rd32((uint32_t)ctrl + 0x34) & FL_ART) ||
 	    grain_after_develop(ctrl) || preview_convert(ctrl))
 		return;
-	look = fl_cur_at(&strength);
-	if (!toning_any(fl_tab[look].toning, strength))
+	/* the look this pass was built with; a pass of another builder takes the mode set now */
+	look = fl_built.ctrl == (uint32_t)ctrl && fl_built.mode == oly_rd8((uint32_t)ctrl + 0x9B) ? fl_built.look :
+												   fl_look_of(fl_mode);
+	if (look == FL_OFF || !toning_any(fl_tab[look].toning, FL_FULL))
 		return;
 	g = oly_rd32(FW_CURVE_E4);
 	if ((g >> 28) != 6 || (g & 1))	/* 0: the pass loads no curve */
 		return;
 	toning_make((volatile uint32_t *)FW_CURVE_TABLES, (const volatile uint16_t *)g,
-		    fl_tab[look].toning, strength);
+		    fl_tab[look].toning, FL_FULL);
 	*(volatile uint32_t *)FW_CURVE_MARK = 0;
 	fl_st.toned++;
 }
@@ -781,10 +883,10 @@ static unsigned int fl_nr(void *blk, void *ctrl, unsigned int work)
 {
 	const volatile uint8_t *local = (const volatile uint8_t *)work;
 	unsigned int r = OLY_ORIG(nr_build)(blk, ctrl, work);
-	int thirds = fl_grain;
-	unsigned int band, code, keep;
+	unsigned int mode = local[FL_WORK_PICTURE], band, code, keep;
+	unsigned int thirds = fl_grain_with(mode, fl_look_of(mode));
 
-	if (thirds <= 0 || !fl_row_used() || fl_locked || oly_rd8((uint32_t)ctrl + 0x9B) > 1)
+	if (!thirds || oly_rd8((uint32_t)ctrl + 0x9B) > 1)
 		return r;
 	code = local[FL_NR_EXPOSE];
 	if (code == FL_NR_GRAINY || code == FL_NR_GRAINY_MOVIE)
@@ -794,7 +896,7 @@ static unsigned int fl_nr(void *blk, void *ctrl, unsigned int work)
 		thirds--;
 	/* 256ths of each layer's filtering to leave: the rest goes to the original share, as the
 	   camera's own Noise Filter Off moves it */
-	keep = (unsigned int)(FL_GRAIN_FULL - thirds) * 256u / FL_GRAIN_FULL;
+	keep = (FL_GRAIN_FULL - thirds) * 256u / FL_GRAIN_FULL;
 	for (unsigned int i = 0; i < sizeof(fl_nr_luma); i++) {
 		volatile uint8_t *l = (volatile uint8_t *)blk + fl_nr_luma[i];
 		volatile uint16_t *threshold = (volatile uint16_t *)l;
@@ -820,12 +922,11 @@ static unsigned int fl_put(char *d, unsigned int n, const char *s)
 	return n;
 }
 
-/* ImageDescription for a still: the longest, "CineStill 800T 100% Grain High", is 30 characters. */
+/* ImageDescription for a still: the longest, "CineStill 800T Grain High", is 25 characters. */
 static void fl_describe(char d[FL_DESC], uint32_t shot)
 {
 	static const char *const grains[FL_GRAIN_FULL + 1] = { "Off", "Low", "Med", "High" };
-	unsigned int look = shot & 0xFF, strength = shot >> 8 & 0xFF, n = 0;
-	char num[4], *p = num + 3;
+	unsigned int look = shot & 0xFF, n = 0;
 
 	for (unsigned int i = 0; i < FL_DESC; i++)
 		d[i] = 0;
@@ -833,16 +934,9 @@ static void fl_describe(char d[FL_DESC], uint32_t shot)
 		fl_put(d, 0, "OLYMPUS DIGITAL CAMERA         ");	/* as the camera has it */
 		return;
 	}
-	*p = 0;
-	do {
-		*--p = (char)('0' + strength % 10);
-		strength /= 10;
-	} while (strength && p > num);
 	n = fl_put(d, n, fl_tab[look].label);
-	n = fl_put(d, n, " ");
-	n = fl_put(d, n, p);
-	n = fl_put(d, n, "% Grain ");
-	fl_put(d, n, grains[shot >> 16 & 3]);
+	n = fl_put(d, n, " Grain ");
+	fl_put(d, n, grains[shot >> 8 & 3]);
 }
 
 /* The dialog's two lines: what the develop will take. */
@@ -851,8 +945,7 @@ static void fl_raw_text(const char *line[2])
 	static const char *const grains[FL_GRAIN_FULL + 1] = { "OFF", "LOW", "STD", "HIGH" };
 	static char first[FL_DESC], second[FL_DESC];
 	unsigned int pick = fl_pick, row = pick ? pick - 1u : fl_row_get();
-	unsigned int n, v = (unsigned int)fl_amount_get();
-	char num[4], *p = num + 3;
+	unsigned int n;
 	const char *name = fl_row_label(row);
 
 	for (n = 0; n < FL_DESC; n++)
@@ -877,17 +970,7 @@ static void fl_raw_text(const char *line[2])
 		line[1] = 0;
 		return;
 	}
-	if (!v) {
-		fl_put(second, 0, "STRENGTH OFF");
-		return;
-	}
-	*p = 0;
-	do {
-		*--p = (char)('0' + v % 10);
-		v /= 10;
-	} while (v && p > num);
-	n = fl_put(second, 0, p);
-	n = fl_put(second, n, "% GRAIN ");
+	n = fl_put(second, 0, "GRAIN ");
 	fl_put(second, n, grains[fl_grain_get()]);
 }
 
@@ -941,13 +1024,13 @@ bool fl_menu_up(struct osdname_screen *s)
 	return covered || fl_build_age() >= FL_STALE_US;
 }
 
-/* The tag's text, the name the menu row has: none with the look or its strength at OFF, in ART and
-   SCN, under the look panel, or when live view has stopped. */
+/* The tag's text, the name the menu row has: none with the look at OFF, in ART and
+   SCN and a picture mode without looks, under the look panel, or when live view has stopped. */
 static const char *fl_tag_text(void)
 {
 	unsigned int look;
 
-	if (fl_mode_locked() || panel_open() || !fl_amount_get())
+	if (fl_no_looks() || panel_open())
 		return 0;
 	if (fl_build_age() >= FL_STALE_US) {
 		fl_tag_stale++;
@@ -975,15 +1058,15 @@ static bool fl_dirmenu_pixels(unsigned int opaque)
 }
 
 /* Fn released on a shooting screen or, on the camera, in a menu. With Fn FUNCTION at OFF the camera
-   does nothing with the button, so outside a menu and ART or SCN it opens or closes the look panel or, without
-   one, picks the next entry of the FILM LOOK row, wrapping to OFF. */
+   does nothing with the button, so outside a menu, ART, SCN and the picture modes without looks it opens or closes the look panel or, without
+   one, picks the next look of the list for the current mode, wrapping to OFF. */
 static int fl_fn(void)
 {
 	int r = OLY_ORIG(fn_release)();
 
 	fl_fn_calls++;
 	fl_fn_setting = (unsigned int)fw_camera_info_get(FL_FN_INFO) & 0xFFFF;
-	if (fl_fn_setting != FL_FN_OFF || fl_mode_locked())
+	if (fl_fn_setting != FL_FN_OFF || fl_no_looks())
 		return r;
 	fl_fn_age = fl_build_age() / 1000u;
 	fl_fn_menu = fl_menu_up(&fl_fn_screen) ||
@@ -993,16 +1076,15 @@ static int fl_fn(void)
 	if (!fl_fn_menu && fl_panel && panel_ready()) {
 		panel_toggle();
 	} else if (!fl_fn_menu) {
-		unsigned int v = (unsigned int)fw_camera_info_get(FL_MENU_INFO) & 0xFFFF;
+		unsigned int v = fl_row_get() + 1u;
 
-		v = v + 1 < FL_MENU_N ? v + 1 : 0;
-		fw_camera_info_set(FL_MENU_INFO, v);
-		fl_menu = (uint8_t)v;	/* the next build, not the next poll */
+		v = v < fl_list_n ? v : 0;
+		fl_row_set(v);
 		fl_fn_steps++;
 		if (fl_name)
 			osdname_show(fl_tab[fl_slot_look(v)].label);
 	}
-	fl_fn_readback = (unsigned int)fw_camera_info_get(FL_MENU_INFO) & 0xFFFF;
+	fl_fn_readback = fl_row_get();
 	return r;
 }
 OLY_HOOK(fn_release, fl_fn);
@@ -1018,7 +1100,7 @@ static void fl_report(unsigned int n)
 {
 	oly_log("report %u: builds %u (modes 8/9 builder %u), applied %u", n, fl_st.calls,
 		       fl_st.calls89, fl_st.applied);
-	oly_log("  look %s", fl_tab[fl_cur()].id);
+	oly_log("  look %s", fl_tab[fl_look_of(fl_mode)].id);
 	oly_log("  exif named %u, waiting %u", fl_exif_named, fl_shots);
 	oly_log("  toned %u, slowest %u us", fl_st.toned, fl_st.toned_us);
 	oly_log("  skipped %u, out of range %u", fl_st.skipped, fl_st.range);
@@ -1047,6 +1129,7 @@ static void fl_report(unsigned int n)
 			       fl_st.tone[i].used[0], fl_st.tone[i].used[1], fl_st.tone[i].used[2]);
 		oly_log("  %s gradation %d, ucTcp %u, local+29 %u", what, fl_st.tone[i].grad,
 			       fl_st.tone[i].tcp, fl_st.tone[i].l29);
+		oly_log("  %s picture mode %u in the work block", what, fl_st.tone[i].picture);
 		oly_log("  %s curve %08x, strength %u coring %u", what, fl_st.tone[i].curve,
 			       fl_st.tone[i].sharp >> 16, fl_st.tone[i].sharp & 0xFFFF);
 		oly_log("  %s curves made %u, bad pointer %u", what, fl_tc[i].made, fl_tc[i].bad);
@@ -1058,7 +1141,7 @@ static void fl_report(unsigned int n)
 	}
 }
 
-/* Writes the slots' names into the menu's text records: the number of tables written (or already
+/* Writes the names of the list's first eight looks into the menu's text records: the number of tables written (or already
    right). A table whose eight entries do not point at eight records in a row is not ours. */
 static unsigned int fl_names_sync(void)
 {
@@ -1077,7 +1160,7 @@ static unsigned int fl_names_sync(void)
 			continue;
 		for (k = 0; k < FL_SLOTS; k++) {
 			volatile uint16_t *r = (volatile uint16_t *)(first + FL_REC * k);
-			const char *name = fl_tab[fl_slot_look(k + 1)].menu;
+			const char *name = k + 1 < fl_list_n ? fl_tab[fl_list[k + 1]].menu : "-";
 			unsigned int n;
 
 			for (n = 0; name[n]; n++)
@@ -1093,13 +1176,8 @@ static unsigned int fl_names_sync(void)
 /* What the builds use, from the camera's settings. */
 static void fl_settings_read(void)
 {
-	unsigned int v = fl_info(FL_MENU_INFO);
-
 	fl_mode_locked();	/* first: no build sees a look in ART or SCN before the lock */
-	fl_strength = (uint8_t)fl_amount_get();
-	fl_grain = (uint8_t)fl_grain_get();
-	if (v < FL_MENU_N)
-		fl_menu = (uint8_t)v;
+	fl_mode_read();
 }
 
 /* For camera tests: each change of what the screen holds of the dialog, and of its pick. */
@@ -1134,9 +1212,8 @@ static void fl_wait(void)
 /* Reads the settings and writes the names; logs new values. */
 static void fl_menu_poll(void)
 {
-	static uint8_t logged, strength = FL_FULL, grain, locked;
+	static uint8_t mode = 0xFF, row, grain, locked;
 	static uint32_t calls;
-	unsigned int v;
 
 	fl_names_sync();
 	if (calls != fl_fn_calls) {
@@ -1152,17 +1229,13 @@ static void fl_menu_poll(void)
 			       (unsigned int)fl_fn_ui_half);
 	}
 	fl_settings_read();
-	if (strength != fl_strength || grain != fl_grain || locked != fl_locked) {
-		strength = fl_strength;
-		grain = fl_grain;
-		locked = fl_locked;
-		oly_log("strength %u, grain %u/3, locked %u", strength, grain, locked);
-	}
-	v = fl_info(FL_MENU_INFO);
-	if (v >= FL_MENU_N || v == logged)
+	if (mode == fl_mode && row == fl_row_get() && grain == fl_grain_get() && locked == fl_locked)
 		return;
-	logged = (uint8_t)v;
-	oly_log("menu value %u: look %s", v, fl_tab[fl_slot_look(v)].id);
+	mode = fl_mode;
+	row = (uint8_t)fl_row_get();
+	grain = (uint8_t)fl_grain_get();
+	locked = fl_locked;
+	oly_log("picture mode %u: look %s, grain %u/3, locked %u", mode, fl_tab[fl_slot_look(row)].id, grain, locked);
 }
 
 /* The log may go to the card. */
@@ -1251,11 +1324,15 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	fl_has_row = oly_rd32(FW_MENU_SCREEN) == FL_MENU_STATES &&
 		     (oly_rd32(FL_MENU_COUNT) & 0xFFFF) == FL_MENU_N;
 	oly_log("menu FILM LOOK row %u", (unsigned int)fl_has_row);
-	if (fl_has_row)
+	if (fl_has_row) {	/* before the hooks: a shot may follow switch-on at once */
+		fl_list_make();
+		fl_choices_load();
+		oly_log("looks offered %u, choices kept %u (0 none, 1 found, 2 no place)", fl_list_n - 1u,
+			(unsigned int)fl_kept_state);
 		oly_log("menu names written to %u tables", fl_names_sync());
-	if (fl_has_row)
-		fl_settings_read();	/* before the hooks: a shot may follow switch-on at once */
-	look = fl_cur();
+		fl_settings_read();
+	}
+	look = fl_look_of(fl_mode);
 	t = fl_tab[look].tone;
 	oly_log("look %s (%s), matrix Q12:", fl_tab[look].label, fl_tab[look].id);
 	fl_mat_log("L", fl_tab[look].mat);
@@ -1293,6 +1370,8 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 		osdname_dialog(fl_raw_allowed, fl_raw_text);
 		osdname_start();
 	}
+	if (fl_has_row)		/* without the hook the panel works, only the menu's two rows do not */
+		oly_log("hook camera_info_set install %d", oly_hook_install(&oly_hook_camera_info_set));
 	if (fl_has_row) {	/* without it the look is filmlook.look and Fn stays the camera's */
 		int fn = oly_hook_install(&oly_hook_fn_release);
 

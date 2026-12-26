@@ -26,7 +26,7 @@ struct osdname_tag_counts {
 void osdname_tag_counts(struct osdname_tag_counts *c);
 /* Shows s, which must stay valid, for a moment. Safe in the Fn hook: it only notes the request. */
 void osdname_show(const char *s);
-/* Shows three lines until osdname_hide or a menu. All must stay valid while they are shown. */
+/* Shows two or three lines (bottom may be NULL) until osdname_hide or a menu. All must stay valid while they are shown. */
 void osdname_pin(const char *top, const char *middle, const char *bottom);
 /* Takes the text off. Safe in a hook: it only notes the request. */
 void osdname_hide(void);

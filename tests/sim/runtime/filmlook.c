@@ -7,6 +7,7 @@
 #define oly_hookwrap_exif_serialize filmlook_hookwrap_exif_serialize
 #include "../../../plugin/filmlook/main.c"
 #include "../../../plugin/filmlook/grain.c"
+#include "../../../plugin/filmlook/kept.c"
 #include "../../../plugin/filmlook/lookfile.c"
 #include "../../../plugin/filmlook/tonecurve.c"
 #include "../../../plugin/filmlook/toning.c"
@@ -90,21 +91,50 @@ unsigned int sim_names_sync(void)
 	return fl_names_sync();
 }
 
-/* The row as plugin_main found it and its value v: a later scenario's sim_boot cleared both, and
-   without them a build takes filmlook.look at full strength, whatever the panel shows. */
+/* The list a card file with these eight slot lines gives. */
+static void sim_list(void)
+{
+	fl_slot1 = 1, fl_slot2 = 8, fl_slot3 = 22, fl_slot4 = 3;
+	fl_slot5 = 5, fl_slot6 = 12, fl_slot7 = 13, fl_slot8 = 24;
+	fl_list_make();
+}
+
+/* The menu's rows as plugin_main found them and look v of the list picked for the current mode: a later scenario's
+   sim_boot cleared both, and without them a build takes filmlook.look. */
 void sim_row(unsigned int v)
 {
 	fl_has_row = 1;
-	fl_menu = (uint8_t)v;
+	if (fl_list_n < 2)
+		sim_list();
+	fl_mode_read();
+	fl_row_set(v);
 }
 
-/* The looks as a boot without FILMFX.LKS leaves them, and slot 2 back to Velvia: for scenarios that
+void sim_grain_pick(unsigned int thirds)
+{
+	fl_choose_grain(fl_mode, thirds);
+	fl_rows_show();
+}
+
+/* The looks as a boot without FILMFX.LKS leaves them: for scenarios that
    call into the plugin without booting it (sim_boot clears the table). */
 void sim_looks(void)
 {
-	fl_slot2 = 8;
 	fl_panel = 1;
 	fl_looks_load();
+	sim_list();
+}
+
+int sim_tone_of(unsigned int look)
+{
+	int t = main_film_tones[look][1];
+
+	return t == 127 ? 0 : t;
+}
+
+unsigned int sim_look_count(void)
+{
+	return fl_list_n - 1u;
 }
 
 /* What the tag says now; NULL for no tag. */
@@ -128,13 +158,13 @@ const char *sim_dialog_line(unsigned int l)
 }
 
 /* fl_curve on a stand-in curve block, with CineStill 800T (Highlight -3.5, Shadow +0.5): the block
-   points at a curve of ours, the same one for the same input, another at another strength, and stays
+   points at a curve of ours, the same one for the same input, and stays
    the camera's where there is nothing to do. 0, or the number of the first thing wrong. */
 int sim_tonecurve(void)
 {
 	static uint16_t stock[TONECURVE_N] __attribute__((aligned(4)));
 	static uint32_t blk[65];
-	uint32_t *word = &blk[FL_CURVE / 4], full, again, half;
+	uint32_t *word = &blk[FL_CURVE / 4], full, again;
 	const uint16_t *got;
 
 	sim_looks();
@@ -144,34 +174,27 @@ int sim_tonecurve(void)
 	    fl_tab[1].curve[1])
 		return 1;
 	*word = (uint32_t)stock;
-	fl_curve(blk, 13, FL_FULL, 0);
+	fl_curve(blk, 13, 0);
 	full = *word;
 	got = (const uint16_t *)full;
 	if (full == (uint32_t)stock || got[0] || got[TONECURVE_N - 1] != TONECURVE_MAX ||
 	    got[192] >= stock[192] || got[64] >= stock[64])
 		return 2;
 	*word = (uint32_t)stock;
-	fl_curve(blk, 13, FL_FULL, 1);
+	fl_curve(blk, 13, 1);
 	again = *word;
 	if (again != full)
 		return 3;
 	*word = (uint32_t)stock;
-	fl_curve(blk, 13, FL_FULL / 2, 1);
-	half = *word;
-	got = (const uint16_t *)half;
-	if (half == full || half == (uint32_t)stock || got[192] >= stock[192] ||
-	    got[192] <= ((const uint16_t *)full)[192])
-		return 4;
-	*word = (uint32_t)stock;
-	fl_curve(blk, 1, FL_FULL, 0);	/* a look with no curve */
-	fl_curve(blk, 13, 0, 0);	/* strength OFF */
+	fl_curve(blk, 1, 0);	/* a look with no curve */
+	fl_curve(blk, FL_OFF, 0);
 	fl_tonecurve = 0;
-	fl_curve(blk, 13, FL_FULL, 0);
+	fl_curve(blk, 13, 0);
 	fl_tonecurve = 1;
 	if (*word != (uint32_t)stock)
 		return 5;
 	*word = 0;
-	fl_curve(blk, 13, FL_FULL, 0);
+	fl_curve(blk, 13, 0);
 	return *word ? 6 : 0;
 }
 
@@ -183,7 +206,7 @@ void *sim_grain_ctrl(void)
 }
 
 /* fl_toning with Velvia (shadows +15, -11, +15) on a stand-in gamma curve: the three tables tinted and
-   the mark cleared; left alone with no toning, strength OFF, an art filter pass, no curve and the
+   the mark cleared; left alone with no toning, an art filter pass, no curve and the
    option off. 0, or the number of the first thing wrong. */
 int sim_toning(void)
 {
@@ -194,7 +217,6 @@ int sim_toning(void)
 
 	sim_looks();
 	sim_row(2);	/* slot 2: Velvia */
-	fl_strength = FL_FULL;
 	fl_locked = 0;
 	for (unsigned int i = 0; i < TONING_N; i++)
 		g[i] = (uint16_t)(i * TONING_MAX / (TONING_N - 1u));
@@ -215,9 +237,6 @@ int sim_toning(void)
 	fl_toning_on = 0;
 	fl_toning(ctrl);
 	fl_toning_on = 1;
-	fl_strength = 0;
-	fl_toning(ctrl);
-	fl_strength = FL_FULL;
 	/* the preview's convert: the look is in the picture */
 	sim_preview_converts = true;
 	fl_toning(ctrl);
@@ -240,8 +259,28 @@ int sim_toning(void)
 	sim_row(2);
 	((uint8_t *)gr_st.sub)[0x9B] = 4;	/* the develop is a pass like the camera's */
 	fl_toning(gr_st.sub);
+	if (t[64] == 7 || *mark)
+		return 4;
+	/* the pass's own build counts, not what is set by now; another pass goes by the setting */
+	for (unsigned int i = 0; i < 3 * TONING_N; i++)
+		t[i] = 7;
+	*mark = 1;
+	fl_built.ctrl = (uint32_t)ctrl;
+	fl_built.mode = ((uint8_t *)ctrl)[0x9B];
+	fl_built.look = FL_OFF;
+	fl_toning(ctrl);
+	if (t[64] != 7 || *mark != 1)
+		return 5;
 	sim_row(0);
-	return t[64] == 7 || *mark ? 4 : 0;
+	fl_built.look = 8;
+	fl_built.mode ^= 1;
+	fl_toning(ctrl);
+	if (t[64] != 7 || *mark != 1)
+		return 6;
+	fl_built.mode ^= 1;
+	fl_toning(ctrl);
+	fl_built.ctrl = 0;
+	return t[64] == 7 || *mark ? 7 : 0;
 }
 
 void sim_graincap(int on)
@@ -249,39 +288,23 @@ void sim_graincap(int on)
 	fl_graincap = on;
 }
 
-/* Every look at every strength the panel offers, over the camera matrix m: the blended matrix is
-   I + (L - I) x s to the nearest step (the diagonal also takes its row's rounding) with rows of
-   4096, it composes within FL_LIMIT to rows of 0x80, and the tones are ones fl_tone_set knows.
-   0, or the number of the first thing wrong. */
-int sim_strengths(const int16_t *m)
+/* Every look over the camera matrix m: it composes within FL_LIMIT to rows of 0x80, and its tones are ones
+   fl_tone_set knows. 0, or the number of the first thing wrong. */
+int sim_every_look(const int16_t *m)
 {
 	for (unsigned int look = 0; look < MAIN_FILM_N; look++) {
+		int16_t out[9];
+
 		for (unsigned int i = 0; i < FL_TONES; i++) {
 			int t = main_film_tones[look][i];
 
 			if (t != 127 && (t < FL_TONE_MIN || t > FL_TONE_MAX))
 				return 1;
 		}
-		for (int s = 0; s <= FL_FULL; s += FL_STEP) {
-			int16_t b[9], out[9];
-
-			fl_blend(b, main_film_mat[look], s);
-			for (unsigned int i = 0; i < 9; i++) {
-				int32_t unit = i % 4 ? 0 : 4096;
-				int32_t off = 100 * b[i] - 100 * unit - (main_film_mat[look][i] - unit) * s;
-				int32_t most = i % 4 ? 50 : 150;
-
-				if (off > most || off < -most)
-					return 2;
-			}
-			for (unsigned int r = 0; r < 3; r++)
-				if (b[3 * r] + b[3 * r + 1] + b[3 * r + 2] != 4096)
-					return 3;
-			if (!fl_compose(out, b, m))
-				return 4;
-			if (!fl_unit_rows(out))
-				return 5;
-		}
+		if (!fl_compose(out, main_film_mat[look], m))
+			return 4;
+		if (!fl_unit_rows(out))
+			return 5;
 	}
 	return 0;
 }
@@ -614,7 +637,7 @@ static bool sim_dlg_up(void)
 static void sim_dlg_text(const char *line[2])
 {
 	line[0] = sim_dlg_first;
-	line[1] = "100% GRAIN LOW";
+	line[1] = "GRAIN LOW";
 }
 
 #define SIM_BUTTONS 207u	/* their left edge */
@@ -692,13 +715,13 @@ int sim_osdtask(void)
 	osdname_show("Velvia 50");
 	sim_run(sim_step_name);
 
-	osdname_pin("<Portra 400>", " STRENGTH 100% ", " GRAIN OFF ");
+	osdname_pin("<Portra 400>", " MIDDLE ", " GRAIN OFF ");
 	sim_run(sim_step_pin);
 
 	osdname_show("Cinestill 800T");
 	sim_run(sim_step_next);
 
-	osdname_pin("<Portra 400>", " STRENGTH 100% ", " GRAIN OFF ");
+	osdname_pin("<Portra 400>", " MIDDLE ", " GRAIN OFF ");
 	sim_run(sim_step_menu);
 
 	sim_draw_both(false);
@@ -856,7 +879,7 @@ int sim_panel_paint(void)
 
 	for (unsigned int i = 0; i < 240 * OSD_PITCH; i++)
 		layer[i] = 0;
-	osd_new("<Portra 400>", " STRENGTH 100% ", "<GRAIN FULL>");
+	osd_new("<Portra 400>", " MIDDLE ", "<GRAIN FULL>");
 	if (osd_lines != 3 || osd_y(0) != OSD_Y - 2 * OSD_LINE_STEP || osd_y(2) != OSD_Y)
 		return 1;
 	if (osd_paint(true, true))
@@ -866,10 +889,10 @@ int sim_panel_paint(void)
 			return 3;
 	/* new texts in place, different lines in turn: a line's slot must alternate on its own */
 	static const char *const change[4][3] = {
-		{ "<PORTRA 400>", " STRENGTH 100% ", "<GRAIN OFF>" },
-		{ "<K64>", " STRENGTH 100% ", "<GRAIN OFF>" },
-		{ "<K64>", " STRENGTH 100% ", "<GRAIN LOW>" },
-		{ "<K64>", " STRENGTH 90% ", "<GRAIN LOW>" },
+		{ "<PORTRA 400>", " MIDDLE ", "<GRAIN OFF>" },
+		{ "<K64>", " MIDDLE ", "<GRAIN OFF>" },
+		{ "<K64>", " MIDDLE ", "<GRAIN LOW>" },
+		{ "<K64>", " OTHER ", "<GRAIN LOW>" },
 	};
 	for (unsigned int i = 0; i < 4; i++) {
 		const struct osdtext *was[3] = { osd_at[0][0], osd_at[1][0], osd_at[2][0] };

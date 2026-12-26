@@ -206,12 +206,12 @@ The result is a separate JPEG; the ORF stays as it was.
 
 Pick the look first, then develop. With Custom Menu B > Fn FUNCTION at OFF, the quick way is:
 
-1. In live view press Fn, set the look with LEFT and RIGHT (UP and DOWN for strength and grain), press OK.
+1. In live view press Fn, set the look with LEFT and RIGHT (UP and DOWN for the grain), press OK.
 2. Press Play and show a photo that has a RAW file.
 3. Press OK, choose RAW Data Edit and confirm.
-4. **Set the look back** before the next shot: it is the same setting the camera shoots with.
+4. **Set the look back** before the next shot: it is the same setting the camera shoots with, for the picture mode set now.
 
-Without the panel: MENU > Shooting Menu 1 > the Look, Strength and Grain rows, then steps 2 to 4.
+Without the panel: MENU > Shooting Menu 1 > the Look and Grain rows, then steps 2 to 4.
 
 - Needs the ORF. A look cannot be applied to a photo saved only as JPEG.
 - With the mode dial on ART or SCN the plugin does nothing, so a develop there gets no look.

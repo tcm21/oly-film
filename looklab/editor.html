@@ -328,7 +328,7 @@ for (const [button, kind] of [["xcube", "cube"], ["xxmp", "xmp"]])
       const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(await r.blob()), download: name });
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      p.textContent = `Downloaded ${name} (from the stock JPEG, FILM STRENGTH 100%).` + (left.length ? ` Not in it: ${left.join("; ")}.` : "");
+      p.textContent = `Downloaded ${name} (from the stock JPEG).` + (left.length ? ` Not in it: ${left.join("; ")}.` : "");
     } catch (e) {
       p.className = "warn";
       p.textContent = e.message;

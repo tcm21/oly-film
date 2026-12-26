@@ -44,6 +44,19 @@ returns = "void"
 args = ["d unsigned info", "d unsigned value"]
 note = "ret [d2,d3,a2,a3],20 at 0x6F3BDC89. The settings set by setting id, the camera_info_get pair: the E-P1's 0x6F39524F, matched by pen-ep-mods' E-P1 to E-P2 address table (method V); all 422 CALLs in block 0 use [d2,d3,a2,a3],0x14; the menu and Live Control use it, so the setting's side effects run. filmlook calls it from the Fn hook [static only]"
 
+[camera_info_set.hook]
+relocate = "f1 e6 83 1f 8c"
+note = "mov d1,a2; mov d0,d3; exthu d3; mov d3,d0: four whole instructions on registers. Every choice in the menu ends here, OK in a list (0x6F3BA55E) and OK on a page (0x6F40BF09) alike [static only]"
+
+[camera_setting_write]
+address = 0x6F3BCFCD
+saves = ["d2", "d3"]
+frame = 0xC
+evidence = "medium"
+returns = "unsigned"
+args = ["d unsigned info", "d unsigned value"]
+note = "ret [d2,d3],12. What camera_info_set ends in: only the values in RAM, the setting's own and the second one kept under tag 0x8B54, without the setting's side effects [static only]"
+
 [fn_release]
 address = 0x6F3E0C9A
 saves = []

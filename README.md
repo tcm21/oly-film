@@ -31,7 +31,7 @@ Their firmware images are not included and must not be redistributed.
   `looklab/`: the looks, `.cube` / XMP export and the editor (old name `ep2look`). `plugin/`, `sdk/`: the plugins
   and their runtime (each plugin: [Plugins](#plugins)).
 - `looks/`: the looks, one JSON file each, and their order (see [Looks](#looks)). `cardlooks/`: look files for the card only, not flashed.
-- `card/`: `FILMFX.CFG` with the E-P2's default slots, and `everyday/` (another slot choice).
+- `card/`: `FILMFX.CFG` with eight looks for the E-P2's list, and `everyday/` (another eight).
 - `tests/`: the pytest suite (see [Test](#test)). `docs/`: [E-P2 port notes](docs/ep2-port.md) (addresses and evidence), the [menu row map](docs/menurow.md), and the notes below.
 - `lumixfw/`: the Panasonic GF1 work, kept apart from the Olympus code: see the next section.
 - `docs/notes/`: the project notes: status of each camera, the camera-test log, how each feature works, what failed and what is open (start with [docs/notes/README.md](docs/notes/README.md)).
@@ -89,24 +89,31 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
 
 *One scene, shot once as RAW+JPEG with FILM LOOK off, then developed in the camera with RAW Data Edit: stock, Portra 400, Velvia 50, Tri-X 400 and Kodak Gold.*
 
+- **On the camera now is an older plugin** (test 93): one look, strength and grain for all picture modes, set by three rows in Shooting Menu 1.
+  The looks by picture mode below, without a strength, are in the code and tested in the simulator only
+  ([the plan](docs/notes/ep2/21-looks-by-picture-mode.md); its rows on the Picture Mode pages are not built yet).
 - **Plugin** (`plugin/filmlook/`): hooks the camera's tone curve and colour matrix and applies one of
   25 film looks to live view and JPEGs. With Fn FUNCTION set to OFF, the Fn button opens the look panel.
   It does nothing in the menus, at any level, or on the super control panel (tests 23, 27, 28). In ART and SCN, where
   the menu greys the film rows, there is no look and no grain, and Fn does nothing (test 38).
+- **A look for each picture mode:** Vivid, Natural, Muted and Portrait each have their own look and grain, picked in the camera
+  and kept over power-off (`kept.c`). First: Velvia, OFF, Portra 400 and Gold 200, grain OFF. Monotone, i-Enhance and Custom stay
+  as Olympus made them. A look is the same whichever mode picked it: the camera builds it on Natural, gradation Normal.
+- **The list of looks:** the up to eight that `filmlook.slot1` to `filmlook.slot8` in FILMFX.CFG name, or all 25 without such a line or
+  without the file. A mode whose look is not in the list has none, and has it again with a list that does.
 - **Highlight and Shadow** (camera test 53 passed from the card, test 56 flashed): a look's `"curve"` moves the camera's tone curve,
-  in live view and JPEGs, at the look's strength. Highlight + lifts the upper tones, Shadow + darkens the lower ones;
+  in live view and JPEGs. Highlight + lifts the upper tones, Shadow + darkens the lower ones;
   black and white stay. Looks with one: CineStill 800T, Vision3 250D, Reggie Portra, Reggie Superia.
   `filmlook.tonecurve=off` in FILMFX.CFG leaves the camera's curve. A look from the card can have one too (camera test 64).
 - **Split toning** (camera test 58 passed from the card, test 62 flashed): a look's `"toning"` tints the shadows or highlights, in live view
-  and JPEGs, at the look's strength. Looks with one: Ektachrome, Kodachrome, Velvia. `filmlook.toning=off` in FILMFX.CFG
+  and JPEGs. Looks with one: Ektachrome, Kodachrome, Velvia. `filmlook.toning=off` in FILMFX.CFG
   turns it off. A look from the card can have it too (camera test 64), and the editor shows and saves it (Color Grading, test 89).
-- **Look panel** (`panel.c`): three lines over live view: the look, the strength (OFF, 10 to 100%) and the grain (OFF,
-  LOW, STANDARD, HIGH). They are the three menu rows' settings, so changing one leaves the other two, and the camera
-  keeps them over power-off. UP and DOWN pick a line, LEFT and RIGHT change it, OK or Fn closes. While it is open the
+- **Look panel** (`panel.c`): two lines over live view: the look and the grain (OFF,
+  LOW, STANDARD, HIGH) of the picture mode set now. It does not open in a mode without looks. UP and DOWN pick a line, LEFT and RIGHT change it, OK or Fn closes. While it is open the
   camera does not get the arrows or OK. `filmlook.panel=off` brings back a step through the looks per press. Passed
   flashed with per-slot values (test 28); the settings version passed camera test 38.
 - **Look tag** (Dec 18; passed on the camera flashed, camera test 47): the look's short name stays at the bottom left of the
-  shooting screens, left of the shutter speed. None with the look or its strength at OFF, in ART and SCN, under the look
+  shooting screens, left of the shutter speed. None with the look at OFF, in ART and SCN, in a picture mode without looks, under the look
   panel, or on screens that are not shooting screens (`docs/notes/ep2/17-look-tag.md` has the rules). `filmlook.tag=off` in
   FILMFX.CFG removes it.
 - **Grain** (camera test 35 from the card, test 36 flashed): for JPEG stills the camera's noise filter keeps less of its brightness filtering,
@@ -121,20 +128,20 @@ and a FILMFX.LKS replaces looks with your own (camera test 39).
 - **Look name on screen** (with `filmlook.panel=off`): an Fn step shows the look's name over live view for 1.5 seconds (`filmlook.name=off` in
   FILMFX.CFG turns it off). Passed on the camera (test 20), with a very rare flicker;
   in playback it can stay up to 1.5 seconds.
-- **Menu rows** in Shooting Menu 1 (camera test 37): FILM LOOK (OFF and eight look slots; FILMFX.CFG
-  chooses which look sits in each slot), FILM STRENGTH (100% to 10%, OFF) and FILM GRAIN (OFF, LOW, STANDARD, HIGH).
-  After a RESET they are OFF, 100% and OFF. All three are greyed in ART and SCN. Up to test 36 the FILM LOOK row was in
+- **Menu rows** in Shooting Menu 1 (camera test 37): FILM LOOK (OFF and the first eight looks of the list)
+  and FILM GRAIN (OFF, LOW, STANDARD, HIGH) of the picture mode set now. The third, FILM STRENGTH, does nothing any more.
+  All three are greyed in ART and SCN. Up to test 36 the FILM LOOK row was in
   Custom Menu A (tests 11 to 14).
 - **Warmth** (camera test 40 passed from the card): a look's `"warmth": [R, B]` (per mille, -300 to 300) scales the camera's red and
-  blue white balance gains while the look is on, at the look's strength; `[38, 40]` is what G-M G-2 does. `filmlook.wbr` and
+  blue white balance gains while the look is on; `[38, 40]` is what G-M G-2 does. `filmlook.wbr` and
   `filmlook.wbb` in FILMFX.CFG add to it. A card look carries it as an optional field (`...|127,0,0|38,40`). The 12 flashed looks that had a recipe `wb_shift` have ten times it as `warmth` (Portra 400 `[20, -40]` and Kodak Gold `[30, -50]` were chosen on the camera in test 42, the other ten judged fine on it on Dec 21); the rest have none, and `wb_shift` is only the recipe's stored value. passed from the card (test 41); flashed, the warmth of every look matches the model (test 43, Dec 18). See `docs/ep2-port.md`, Hook points.
 - **Look name in the photo** (camera test 49 passed from the card, test 50 flashed): each photo's ImageDescription, the caption field,
-  gets the look, strength and grain it was made with (`Portra 400 100% Grain Low`; grain is Off, Low, Med or High), also
+  gets the look and grain it was made with (`Portra 400 Grain Low`; grain is Off, Low, Med or High), also
   on a RAW Data Edit. With the look OFF, and in ART and SCN, it keeps the camera's `OLYMPUS DIGITAL CAMERA`.
   `filmlook.exif=off` in FILMFX.CFG leaves the field to the camera.
 - **Look pick on RAW Data Edit** (camera test 55 passed from the card, test 56 flashed): on its Execute / Cancel dialog LEFT and RIGHT
-  step CURRENT (the default: the settings as they are), Off and the eight looks, named left of the buttons with the
-  strength and grain. The pick is for developing: the look setting is not changed, and live view drops the pick. The
+  step CURRENT (the default: the look of the picture mode set now), Off and the looks of the list, named left of the buttons with the
+  grain. The pick is for developing: no mode's look is changed, and live view drops the pick. The
   dialog is recognised from the screen: its layout and "RAW" in its title (`docs/notes/ep2/15-in-camera-editor.md`). The plugin
   keeps LEFT and RIGHT from the camera there (stock LEFT goes back).
 - **The pick on the photo** (`preview.c`; flashed Dec 23, camera tests 91 and 93): the photo behind that dialog changes to the picked
@@ -153,9 +160,9 @@ On the camera (rear screen, photographed):
 | | |
 |---|---|
 | ![Shooting Menu 1 with the three film rows](docs/images/camera-menu-rows.jpg) | ![The FILM LOOK pick list](docs/images/camera-film-look-popup.jpg) |
-| *The three menu rows: FILM LOOK, FILM STRENGTH and FILM GRAIN.* | *The FILM LOOK list: OFF and the look slots.* |
+| *The three menu rows of the older plugin: FILM LOOK, FILM STRENGTH and FILM GRAIN.* | *The FILM LOOK list: OFF and the look slots.* |
 | ![The look tag at the bottom left of the shooting screen](docs/images/camera-look-tag.jpg) | ![The look panel over live view](docs/images/camera-look-panel.jpg) |
-| *The look tag (GOLD) at the bottom left of the shooting screen.* | *The look panel on Fn: the look, its strength and the grain.* |
+| *The look tag (GOLD) at the bottom left of the shooting screen.* | *The look panel on Fn, of the older plugin: the look, its strength and the grain.* |
 | ![RAW Data Edit with a look picked](docs/images/camera-raw-data-edit-pick.jpg) | ![RAW Data Edit on CURRENT](docs/images/camera-raw-data-edit-current.jpg) |
 | *RAW Data Edit: LEFT and RIGHT pick a look (here Vision3 250D) for developing the RAW.* | *CURRENT develops with the settings as they are (here Kodak Gold).* |
 | ![The film rows greyed out in SCN](docs/images/camera-scn-greyed.jpg) | |
@@ -261,7 +268,7 @@ uv run looklab card Gold200=out/fits/MyFilm.json [REPLACE=LOOKFILE ...]
 writes `out/FILMFX.LKS`; copy it to the card root. Each entry replaces one flashed look (not OFF) with the
 look file named, whose file name is the new look's id (at most 14 letters, digits and `_`, and not the id
 of another look). The new look takes the old one's place in every menu slot that held it. A FILMFX.CFG line
-may name the new id; one naming the replaced id is no longer known, and its slot takes its default.
+may name the new id; one naming the replaced id is no longer known and is left out.
 
 - The label (14) and menu name (7) may use A-Z, 0-9, space and `- . < > % /`.
 - After the picture fields come three optional fields, each there only when a later one is: warmth
@@ -298,7 +305,7 @@ uv run looklab cube --stock path/to/OLY_E_070_1302_0000_0000.BIN [--size 33] [LO
 ```
 
 writes `out/cubes/<look>.cube`, for all 25 looks unless some are named. A cube goes from the
-camera's stock JPEG (P / Natural, sRGB) to the JPEG with the look at FILM STRENGTH 100%. It is
+camera's stock JPEG (P / Natural, sRGB) to the JPEG with the look. It is
 what the camera does with the look, by the camera model, not the recipe the look came from:
 Color Chrome, white balance shift and fitted maps are not applied by the
 plugin, so they are not in the cube. Comment lines in each file say what that look leaves out.
@@ -355,13 +362,13 @@ The names are Lightroom's, the units are the camera's:
 | Advanced: channel mixer | `matrix`: how much of each channel goes into the others |
 
 "Download .cube" and "Download Lightroom profile (.xmp)"
-(sidebar) give the look as on the page, from the stock JPEG at strength 100%, warmth included, with no card limits: the same
+(sidebar) give the look as on the page, from the stock JPEG, warmth included, with no card limits: the same
 files as `looklab cube` and `looklab xmp`.
 
 `--target` adds a third picture, from a `.cube`, profile `.xmp` or exported chart, with its difference from the
 look, to steer towards.
 
-- Photos must be E-P2 JPEGs as the camera wrote them, taken with FILM LOOK off; the preview is at strength 100%.
+- Photos must be E-P2 JPEGs as the camera wrote them, taken with FILM LOOK off.
 - Sharpness, the noise filter, and grain are not shown in the preview.
 
 **The eight slots.** The bottom of the sidebar has a picker for the eight FILM LOOK slots: each takes a flashed look
@@ -478,6 +485,7 @@ the repository.
 | `test_filmgrain.py` | The E-P2's grain texture (`grain.c`), in the simulator |
 | `test_toneprobe.py`, `test_colourprobe.py`, `test_memcheck.py` | The card diagnostics of these names, in the simulator |
 | `test_xz1_image.py`, `test_xz1_loader.py` | The XZ-1's runtime, image and loader edits against its stock image |
+| `test_kept.py` | The E-P2's kept looks and grain, in the simulator with the camera's own code that saves and loads its settings |
 | `test_xzlook.py`, `test_xzgrain.py`, `test_xzmenu.py`, `test_xzsaved.py` | The XZ-1's looks, grain texture, menu rows and kept choices, in the simulator |
 | `test_docs.py` | The Markdown pages: links and headings, every page in an index, the status table against the camera-tested hashes, and paths and commands that exist |
 | `gf1/` | The Panasonic GF1: update file, recovery file, USB backup, curves and colour tables, code changes, looks on the dial |

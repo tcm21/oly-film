@@ -4,8 +4,9 @@ Status of each camera: [the notes index](../README.md). Results of each camera t
 How each feature works: [15](15-in-camera-editor.md), [16](16-card-looks.md), [17](17-look-tag.md) and [oly-film/README.md](../../../README.md).
 Done, decided and shelved items: [20-done.md](20-done.md). Missing section numbers have nothing open.
 
-**Next (asked Dec 26): looks in the Picture Mode menu, one for each mode, and no strength.** Planned, nothing built:
-[21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). The invisible Fn panel (section 7) goes with it.
+**Next (asked Dec 26): looks in the Picture Mode menu, one for each mode, and no strength.** Plan:
+[21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). Steps 1 to 3 (kept choices, look and grain by mode, strength out) are built and
+pass in the simulator; nothing of it has run on the camera. Next: step 4, the rows on the Picture Mode pages. The invisible Fn panel (section 7) goes with step 5.
 
 ## 1. Looks on RAW files already taken
 
@@ -29,7 +30,6 @@ Done, decided and shelved items: [20-done.md](20-done.md). Missing section numbe
 
 ## 3. Strength and warmth
 
-- The strength setting goes away with [the Picture Mode plan](21-looks-by-picture-mode.md).
 - The other two callers of the gain code (`FUN_6f1fed89`, sites 6F1FEB14 in `FUN_6f1fea0d` and 6F1FCF58) are traced to the call
   sites only (`research/ep2/ghidra/out/wb_calls2.txt`, `wb_calls3.txt`). `FUN_6f1fea0d` runs from `FUN_6f1fcc87` on another block
   (0x603F6ECC); 6F1FCF58 is in code Ghidra has no function for. Not needed so far, since JPEG, live view and RAW Data Edit
@@ -83,7 +83,7 @@ Most useful first. Explained in the test files under `tests/`.
   (`osdname_start` only logs that), Fn still opens the look panel, but nothing draws it, and it keeps OK and the arrows
   from the camera until it closes (Fn, another button or 10 s). Seen in the simulator only, never on the camera.
   - Fix: `osdname_start` returns the task's result, and `plugin_main` leaves `panel_start` out when it failed. Fn then
-    steps the FILM LOOK row, as it does without the panel, and the camera keeps its keys, also on the RAW dialog.
+    steps the current mode's look, as it does without the panel, and the camera keeps its keys, also on the RAW dialog.
   - Test: in `sim_start_failures` (`test_ep2.c`), a boot with `osdname_task` refused: every hook but `queue_send` in, no
     task running.
   - Then a card run and a flash, together with the other change: too rare to flash for alone.

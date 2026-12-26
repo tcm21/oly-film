@@ -44,6 +44,7 @@ MOCKED = [
     "key_state",
     "camera_info_get",
     "camera_info_set",
+    "camera_setting_write",
     "fn_release",
     "queue_send",
     "fn_press",
@@ -62,7 +63,8 @@ MEMORY = [
     region("0x6ec00000,0x200000"),  # the simulated card
     region("0x70000000,0x8000"),  # the EXIF writer's record (filmlook)
     region("0x603e0000,0x40000"),  # the power-on factor word, fat_mounted
-    region("0x60380000,0x10000"),  # the key driver's mode (keyprobe), the GUI's stack depth
+    region("0x60380000,0x20000"),  # the key driver's mode (keyprobe), the GUI's stack depth, the settings' index
+    region("0x603d0000,0x10000"),  # the settings' block (kept.c), up to 0x603e5ff8
     region("0x60450000,0x10000"),  # the UI dispatcher's words (keyprobe), the GUI's screen stack
     region("0xafe00000,0x200000"),  # the menu's text tables and records (filmlook)
     region("0x99200000,0x100"),  # the timer
@@ -96,7 +98,7 @@ CHECKS = [
     "display flip wrapper",
     "plugin/keyprobe",
     "plugin/filmlook's panel",
-    "look strength between 0 and 100",
+    "plugin/filmlook's look of each picture mode",
     "menu text tables left alone",
     "the name's task",
     "plugin/filmlook's grain",
@@ -164,7 +166,7 @@ def test_filmlook_logs_the_look_and_the_builds(dumps):
         "  L 234 3600 262",
         "  L -687 888 3895",
         "  tone: sharp -1 contrast -1 sat 127 nf 127 (127 keeps)",
-        "  still used sharp -1 contrast -1 sat 1",
+        "  still used sharp -1 contrast -1 sat 0",
         "  still gradation 0, ucTcp 0, local+29 0",
         "  live stock sharp 1 contrast 2 sat 1",
         "hook img_curve_build install 0, img_curve_build89 install 0",
@@ -187,9 +189,10 @@ def test_filmlook_follows_the_menu_row(dumps):
     log = dumps["filmmenu"]
     for line in [
         "menu FILM LOOK row 1",
-        "menu value 2: look Velvia",
-        "menu value 0: look Off",
-        "menu value 8: look Ortho",
+        "looks offered 8, choices kept 0 (0 none, 1 found, 2 no place)",
+        "picture mode 1: look Velvia, grain 0/3, locked 0",
+        "picture mode 1: look Off, grain 0/3, locked 0",
+        "picture mode 1: look Ortho, grain 0/3, locked 0",
         "menu names written to 2 tables",
         "hook nr_build install 0",
         "hook img_curve_upload install 0",

@@ -70,6 +70,16 @@ _mock_\name:
 	FORWARD	dbg_puts, 8, a2
 	FORWARD	sprintf, 12
 	FORWARD	camera_info_get, 12, d2,d3
+	FORWARD	camera_setting_write, 12, d2,d3
+
+/* camera_info_set with its real 5-byte relocate span (mov d1,a2; mov d0,d3; exthu d3; mov d3,d0), then the forward */
+	.section .fw.camera_info_set,"ax"
+	mov	d1,a2
+	mov	d0,d3
+	exthu	d3
+	mov	d3,d0
+	jmp	_mock_camera_info_set
+	.section .fw.unused_camera_info_set,"ax"
 	FORWARD	camera_info_set, 20, d2,d3,a2,a3
 	FORWARD	OlyTaskSleep, 8, d2
 	FORWARD	OlyTaskCreate, 28
@@ -133,6 +143,8 @@ _sim_start:
 	mov	d0,(_sim_local_seen)
 	mov	(0x20,a1),d0
 	mov	d0,(_sim_local_seen+4)
+	mov	(0x24,a1),d0
+	mov	d0,(_sim_local_seen+8)
 	mov	_sim_stock_mat,a1
 	mov	(a1),d0
 	mov	d0,(0x38,a0)

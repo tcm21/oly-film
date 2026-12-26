@@ -30,7 +30,7 @@ STOCK = Path(os.environ.get("EP2_STOCK") or ROOT.parent / "firmware" / "ep2-1.3"
 # The five parts of the suite (`pytest -m looks`); tests/gf1/ is the fifth. Every test file is in exactly one.
 PARTS = {
     "looks": "camera chart cube editor fit looks xmp",
-    "plugin": "card_files colourprobe ep2_sim filmgrain lookfile memcheck "
+    "plugin": "card_files colourprobe ep2_sim filmgrain kept lookfile memcheck "
               "osdtext preview tonecurve toneprobe toning xzgrain xzlook xzmenu xzsaved",
     "firmware": "align container flashboot fwapi image irqoff isa payload plugin_build xz1_image xz1_loader",
     "docs": "docs",

@@ -42,7 +42,7 @@ for example the same counts on different screens), yet nothing shows there, so i
 
 ## Decisions (defaults, say if you want otherwise)
 
-- **Text:** the menu name only (`PORTRA`, `K64`, `TRI-X`), as in the menu row. No strength or grain: they would
+- **Text:** the menu name only (`PORTRA`, `K64`, `TRI-X`), as in the menu row. No grain: it would
   double the width.
 - **Look OFF:** nothing, so the screen is stock.
 - **Picture-only screen** (no camera information): no tag (the mode box rule).
@@ -56,7 +56,7 @@ for example the same counts on different screens), yet nothing shows there, so i
 3. **Build: done (Dec 18).** `osdname_tag` in `osdname.c`, `osdtext_tag_*` in `osdtext.c`, `fl_tag_text` in `main.c`.
    As planned below, except: the tag only paints onto an empty spot, so it keeps no record of what is under it, and
    removing it clears its own pixels only while the spot holds nothing else. There is no wait after a shot (builds there
-   are under the 0.7 s limit). Strength OFF hides it too.
+   are under the 0.7 s limit).
    - `osdname.c`: a third kind of text besides the timed name and the pinned panel: a tag with its own x and y that is
      put back after a menu, playback or the panel. Today a covering menu ends the text for good (`osd_end`).
    - The show rule above, in the task and in the display job wrapper (Live Control's strip must be seen before the tag

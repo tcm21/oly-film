@@ -18,7 +18,7 @@ def options() -> dict[str, str]:
     """name -> BOOL, INT or ENUM (a look's id), from the declarations."""
     text = (ROOT / "plugin" / "filmlook" / "main.c").read_text(encoding="utf-8")
     found = {name: kind for kind, name in re.findall(r'^static OLY_CFG_(\w+)\(\w+, "([\w.]+)"', text, re.M)}
-    return found | {f"filmlook.slot{n}": "ENUM" for n in re.findall(r"^FL_SLOT\((\d),", text, re.M)}
+    return found | {f"filmlook.slot{n}": "ENUM" for n in re.findall(r"^FL_SLOT\((\d)\)", text, re.M)}
 
 
 def problems(data: bytes) -> list[str]:

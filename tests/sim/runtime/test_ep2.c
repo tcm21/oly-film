@@ -51,7 +51,7 @@ enum sim_check {
 	SIM_C_FLIP,	/* osdname.c's display job wrapper */
 	SIM_C_KEYS,	/* plugin/keyprobe: events through, claimed and logged */
 	SIM_C_PANEL,	/* plugin/filmlook's panel: its keys, rows, closing and drawing */
-	SIM_C_STRENGTH,	/* look strengths between 0 and 100 */
+	SIM_C_PICTURE,	/* plugin/filmlook: each picture mode's look and grain, kept, against the list */
 	SIM_C_TEXTS,	/* menu text tables that are not the image's are left alone */
 	SIM_C_NAMETASK,	/* osdname.c's task, run with the sleep mock playing the camera */
 	SIM_C_GRAIN,	/* plugin/filmlook's grain: the noise filter's brightness layers */
@@ -63,10 +63,11 @@ enum sim_check {
 	SIM_C_DONE,	/* interrupts restored */
 };
 
+void sim_failed(unsigned int n, unsigned int line);
 #define SIM_CHECK(n, cond)			\
 	do {					\
 		if (!(cond))			\
-			sim.fail[(n) / 32u] |= 1u << ((n) % 32u);	\
+			sim_failed(n, __LINE__);	\
 	} while (0)
 
 struct sim_slot {
@@ -98,6 +99,17 @@ static struct sim_state sim SIM_PERSIST;
 void sim_write(const void *buf, unsigned int len);
 extern char oly_bss_start[], oly_bss_end[];
 void flog_flusher_task(void);
+
+/* Notes check n as failed and prints the line, which the test shows. With the mocks: the payload's room is short. */
+__attribute__((section(".mock"), noinline)) void sim_failed(unsigned int n, unsigned int line)
+{
+	char text[] = "failed: test_ep2.c:0000\n";
+
+	for (unsigned int i = 22; line && i >= 19; i--, line /= 10)
+		text[i] = (char)('0' + line % 10);
+	sim.fail[n / 32u] |= 1u << (n % 32u);
+	sim_write(text, sizeof(text) - 1);
+}
 
 OLY_CFG_INT(sim_val, "t.val", 7, 0, 100);
 
@@ -729,8 +741,8 @@ int call_curve89_caller(void *blk, void *ctrl, unsigned int work);
 
 int16_t sim_stock_mat[10] __attribute__((aligned(4)));
 volatile uint32_t sim_curve_calls;
-/* local +0x1C..+0x23 as the stand-in builder saw them (fw.S) */
-volatile int8_t sim_local_seen[8] __attribute__((aligned(4)));
+/* local +0x1C..+0x27 as the stand-in builder saw them (fw.S) */
+volatile int8_t sim_local_seen[12] __attribute__((aligned(4)));
 
 static const int16_t sim_mat_unit[9] = { 180, -40, -12, -30, 170, -12, 6, -70, 192 };
 static const int16_t sim_mat_odd[9] = { 128, 0, 0, 0, 128, 0, 0, 0, 100 }; /* row 2 sums to 100 */
@@ -743,8 +755,13 @@ static struct {
 	uint32_t bad;	/* caller results other than 0 */
 } lt;
 
+/* how the camera numbers setting 175 in the work block; Custom and i-Enhance like Natural */
+static const int8_t sim_work_picture[] = { 0, 1, 2, 4, 1, 3, 1, 1 };
+static uint32_t sim_picture = 1;	/* setting 175; .data: a boot keeps it */
+
 static void sim_look_build(unsigned int mode, const int16_t *stock)
 {
+	lt.local[0x25] = sim_work_picture[sim_picture];
 	for (unsigned int i = 0; i < 9; i++)
 		sim_stock_mat[i] = stock[i];
 	for (unsigned int i = 0; i < sizeof(lt.blk); i++)
@@ -783,10 +800,10 @@ static struct {
 } fl;
 
 /* Portra 400's tone over the camera's sharpness 1, contrast 2, saturation 1: the builder sees -1,
-   -1 and the camera's saturation (127 keeps), and the block is restored afterwards. */
+   -1 and 0 (the look sets no saturation), and the block is restored afterwards. */
 static bool sim_film_tone_ok(void)
 {
-	return sim_local_seen[1] == -1 && sim_local_seen[2] == -1 && sim_local_seen[5] == 1 &&
+	return sim_local_seen[1] == -1 && sim_local_seen[2] == -1 && sim_local_seen[5] == 0 &&
 	       lt.local[0x1D] == 1 && lt.local[0x1E] == 2 && lt.local[0x21] == 1;
 }
 
@@ -818,8 +835,8 @@ static void sim_film_builds(void)
 /* The same plugin on a firmware with the FILM LOOK menu row: the top menu's first screen's state
    count says so, and setting 266 picks the look. Velvia first, then off. */
 static uint32_t sim_menu_value, sim_menu_sleeps, sim_ticks;
-/* settings 281 and 89 (strength and grain), 169 (1 in ART and SCN) and 35 (shooting mode) */
-static uint32_t sim_strength, sim_grain, sim_art, sim_mode;
+/* settings 89 (grain), 169 (1 in ART and SCN) and 35 (shooting mode) */
+static uint32_t sim_grain, sim_art, sim_mode;
 static uint32_t sim_fn_setting = 364; /* Fn FUNCTION: face detect */
 volatile uint32_t sim_fn_calls;
 int sim_fn_release(void) __asm__("fw_addr_fn_release");
@@ -830,8 +847,8 @@ uint32_t c_camera_info_get(void)
 	switch (mreg[2]) {
 	case 71:
 		return sim_fn_setting;
-	case 281:
-		return sim_strength;
+	case 175:
+		return sim_picture;
 	case 89:
 		return sim_grain;
 	case 169:
@@ -843,11 +860,40 @@ uint32_t c_camera_info_get(void)
 	return sim_menu_value;
 }
 
+static void sim_setting(uint32_t id, uint32_t v)
+{
+	SIM_CHECK(SIM_C_FILM, id == 266 || id == 175 || id == 89);
+	*(id == 266 ? &sim_menu_value : id == 175 ? &sim_picture : &sim_grain) = v;
+}
+
 void c_camera_info_set(void);
 void c_camera_info_set(void)
 {
-	SIM_CHECK(SIM_C_FILM, mreg[2] == 266 || mreg[2] == 281 || mreg[2] == 89);
-	*(mreg[2] == 266 ? &sim_menu_value : mreg[2] == 281 ? &sim_strength : &sim_grain) = mreg[3];
+	sim_setting(mreg[2], mreg[3]);
+}
+
+uint32_t c_camera_setting_write(void);
+uint32_t c_camera_setting_write(void)
+{
+	SIM_CHECK(SIM_C_FILM, mreg[2] != 175);	/* the plugin sets no picture mode */
+	sim_setting(mreg[2], mreg[3]);
+	return 0;
+}
+
+void sim_row(unsigned int v);		/* filmlook.c: a look of the list for the current mode, */
+void sim_grain_pick(unsigned int g);	/* its grain */
+
+/* The settings' block as the camera has it when the plugin starts: a record in it stays from boot to boot. */
+static void sim_block(void)
+{
+	static const uint32_t device = 0x60392728u, entry = 0x603927BCu + (0x9481u >> 4) * 8u;
+
+	*(volatile uint32_t *)0x603E600Cu = device;
+	*(volatile uint32_t *)(device + 0x10) = 0x603D5FF8u;
+	*(volatile uint32_t *)(device + 0x14) = 0x10000u;
+	*(volatile uint16_t *)0x603D5FF8u = 0x4B;
+	*(volatile uint16_t *)entry = 0x9481;
+	*(volatile uint32_t *)(entry + 4) = 0x603DC90Cu;
 }
 
 static struct {
@@ -861,7 +907,7 @@ static void sim_menu_sleep(void)
 	uint32_t t = sim_ticks++;
 
 	if (!t) {
-		if (sim_menu_value) {	/* a shot right after switch-on: the row's look at once */
+		if (oly_hook_img_curve_build.installed) {	/* a shot right after switch-on: the kept look at once */
 			sim_look_build(0, sim_mat_unit);
 			fm.boot_ok = !sim_look_mat(sim_mat_unit) && sim_local_seen[2] == 2;
 		}
@@ -869,21 +915,23 @@ static void sim_menu_sleep(void)
 		return;
 	}
 	if (++sim_menu_sleeps == 1)
-		sim_menu_value = 2;
+		fw_camera_info_set(266, 2);	/* as the menu does */
 	if (sim_menu_sleeps == 3) {
 		sim_look_build(0, sim_mat_unit);
 		fm.velvia_ok = !sim_look_mat(sim_mat_unit) && sim_local_seen[2] == 2 &&
 			       lt.local[0x1E] == 0; /* restored */
-		sim_menu_value = 0;
+		fw_camera_info_set(266, 0);
 	}
 	if (sim_menu_sleeps == 5) {
 		lt.local[0x1E] = 1;
 		sim_look_build(8, sim_mat_unit);
 		fm.off_ok = sim_look_mat(sim_mat_unit) && sim_local_seen[2] == 1;
-		sim_menu_value = 8; /* the last entry */
+		fw_camera_info_set(266, 8); /* the last entry */
 	}
-	if (sim_menu_sleeps == 7)
-		sim_menu_value = 9; /* past the list: ignored */
+	if (sim_menu_sleeps == 7) {
+		fw_camera_info_set(266, 9); /* past the list: ignored */
+		SIM_CHECK(SIM_C_FILM, sim_menu_value == 8);
+	}
 	if (sim_menu_sleeps == 200)
 		SIM_MENU_STATES = 44; /* ends the plugin's polling */
 }
@@ -962,12 +1010,8 @@ static void sim_filmlook_exif(void)
 {
 	sim_exif_wrap = filmlook_hookwrap_exif_serialize;
 	SIM_CHECK(SIM_C_EXIF, oly_hook_exif_serialize.installed);
-	void sim_fl_read(void); /* filmlook.c */
-
-	sim_menu_value = 2;	/* slot 2, Velvia */
-	sim_strength = 0;
-	sim_grain = 1;
-	sim_fl_read();
+	sim_row(2);	/* slot 2, Velvia */
+	sim_grain_pick(1);
 	/* nothing built, or only live view: the record is left alone */
 	sim_look_build(8, sim_mat_unit);
 	SIM_CHECK(SIM_C_EXIF, sim_exif_call(sim_stock_desc));
@@ -984,62 +1028,52 @@ static void sim_filmlook_exif(void)
 		sim_preview_owns = false;
 		SIM_CHECK(SIM_C_EXIF, sim_build_age() >= 5000000);
 	}
-	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 100% Grain Low"));
+	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 Grain Low"));
 	sim_still();
-	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 100% Grain Low"));
+	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 Grain Low"));
 	SIM_CHECK(SIM_C_EXIF, sim_exif_call(sim_stock_desc));
 	/* a setting changed after the picture was developed, before the last pass (camera test 88): the picture's.
 	   Developed by the camera's own passes, by the grain's, and by the camera's after the grain's failed */
 	for (unsigned int k = 0; k < 3; k++) {
 		uint8_t *own = sim_grain_ctrl();
 
-		sim_menu_value = k == 2 ? 1 : 2;
-		sim_grain = k == 2 ? 3 : 1;
-		sim_fl_read();
+		sim_row(k == 2 ? 1 : 2);
+		sim_grain_pick(k == 2 ? 3 : 1);
 		if (k) {
 			own[0x9B] = 4;
 			lt.bad |= (uint32_t)call_curve_caller(lt.blk, own, (unsigned int)lt.local);
 		}
-		sim_menu_value = 2;
-		sim_grain = 1;
-		sim_fl_read();
+		sim_row(2);
+		sim_grain_pick(1);
 		if (k != 1) {
 			sim_look_build(1, sim_mat_unit);
 			sim_look_build(0, sim_mat_unit);
 		}
-		sim_menu_value = 1;
-		sim_strength = 5;
-		sim_grain = 2;
-		sim_fl_read();
+		sim_row(1);
+			sim_grain_pick(2);
 		sim_look_build(4, sim_mat_unit);
-		SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 100% Grain Low"));
-		sim_strength = 0;
-	}
+		SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 Grain Low"));
+		}
 	/* and the next photo has its own */
-	sim_menu_value = 2;
-	sim_fl_read();
+	sim_row(2);
 	sim_still();
-	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 100% Grain Med"));
+	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 Grain Med"));
 	SIM_CHECK(SIM_C_EXIF, sim_exif_call(sim_stock_desc));
 	/* a burst: two builds before the first file */
-	sim_strength = 10;
-	sim_grain = 3;
-	sim_fl_read();
+	sim_grain_pick(3);
 	sim_still();
 	sim_still();
-	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 0% Grain High"));
-	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 0% Grain High"));
+	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 Grain High"));
+	SIM_CHECK(SIM_C_EXIF, sim_exif_call("Velvia 50 Grain High"));
 	/* the look OFF writes the camera's text over whatever a develop carried */
-	sim_menu_value = 0;
-	sim_fl_read();
+	sim_row(0);
 	sim_still();
 	for (unsigned int i = 0; i < 32; i++)
 		sim_exif_rec[0x568 + i] = 'x';
 	static uint8_t out[16] __attribute__((aligned(4)));
 	fw_exif_serialize(sim_exif_rec, out);
 	SIM_CHECK(SIM_C_EXIF, sim_str_is(sim_exif_text, sim_stock_desc) && sim_exif_rec[0x568] == 'x');
-	sim_strength = sim_grain = 0;
-	sim_fl_read();
+	sim_grain_pick(0);
 	SIM_CHECK(SIM_C_EXIF, oly_hook_remove(&oly_hook_exif_serialize) == 0);
 }
 
@@ -1104,6 +1138,7 @@ static bool sim_nr(unsigned int mode, unsigned int band, unsigned int code, unsi
 	lt.ctrl[0x9B] = (uint8_t)mode;
 	work[0x1A] = (uint8_t)band;
 	work[0x20] = (uint8_t)code;
+	work[0x25] = (uint8_t)sim_work_picture[sim_picture];
 	if (call_nr_build(blk, lt.ctrl, (unsigned int)work) != 0x77)
 		return false;
 	static const uint8_t layer[] = { 72, 84, 96, 104, 116, 128, 136 };
@@ -1118,7 +1153,9 @@ static bool sim_nr(unsigned int mode, unsigned int band, unsigned int code, unsi
 	return true;
 }
 
-void sim_row(unsigned int v); /* filmlook.c */
+#define SIM_SEVEN \
+	"filmlook.slot1=Portra400\r\nfilmlook.slot2=Velvia\r\nfilmlook.slot3=TriX\r\nfilmlook.slot4=Gold200\r\n" \
+	"filmlook.slot5=Kodachrome\r\nfilmlook.slot6=ClassicNeg\r\nfilmlook.slot7=Cinestill\r\n"
 
 /* With the mocks, outside the payload region, which the test fills. */
 #define SIM_FAR __attribute__((section(".mock"), noinline))
@@ -1130,8 +1167,9 @@ SIM_FAR static void sim_filmlook_menu(void)
 	lt.local[0x1D] = lt.local[0x1E] = lt.local[0x21] = 0;
 	SIM_MENU_STATES = 50;
 	SIM_MENU_COUNT = 9;
+	sim_block();
 	sim_texts();
-	static const char cfg[] = "filmlook.debuglog=on\r\nfilmlook.slot2=Velvia\r\n"
+	static const char cfg[] = "filmlook.debuglog=on\r\n" SIM_SEVEN
 				  "filmlook.slot8=Ortho\r\nfilmlook.panel=off\r\n";
 	SIM_CHECK(SIM_C_FILM, sim_put("FILMFX  CFG", cfg, sizeof(cfg) - 1) != NULL);
 	sim_curve_wrap = filmlook_hookwrap_img_curve_build;
@@ -1141,10 +1179,11 @@ SIM_FAR static void sim_filmlook_menu(void)
 	sim_on_sleep = 0;
 	SIM_CHECK(SIM_C_FILM, lt.bad == 0 && fm.velvia_ok && fm.off_ok);
 	SIM_CHECK(SIM_C_FILM, sim_has("FILMFX  LOG", "menu FILM LOOK row 1"));
-	SIM_CHECK(SIM_C_FILM, sim_has("FILMFX  LOG", "menu value 2: look Velvia"));
-	SIM_CHECK(SIM_C_FILM, sim_has("FILMFX  LOG", "menu value 0: look Off"));
-	SIM_CHECK(SIM_C_FILM, sim_has("FILMFX  LOG", "menu value 8: look Ortho"));
-	SIM_CHECK(SIM_C_FILM, !sim_has("FILMFX  LOG", "menu value 9"));
+	SIM_CHECK(SIM_C_FILM, sim_has("FILMFX  LOG", "picture mode 1: look Velvia, grain 0/3, locked 0"));
+	SIM_CHECK(SIM_C_FILM, sim_has("FILMFX  LOG", "picture mode 1: look Off, grain 0/3, locked 0"));
+	SIM_CHECK(SIM_C_FILM, sim_has("FILMFX  LOG", "picture mode 1: look Ortho, grain 0/3, locked 0"));
+	SIM_CHECK(SIM_C_FILM, sim_has("FILMFX  LOG", "looks offered 8, choices kept 0"));
+	SIM_CHECK(SIM_C_FILM, sim_has("FILMFX  LOG", "hook camera_info_set install 0"));
 	SIM_CHECK(SIM_C_FILM, sim_has("FILMFX  LOG", "menu names written to 2 tables"));
 	SIM_CHECK(SIM_C_FILM, sim_name_is(0, 0, "PORTRA") && sim_name_is(1, 1, "VELVIA"));
 	SIM_CHECK(SIM_C_FILM, sim_name_is(0, 7, "ORTHO") && sim_name_is(1, 7, "ORTHO"));
@@ -1157,7 +1196,7 @@ SIM_FAR static void sim_filmlook_menu(void)
 	sim_texts_refused();
 	sim_filmlook_exif();
 	/* Fn: the camera's own function stays; at OFF it steps the row and wraps */
-	sim_menu_value = 8;
+	sim_row(8);
 	sim_look_build(8, sim_mat_unit);	/* live view is running */
 	SIM_CHECK(SIM_C_FILM, sim_fn_release() == 77 && sim_fn_calls == 1 && sim_menu_value == 8);
 	sim_fn_setting = 2000;
@@ -1176,10 +1215,13 @@ SIM_FAR static void sim_filmlook_menu(void)
 	sim_screen(0);
 	SIM_CHECK(SIM_C_FILM, sim_fn_release() == 77 && sim_menu_value == 3);
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_fn_release) == 0);
+	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_camera_info_set) == 0);
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_img_curve_build) == 0);
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_img_curve_build89) == 0);
 	SIM_CHECK(SIM_C_EXIF, oly_hook_remove(&oly_hook_exif_serialize) == 0);
 	SIM_CHECK(SIM_C_GRAIN, sim_grain_unhook());
+	sim_row(2);	/* what the next boot finds kept */
+	sim_grain_pick(3);
 
 	/* the same boot with the debug log off, as the camera is used: the row and Fn still work
 	   (test 30 did not, with a condition left over in plugin_main) */
@@ -1188,12 +1230,11 @@ SIM_FAR static void sim_filmlook_menu(void)
 	lt.local[0x1D] = lt.local[0x1E] = lt.local[0x21] = 0;
 	SIM_MENU_STATES = 50;
 	SIM_MENU_COUNT = 9;
-	sim_menu_value = 2;	/* set before this boot */
+	sim_menu_value = sim_grain = 0;	/* the rows' own values do not count */
 	sim_ticks = sim_menu_sleeps = 0;
 	sim_fn_setting = 2000;
-	sim_grain = 3;
 	sim_texts();
-	static const char quiet[] = "filmlook.slot2=Velvia\r\nfilmlook.panel=off\r\n";
+	static const char quiet[] = SIM_SEVEN "filmlook.slot8=AcrosR\r\nfilmlook.panel=off\r\n";
 	SIM_CHECK(SIM_C_FILM, sim_put("FILMFX  CFG", quiet, sizeof(quiet) - 1) != NULL);
 	sim_curve_wrap = filmlook_hookwrap_img_curve_build;
 	sim_curve89_wrap = filmlook_hookwrap_img_curve_build89;
@@ -1203,7 +1244,7 @@ SIM_FAR static void sim_filmlook_menu(void)
 	SIM_CHECK(SIM_C_FILM, lt.bad == 0 && fm.boot_ok && fm.velvia_ok && fm.off_ok);
 	SIM_CHECK(SIM_C_FILM, sim_name_is(0, 0, "PORTRA") && sim_name_is(1, 1, "VELVIA"));
 	SIM_CHECK(SIM_C_FILM, oly_hook_fn_release.installed);
-	sim_menu_value = 1;
+	sim_row(1);
 	sim_look_build(8, sim_mat_unit);
 	(void)sim_fn_release();
 	SIM_CHECK(SIM_C_FILM, sim_menu_value == 2);
@@ -1234,9 +1275,10 @@ SIM_FAR static void sim_filmlook_menu(void)
 	sim_mode = 0;
 	sim_look_build(8, sim_mat_unit);
 	SIM_CHECK(SIM_C_FILM, !sim_look_mat(sim_mat_unit));
-	sim_grain = 0;
+	sim_grain_pick(0);
 	SIM_CHECK(SIM_C_GRAIN, sim_grain_unhook());
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_fn_release) == 0);
+	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_camera_info_set) == 0);
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_img_curve_build) == 0);
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_img_curve_build89) == 0);
 	SIM_CHECK(SIM_C_EXIF, oly_hook_remove(&oly_hook_exif_serialize) == 0);
@@ -1250,10 +1292,10 @@ static void sim_card_sleep(void)
 }
 
 /* FILMFX.LKS replaces Portra400, the look of slot 1, with one that turns the channels round; its
-   second line is wrong and leaves Velvia as flashed. FILMFX.CFG names the new id for slot 2. */
+   second line is wrong and leaves Velvia as flashed. FILMFX.CFG names the new id for slot 2, and only two slots. */
 static void sim_filmlook_card(void)
 {
-	static const char cfg[] = "filmlook.slot2=MyFilm\r\nfilmlook.panel=off\r\n";
+	static const char cfg[] = "filmlook.slot1=Velvia\r\nfilmlook.slot2=MyFilm\r\nfilmlook.panel=off\r\n";
 	static const char looks[] =
 		"looks=1\r\n"
 		"Portra400|MyFilm|My Film|MY FILM|0,4096,0,0,0,4096,4096,0,0|127,-2,127\r\n"
@@ -1275,21 +1317,20 @@ static void sim_filmlook_card(void)
 	sim_on_sleep = sim_card_sleep;
 	filmlook_main(OLY_LOAD_BASE, 0x1234);
 	sim_on_sleep = 0;
-	SIM_CHECK(SIM_C_CARDLOOKS, sim_name_is(0, 0, "MY FILM") && sim_name_is(1, 1, "MY FILM"));
-	SIM_CHECK(SIM_C_CARDLOOKS, sim_name_is(0, 2, "TRI-X") && sim_name_is(1, 2, "TRI-X"));
+	SIM_CHECK(SIM_C_CARDLOOKS, sim_name_is(0, 0, "VELVIA") && sim_name_is(1, 1, "MY FILM"));
+	SIM_CHECK(SIM_C_CARDLOOKS, sim_name_is(0, 2, "-") && sim_name_is(1, 7, "-"));	/* no more lines */
 	sim_row(2);
 	sim_look_build(0, sim_mat_unit);
 	SIM_CHECK(SIM_C_CARDLOOKS, lt.bad == 0 && sim_look_mat(turned) && sim_local_seen[2] == -2);
 	SIM_CHECK(SIM_C_CARDLOOKS, sim_grain_unhook());
 	SIM_CHECK(SIM_C_CARDLOOKS, oly_hook_remove(&oly_hook_fn_release) == 0);
+	SIM_CHECK(SIM_C_CARDLOOKS, oly_hook_remove(&oly_hook_camera_info_set) == 0);
 	SIM_CHECK(SIM_C_CARDLOOKS, oly_hook_remove(&oly_hook_img_curve_build) == 0);
 	SIM_CHECK(SIM_C_CARDLOOKS, oly_hook_remove(&oly_hook_img_curve_build89) == 0);
 	SIM_CHECK(SIM_C_EXIF, oly_hook_remove(&oly_hook_exif_serialize) == 0);
 	sim_delete("FILMFX  LKS");
 }
 
-int fl_amount_get(void);
-void fl_amount_step(int dir);
 int sim_tonecurve(void);
 int sim_toning(void);
 
@@ -1348,22 +1389,17 @@ static void sim_filmlook(void)
 	sim_delete("FILMFX  LOG");
 	sim_boot();
 	saves = sim.saves;
-	/* a settings file of an older build, with slot 1 at 50%: not read */
+	/* a settings file of an older build: not read */
 	static const char old_cf[] = "olyfw-cfg 1 seq=3\r\nfilmlook.strength1=50\r\ncrc=00000000\r\n";
 	SIM_CHECK(SIM_C_FILM, sim_put("FILMFX  CF0", old_cf, sizeof(old_cf) - 1) != NULL);
 	static const char plain[] = "filmlook.log=on\r\n";
 	SIM_CHECK(SIM_C_FILM, sim_put("FILMFX  CFG", plain, sizeof(plain) - 1) != NULL);
 	filmlook_main(OLY_LOAD_BASE, 0x1234);
-	SIM_CHECK(SIM_C_FILM, fl_amount_get() == 100);
-	/* a change in the panel: still nothing */
-	fl_amount_step(-1);
-	SIM_CHECK(SIM_C_FILM, fl_amount_get() == 90 && sim_strength == 1);
 	oly_log_flush();
 	SIM_CHECK(SIM_C_FILM, sim.saves == saves && sim_is("FILMFX  CFG", plain));
 	SIM_CHECK(SIM_C_FILM, !sim_find("FILMFX  LOG") || !sim_find("FILMFX  LOG")->exists);
 	SIM_CHECK(SIM_C_FILM, oly_fopen("C:\\X.TXT", "w") == NULL && oly_fremove("C:\\FILMFX.CFG") == -1);
 	oly_file_read_only(false);	/* the checks after this one write */
-	fl_amount_step(1);	/* back to 100 for the panel's checks */
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_img_curve_build) == 0);
 	SIM_CHECK(SIM_C_FILM, oly_hook_remove(&oly_hook_img_curve_build89) == 0);
 	SIM_CHECK(SIM_C_EXIF, oly_hook_remove(&oly_hook_exif_serialize) == 0);
@@ -1415,24 +1451,6 @@ static bool sim_fn_press(void)
 
 	return r == 66 && sim_press[2] == before + 1 && sim_press[0] == (uint32_t)sim_entry &&
 	       sim_press[1] == 1;
-}
-
-/* Portra 400 at 30 and 50 percent over sim_mat_unit; expected values from the same blend and
-   product in Python. */
-static const int16_t sim_film_portra30[9] = { 170, -18, -24, -26, 162, -8, -5, -56, 189 };
-static const int16_t sim_film_portra50[9] = { 162, -2, -32, -23, 156, -5, -13, -48, 189 };
-
-/* A live view build over a camera at sharpness 1, contrast 2, saturation 1: the matrix, the tone
-   values the builder saw, and the block restored afterwards. */
-static bool sim_build_at(const int16_t *mat, int sharp, int contrast)
-{
-	lt.local[0x1D] = 1;
-	lt.local[0x1E] = 2;
-	lt.local[0x21] = 1;
-	sim_look_build(8, sim_mat_unit);
-	return sim_look_mat(mat) && sim_local_seen[1] == sharp && sim_local_seen[2] == contrast &&
-	       sim_local_seen[5] == 1 && lt.local[0x1D] == 1 && lt.local[0x1E] == 2 &&
-	       lt.local[0x21] == 1;
 }
 
 /* The look panel (plugin/filmlook/panel.c) on the same stand-ins: keys as the key driver posts them,
@@ -1487,26 +1505,26 @@ static void sim_live(void)
 	sim_look_build(8, sim_mat_unit);
 }
 
-/* Keys the camera's driver can lose or send too fast. Starts and ends with the panel closed, Strength
-   marked at 100 and the row at 1. */
+/* Keys the camera's driver can lose or send too fast. Starts and ends with the panel closed, Grain
+   marked at OFF and the row at 1. */
 static void sim_panel_keys(void)
 {
 	sim_live();
 	panel_toggle();
 	panel_tick();
 	/* a release that never came: the second press is a step of its own, and one release ends it */
-	SIM_CHECK(SIM_C_PANEL, sim_line(1, "<STRENGTH 100%>"));
-	SIM_CHECK(SIM_C_PANEL, sim_key(0x02000007u, false) && sim_key(0x02000007u, false));
-	SIM_CHECK(SIM_C_PANEL, sim_key(0x02010007u, false) && sim_key(0x02010007u, true));
+	SIM_CHECK(SIM_C_PANEL, sim_line(1, "<GRAIN OFF>"));
+	SIM_CHECK(SIM_C_PANEL, sim_key(0x02000008u, false) && sim_key(0x02000008u, false));
+	SIM_CHECK(SIM_C_PANEL, sim_key(0x02010008u, false) && sim_key(0x02010008u, true));
 	panel_tick();
-	SIM_CHECK(SIM_C_PANEL, fl_amount_get() == 80);
-	SIM_CHECK(SIM_C_PANEL, sim_tap(8, false) && sim_tap(8, false) && fl_amount_get() == 100);
+	SIM_CHECK(SIM_C_PANEL, fl_grain_get() == 2);
+	SIM_CHECK(SIM_C_PANEL, sim_tap(7, false) && sim_tap(7, false) && fl_grain_get() == 0);
 	/* lost as the panel closed: the next press and its release are the camera's */
 	SIM_CHECK(SIM_C_PANEL, sim_key(0x02000007u, false));
 	panel_toggle();
 	panel_tick();
 	SIM_CHECK(SIM_C_PANEL, sim_key(0x02000007u, true) && sim_key(0x02010007u, true));
-	SIM_CHECK(SIM_C_PANEL, fl_amount_get() == 100);
+	SIM_CHECK(SIM_C_PANEL, fl_grain_get() == 0);
 
 	/* 20 presses before the task runs: the camera gets none, 16 count (9 entries: 1 + 16 is 8), and
 	   the panel goes on working */
@@ -1518,7 +1536,7 @@ static void sim_panel_keys(void)
 	panel_tick();
 	SIM_CHECK(SIM_C_PANEL, sim_menu_value == 8);
 	SIM_CHECK(SIM_C_PANEL, sim_tap(8, false) && sim_tap(8, false) && sim_menu_value == 1);
-	SIM_CHECK(SIM_C_PANEL, sim_tap(6, false) && sim_line(1, "<STRENGTH 100%>"));
+	SIM_CHECK(SIM_C_PANEL, sim_tap(6, false) && sim_line(1, "<GRAIN OFF>"));
 	panel_toggle();
 	panel_tick();
 	SIM_CHECK(SIM_C_PANEL, sim_line(0, NULL));
@@ -1536,8 +1554,6 @@ static void sim_panel(void)
 	*(volatile uint32_t *)0x603F7AE8u = 0xAF010000u;	/* the firmware's OSD16 buffer table */
 	*(volatile uint32_t *)0x603F7AECu = 0xAF064600u;
 	SIM_CHECK(SIM_C_PANEL, sim_panel_paint() == 0);
-	sim_menu_value = 1;
-	void sim_row(unsigned int v); /* filmlook.c */
 	void sim_looks(void);
 	sim_looks();
 	sim_row(1);
@@ -1601,9 +1617,9 @@ static void sim_panel(void)
 	sim_live();
 	/* the tag: the menu row's name, none at OFF */
 	SIM_CHECK(SIM_C_PANEL, sim_tag_is("PORTRA"));
-	sim_menu_value = 0;
+	sim_row(0);
 	SIM_CHECK(SIM_C_PANEL, sim_tag_is(NULL));
-	sim_menu_value = 1;
+	sim_row(1);
 	SIM_CHECK(SIM_C_PANEL, oly_hook_remove(&oly_hook_fn_release) == 0);
 	/* closed: every key passes */
 	SIM_CHECK(SIM_C_PANEL, sim_tap(5, true) && sim_tap(4, true) && sim_tap(0x85, true));
@@ -1613,52 +1629,30 @@ static void sim_panel(void)
 	panel_toggle();
 	SIM_CHECK(SIM_C_PANEL, sim_key(0x02010008u, true));
 	panel_tick();
-	SIM_CHECK(SIM_C_PANEL, sim_line(0, "<Portra 400>") && sim_line(1, " STRENGTH 100% "));
+	SIM_CHECK(SIM_C_PANEL, sim_line(0, "<Portra 400>") && sim_line(1, " GRAIN OFF "));
 	/* other queues, sizes and Fn pass with the panel open */
 	SIM_CHECK(SIM_C_PANEL, sim_send_to(7, 0x02000005u, 12, true));
 	SIM_CHECK(SIM_C_PANEL, sim_send(0x02000005u, 8, true) && sim_tap(0x0D, true));
 	/* RIGHT and LEFT on Look move the row, wrapping */
 	SIM_CHECK(SIM_C_PANEL, sim_tap(8, false) && sim_menu_value == 2 && sim_line(0, "<Velvia 50>"));
 	SIM_CHECK(SIM_C_PANEL, sim_tap(7, false) && sim_tap(7, false) && sim_menu_value == 0);
-	SIM_CHECK(SIM_C_PANEL, sim_line(0, "<Off>") && sim_line(1, " STRENGTH 100% "));
+	SIM_CHECK(SIM_C_PANEL, sim_line(0, "<Off>") && sim_line(1, " GRAIN OFF "));
 	SIM_CHECK(SIM_C_PANEL, sim_tap(7, false) && sim_menu_value == 8 && sim_tap(8, false) &&
 				       sim_tap(8, false) && sim_menu_value == 1);
-	/* DOWN to Strength: steps of 10, held at 0 and 100 */
-	SIM_CHECK(SIM_C_PANEL, sim_tap(6, false) && sim_line(0, " Portra 400 ") &&
-				       sim_line(1, "<STRENGTH 100%>"));
-	SIM_CHECK(SIM_C_PANEL, sim_tap(8, false) && fl_amount_get() == 100);
-	SIM_CHECK(SIM_C_PANEL, sim_tap(7, false) && fl_amount_get() == 90 && sim_strength == 1);
-	SIM_CHECK(SIM_C_PANEL, sim_line(1, "<STRENGTH 90%>"));
-	for (unsigned int i = 0; i < 10; i++)
-		SIM_CHECK(SIM_C_PANEL, sim_tap(7, false));
-	SIM_CHECK(SIM_C_PANEL, fl_amount_get() == 0 && sim_strength == 10 &&
-				       sim_line(1, "<STRENGTH OFF>"));
-	/* at 0 the matrix and tone are the camera's own, at 30 and 50 that far towards the look's */
-	SIM_CHECK(SIM_C_STRENGTH, sim_build_at(sim_mat_unit, 1, 2));
-	for (unsigned int i = 0; i < 3; i++)
-		SIM_CHECK(SIM_C_PANEL, sim_tap(8, false));
-	SIM_CHECK(SIM_C_STRENGTH, fl_amount_get() == 30 && sim_build_at(sim_film_portra30, 0, 1));
-	for (unsigned int i = 0; i < 2; i++)
-		SIM_CHECK(SIM_C_PANEL, sim_tap(8, false));
-	SIM_CHECK(SIM_C_STRENGTH, fl_amount_get() == 50 && sim_build_at(sim_film_portra50, 0, 0));
-	for (unsigned int i = 0; i < 10; i++)
-		SIM_CHECK(SIM_C_PANEL, sim_tap(8, false));
-	SIM_CHECK(SIM_C_STRENGTH, sim_build_at(sim_film_portra, -1, -1));
-	int sim_strengths(const int16_t *m); /* filmlook.c */
-	SIM_CHECK(SIM_C_STRENGTH, sim_strengths(sim_mat_unit) == 0);
-	SIM_CHECK(SIM_C_PANEL, fl_amount_get() == 100);
+	int sim_every_look(const int16_t *m); /* filmlook.c */
+	SIM_CHECK(SIM_C_FILM, sim_every_look(sim_mat_unit) == 0);
 
 	/* DOWN to Grain: thirds, held at OFF and HIGH; each on the brightness layers only */
 	SIM_CHECK(SIM_C_GRAIN, oly_hook_install(&oly_hook_nr_build) == 0);
-	SIM_CHECK(SIM_C_GRAIN, sim_line(2, " GRAIN OFF "));
-	SIM_CHECK(SIM_C_GRAIN, sim_tap(6, false) && sim_line(1, " STRENGTH 100% ") &&
-				       sim_line(2, "<GRAIN OFF>"));
+	SIM_CHECK(SIM_C_GRAIN, sim_line(2, NULL));
+	SIM_CHECK(SIM_C_GRAIN, sim_tap(6, false) && sim_line(0, " Portra 400 ") &&
+				       sim_line(1, "<GRAIN OFF>"));
 	SIM_CHECK(SIM_C_GRAIN, sim_tap(7, false) && fl_grain_get() == 0 && sim_nr(0, 4, 0x15, 0x100, 48, 16));
-	SIM_CHECK(SIM_C_GRAIN, sim_tap(8, false) && sim_line(2, "<GRAIN LOW>") &&
+	SIM_CHECK(SIM_C_GRAIN, sim_tap(8, false) && sim_line(1, "<GRAIN LOW>") &&
 				       sim_nr(0, 4, 0x15, 170, 31, 33));
-	SIM_CHECK(SIM_C_GRAIN, sim_tap(8, false) && sim_line(2, "<GRAIN STANDARD>") &&
+	SIM_CHECK(SIM_C_GRAIN, sim_tap(8, false) && sim_line(1, "<GRAIN STANDARD>") &&
 				       sim_nr(1, 4, 0x15, 85, 15, 49));
-	SIM_CHECK(SIM_C_GRAIN, sim_tap(8, false) && sim_line(2, "<GRAIN HIGH>") &&
+	SIM_CHECK(SIM_C_GRAIN, sim_tap(8, false) && sim_line(1, "<GRAIN HIGH>") &&
 				       sim_nr(0, 4, 0x15, 0, 0, 64));
 	SIM_CHECK(SIM_C_GRAIN, sim_tap(8, false) && fl_grain_get() == 3 && sim_grain == 3);
 	/* from ISO band 5 full is held at 2/3, unless filmlook.graincap=off */
@@ -1675,16 +1669,15 @@ static void sim_panel(void)
 	sim_row(1);
 	/* the lines wrap, both ways; with the look at OFF the grain stays as set, and is not used */
 	SIM_CHECK(SIM_C_GRAIN, sim_tap(6, false) && sim_line(0, "<Portra 400>"));
-	SIM_CHECK(SIM_C_GRAIN, sim_tap(7, false) && sim_menu_value == 0 && sim_line(2, " GRAIN HIGH "));
+	SIM_CHECK(SIM_C_GRAIN, sim_tap(7, false) && sim_menu_value == 0 && sim_line(1, " GRAIN HIGH "));
 	SIM_CHECK(SIM_C_GRAIN, sim_tap(8, false) && sim_menu_value == 1);
-	/* another look: strength and grain stay */
-	SIM_CHECK(SIM_C_GRAIN, sim_tap(8, false) && sim_menu_value == 2 && sim_line(2, " GRAIN HIGH ") &&
+	/* another look: the grain stays */
+	SIM_CHECK(SIM_C_GRAIN, sim_tap(8, false) && sim_menu_value == 2 && sim_line(1, " GRAIN HIGH ") &&
 				       sim_tap(7, false) && sim_menu_value == 1);
-	SIM_CHECK(SIM_C_GRAIN, sim_tap(5, false) && sim_line(2, "<GRAIN HIGH>"));
+	SIM_CHECK(SIM_C_GRAIN, sim_tap(5, false) && sim_line(1, "<GRAIN HIGH>"));
 	for (unsigned int i = 0; i < 4; i++)
 		SIM_CHECK(SIM_C_GRAIN, sim_tap(7, false));
 	SIM_CHECK(SIM_C_GRAIN, fl_grain_get() == 0 && sim_nr(0, 4, 0x15, 0x100, 48, 16));
-	SIM_CHECK(SIM_C_GRAIN, sim_tap(5, false) && sim_line(1, "<STRENGTH 100%>"));
 	/* turned to ART or SCN: the panel closes */
 	sim_art = 1;
 	sim_live();
@@ -1694,7 +1687,7 @@ static void sim_panel(void)
 	SIM_CHECK(SIM_C_PANEL, !fl_mode_locked());
 	panel_toggle();
 	panel_tick();
-	SIM_CHECK(SIM_C_PANEL, sim_line(1, "<STRENGTH 100%>"));
+	SIM_CHECK(SIM_C_PANEL, sim_line(1, "<GRAIN OFF>"));
 	SIM_CHECK(SIM_C_GRAIN, sim_grain_unhook());
 
 	/* a key held as the panel closes: OK's own release is kept after it closed */
@@ -1723,7 +1716,7 @@ static void sim_panel(void)
 	/* another button closes it and passes; the line marked is kept */
 	panel_toggle();
 	panel_tick();
-	SIM_CHECK(SIM_C_PANEL, sim_line(1, "<STRENGTH 100%>"));
+	SIM_CHECK(SIM_C_PANEL, sim_line(1, "<GRAIN OFF>"));
 	SIM_CHECK(SIM_C_PANEL, sim_tap(0x85, true) && sim_line(0, NULL));
 	oly_log_flush();
 	SIM_CHECK(SIM_C_PANEL, sim_has("FILMFX  LOG", "closed: another button (85)"));
@@ -1752,7 +1745,7 @@ static void sim_panel(void)
 	SIM_TIMER -= 9000000u;	/* the counter counts down */
 	sim_live();
 	panel_tick();
-	SIM_CHECK(SIM_C_PANEL, sim_line(0, "<STRENGTH 100%>") || sim_line(1, "<STRENGTH 100%>"));
+	SIM_CHECK(SIM_C_PANEL, sim_line(0, "<GRAIN OFF>") || sim_line(1, "<GRAIN OFF>"));
 	SIM_TIMER -= 1100000u;
 	sim_live();
 	panel_tick();
@@ -1770,8 +1763,7 @@ static void sim_panel(void)
 		/* the stills' builder too: a develop goes through it */
 		sim_curve_wrap = filmlook_hookwrap_img_curve_build;
 		SIM_CHECK(SIM_C_PANEL, oly_hook_install(&oly_hook_img_curve_build) == 0);
-		sim_menu_value = 1;
-		sim_fl_read();
+		sim_row(1);
 		sim_dialog_screen(0);
 		SIM_CHECK(SIM_C_PANEL, sim_tap(8, true));
 		sim_dialog_screen(3);	/* the erase confirm */
@@ -1789,10 +1781,9 @@ static void sim_panel(void)
 		SIM_CHECK(SIM_C_PANEL, sim_tap(8, false) && sim_tap(8, false) && sim_tap(8, false) &&
 					       sim_pick() == 2);
 		SIM_CHECK(SIM_C_PANEL, sim_str_is(sim_dialog_line(0), "<Portra 400>") &&
-					       sim_str_is(sim_dialog_line(1), "100% GRAIN OFF"));
+					       sim_str_is(sim_dialog_line(1), "GRAIN OFF"));
 		/* the develop takes the pick over the setting */
-		sim_menu_value = 0;
-		sim_fl_read();
+		sim_row(0);
 		sim_dialog_screen(0);
 		sim_look_build(0, sim_mat_unit);
 		SIM_CHECK(SIM_C_PANEL, !sim_look_mat(sim_mat_unit) && sim_menu_value == 0);
@@ -1809,11 +1800,199 @@ static void sim_panel(void)
 		sim_art = 0;
 		sim_fl_read();
 		sim_dialog_screen(0);
-		sim_menu_value = 1;
+		sim_row(1);
 		SIM_CHECK(SIM_C_PANEL, oly_hook_remove(&oly_hook_img_curve_build) == 0);
 	}
 	SIM_CHECK(SIM_C_PANEL, oly_hook_remove(&oly_hook_queue_send) == 0);
 	SIM_CHECK(SIM_C_PANEL, oly_hook_remove(&oly_hook_img_curve_build89) == 0);
+}
+
+static void sim_row_gone(void);
+
+/* A boot of the plugin with this FILMFX.CFG (NULL: none), as after switching off and on: only the settings' block is
+   still there. */
+SIM_FAR static void sim_picture_boot(const char *cfg)
+{
+	sim_boot();
+	lt.bad = 0;
+	SIM_MENU_STATES = 50;
+	SIM_MENU_COUNT = 9;
+	sim_art = sim_mode = 0;
+	sim_texts();
+	sim_delete("FILMFX  CFG");
+	if (cfg)
+		SIM_CHECK(SIM_C_PICTURE, sim_put("FILMFX  CFG", cfg, sim_strlen(cfg)) != NULL);
+	sim_curve_wrap = filmlook_hookwrap_img_curve_build;
+	sim_curve89_wrap = filmlook_hookwrap_img_curve_build89;
+	sim_queue_wrap = filmlook_hookwrap_queue_send;
+	sim_on_sleep = sim_row_gone;
+	filmlook_main(OLY_LOAD_BASE, 0x1234);
+	sim_on_sleep = 0;
+	oly_file_read_only(false);
+}
+
+SIM_FAR static void sim_picture_off(void)
+{
+	static struct oly_hook *const hooks[] = {
+		&oly_hook_img_curve_build, &oly_hook_img_curve_build89, &oly_hook_img_curve_upload,
+		&oly_hook_exif_serialize, &oly_hook_fn_release, &oly_hook_queue_send, &oly_hook_camera_info_set,
+	};
+
+	for (unsigned int i = 0; i < sizeof(hooks) / sizeof(hooks[0]); i++)
+		SIM_CHECK(SIM_C_PICTURE, oly_hook_remove(hooks[i]) == 0);
+	SIM_CHECK(SIM_C_PICTURE, sim_grain_unhook());
+}
+
+/* The camera's picture mode set to v, live view and a still built: the rows show `row` and `grain`, both builds have
+   the matrix of `contrast`'s look, or the camera's own with `row` 0. */
+int sim_tone_of(unsigned int look); /* filmlook.c: the contrast the builder is to see */
+
+SIM_FAR static bool sim_picture_is(unsigned int v, unsigned int row, unsigned int grain, int contrast)
+{
+	fw_camera_info_set(175, v);
+	if (sim_menu_value != row || sim_grain != grain || (unsigned int)fl_grain_get() != grain)
+		return false;
+	for (unsigned int mode = 0; mode <= 8; mode += 8) {
+		int8_t picture;
+
+		lt.local[0x1D] = 1;
+		lt.local[0x1E] = 2;
+		lt.local[0x1F] = mode ? 1 : -1;	/* High Key, Low Key */
+		lt.local[0x21] = 1;
+		sim_look_build(mode, sim_mat_unit);
+		picture = lt.local[0x25];
+		if (sim_look_mat(sim_mat_unit) != !row || lt.local[0x1D] != 1 || lt.local[0x1E] != 2 ||
+		    lt.local[0x1F] != (mode ? 1 : -1) || lt.local[0x21] != 1)
+			return false;
+		if (row && (sim_local_seen[2] != contrast || sim_local_seen[3] || sim_local_seen[9] != 1))
+			return false;	/* a look is built on Natural, gradation Normal */
+		if (!row && (sim_local_seen[2] != 2 || sim_local_seen[3] != lt.local[0x1F] || sim_local_seen[9] != picture))
+			return false;
+	}
+	lt.local[0x1D] = lt.local[0x1E] = lt.local[0x1F] = lt.local[0x21] = 0;
+	/* the noise filter: the mode's grain */
+	return (fl_grain_level() == (row ? grain : 0)) && lt.bad == 0;
+}
+
+/* Each picture mode's look and grain (docs/notes/ep2/21-looks-by-picture-mode.md). */
+SIM_FAR static void sim_pictures(void)
+{
+	static const char eight[] = SIM_SEVEN "filmlook.slot8=AcrosR\r\n";
+	static const char turned[] = "filmlook.slot1=TriX\r\nfilmlook.slot2=Portra400\r\nfilmlook.slot3=Portra400\r\n"
+				     "filmlook.slot5=Off\r\nfilmlook.slot7=Gold200\r\n";
+	static const char other[] = "filmlook.tag=on\r\n";
+	unsigned int sim_look_count(void); /* filmlook.c */
+
+	SIM_TIMER = 0x32345678u;
+	/* a camera that has no choices yet: the first ones */
+	*(volatile uint32_t *)(0x603D5FF8u + 0xFF00u) = 0;
+	sim_picture = 1;
+	sim_picture_boot(eight);
+	SIM_CHECK(SIM_C_PICTURE, sim_look_count() == 8);
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(0, 2, 0, 2) && sim_picture_is(1, 0, 0, 0));	/* Velvia, none */
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(2, 1, 0, -1) && sim_picture_is(5, 4, 0, sim_tone_of(3)));
+	/* the same look is the same picture in every mode */
+	static const uint32_t with[] = { 0, 1, 2, 5 };
+	for (unsigned int i = 0; i < 4; i++) {
+		fw_camera_info_set(175, with[i]);
+		fw_camera_info_set(266, 1);
+		sim_look_build(8, sim_mat_unit);
+		SIM_CHECK(SIM_C_PICTURE, sim_look_mat(sim_film_portra));
+	}
+	/* one of its own for each: from the menu's rows, and by the panel's way */
+	fw_camera_info_set(175, 0);
+	fw_camera_info_set(266, 2);
+	fw_camera_info_set(89, 1);
+	fw_camera_info_set(175, 1);
+	SIM_CHECK(SIM_C_PICTURE, sim_menu_value == 1 && sim_grain == 0);
+	sim_row(3);
+	sim_grain_pick(2);
+	fw_camera_info_set(175, 2);
+	fw_camera_info_set(89, 3);
+	fw_camera_info_set(175, 5);
+	fw_camera_info_set(266, 0);
+	const int trix = sim_tone_of(22), gold = sim_tone_of(3);
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(0, 2, 1, 2) && sim_picture_is(1, 3, 2, trix) &&
+					 sim_picture_is(2, 1, 3, -1) && sim_picture_is(5, 0, 0, 0));
+	/* Monotone, Custom and i-Enhance: nothing, though two of them look like Natural to the builder; a choice there is none,
+	   and Fn opens nothing */
+	static const uint32_t without[] = { 3, 6, 7 };
+	sim_fn_setting = 2000;
+	sim_screen(0);
+	for (unsigned int i = 0; i < 3; i++) {
+		SIM_CHECK(SIM_C_PICTURE, sim_picture_is(without[i], 0, 0, 0));
+		fw_camera_info_set(266, 3);
+		fw_camera_info_set(89, 2);
+		SIM_CHECK(SIM_C_PICTURE, sim_picture_is(without[i], 0, 0, 0) && sim_nr(0, 4, 0x15, 0x100, 48, 16));
+		(void)sim_fn_release();
+		panel_tick();
+		SIM_CHECK(SIM_C_PICTURE, sim_line(0, NULL) && sim_tag_is(NULL));
+	}
+	/* the panel follows the mode, and closes in one without looks */
+	fw_camera_info_set(175, 1);
+	sim_live();
+	(void)sim_fn_release();
+	panel_tick();
+	SIM_CHECK(SIM_C_PICTURE, sim_line(0, "<Tri-X 400>") && sim_line(1, " GRAIN STANDARD ") && sim_line(2, NULL));
+	fw_camera_info_set(175, 0);
+	panel_tick();
+	SIM_CHECK(SIM_C_PICTURE, sim_line(0, "<Velvia 50>") && sim_line(1, " GRAIN LOW "));
+	fw_camera_info_set(175, 3);
+	panel_tick();
+	SIM_CHECK(SIM_C_PICTURE, sim_line(0, NULL));
+	/* the picture mode changed past the hook: the poll finds it */
+	void sim_fl_read(void); /* filmlook.c */
+	sim_picture = 0;
+	sim_fl_read();
+	SIM_CHECK(SIM_C_PICTURE, sim_menu_value == 2 && sim_grain == 1);
+	/* the camera's RESET, past the hook too: the rows show the choices again, which stay */
+	sim_menu_value = sim_grain = 0;
+	sim_picture = 1;
+	sim_fl_read();
+	SIM_CHECK(SIM_C_PICTURE, sim_menu_value == 3 && sim_grain == 2);
+	/* or, before the poll has seen it, OFF picked in the menu: as the row now shows OFF, it has to count */
+	sim_menu_value = 0;
+	fw_camera_info_set(266, 0);
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(1, 0, 2, 0));
+	fw_camera_info_set(266, 3);
+	sim_picture_off();
+
+	/* off and on, the list turned round, shorter, one look twice: each mode has its own look or, not offered, none */
+	sim_menu_value = sim_grain = 7;
+	sim_picture_boot(turned);
+	SIM_CHECK(SIM_C_PICTURE, sim_look_count() == 3);
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(1, 1, 2, trix) && sim_picture_is(2, 2, 3, -1) && sim_picture_is(5, 0, 0, 0));
+	/* Vivid's Velvia: the row at OFF written back by OK, and another grain, leave it kept */
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(0, 0, 1, 0));
+	fw_camera_info_set(266, 0);
+	fw_camera_info_set(89, 1);
+	fw_camera_info_set(89, 2);
+	/* but Muted is chosen anew */
+	fw_camera_info_set(175, 2);
+	fw_camera_info_set(266, 3);
+	sim_picture_off();
+
+	/* without slot lines, or without a file: every look, by the number it has */
+	for (unsigned int i = 0; i < 2; i++) {
+		sim_picture_boot(i ? NULL : other);
+		SIM_CHECK(SIM_C_PICTURE, sim_look_count() == 25);
+		SIM_CHECK(SIM_C_PICTURE, sim_picture_is(0, 8, 2, 2) && sim_picture_is(2, 3, 3, gold));
+		/* Tri-X is look 22: past the image's list, whose row says OFF; the look is there all the same */
+		fw_camera_info_set(175, 1);
+		sim_look_build(8, sim_mat_unit);
+		SIM_CHECK(SIM_C_PICTURE, sim_menu_value == 0 && !sim_look_mat(sim_mat_unit) && sim_tag_is("TRI-X"));
+		sim_picture_off();
+	}
+
+	/* the first list again: as chosen */
+	sim_picture_boot(eight);
+	SIM_CHECK(SIM_C_PICTURE, sim_picture_is(0, 2, 2, 2) && sim_picture_is(1, 3, 2, trix) &&
+					 sim_picture_is(2, 4, 3, gold) && sim_picture_is(5, 0, 0, 0));
+	sim_picture = 1;
+	sim_fl_read();
+	sim_row(1);
+	sim_grain_pick(0);
+	sim_picture_off();
 }
 
 /* osdname.c's task (filmlook.c). */
@@ -1836,11 +2015,11 @@ static void sim_osdtask_checks(void)
 }
 
 /* What plugin_main starts, in its order. */
-enum { SIM_H_BUILD, SIM_H_BUILD89, SIM_H_UPLOAD, SIM_H_EXIF, SIM_H_NR, SIM_H_FN, SIM_H_QUEUE, SIM_H_BLOCK, SIM_H_EXEC, SIM_H_N };
+enum { SIM_H_BUILD, SIM_H_BUILD89, SIM_H_UPLOAD, SIM_H_EXIF, SIM_H_NR, SIM_H_FN, SIM_H_QUEUE, SIM_H_BLOCK, SIM_H_EXEC, SIM_H_SET, SIM_H_N };
 static struct oly_hook *const sim_start_hooks[SIM_H_N] = {
 	&oly_hook_img_curve_build, &oly_hook_img_curve_build89, &oly_hook_img_curve_upload,
 	&oly_hook_exif_serialize, &oly_hook_nr_build, &oly_hook_fn_release, &oly_hook_queue_send,
-	&oly_hook_img_block_convert, &oly_hook_img_exec,
+	&oly_hook_img_block_convert, &oly_hook_img_exec, &oly_hook_camera_info_set,
 };
 #define SIM_H_ALL ((1u << SIM_H_N) - 1u)
 
@@ -1880,8 +2059,7 @@ SIM_FAR static void sim_start_with(unsigned int bad, void (*task)(void), unsigne
 	lt.local[0x1D] = lt.local[0x1E] = lt.local[0x21] = 0;
 	SIM_MENU_STATES = 50;
 	SIM_MENU_COUNT = 9;
-	sim_menu_value = 1;
-	sim_strength = sim_grain = sim_art = sim_mode = 0;
+	sim_art = sim_mode = 0;
 	sim_fn_setting = 2000;
 	sim_texts();
 	SIM_CHECK(SIM_C_START, sim_put("FILMFX  CFG", cfg, sizeof(cfg) - 1) != NULL);
@@ -1919,6 +2097,7 @@ SIM_FAR static void sim_start_with(unsigned int bad, void (*task)(void), unsigne
 	bool fn = in >> SIM_H_FN & 1u;
 
 	SIM_CHECK(SIM_C_START, sim_menu_value == (fn && !panel ? 2u : 1u));
+	sim_row(1);	/* kept for the next boot */
 	/* the arrows are the camera's unless the panel is open */
 	*(volatile uint32_t *)0x603E60F0u = SIM_KEY_QUEUE;
 	SIM_CHECK(SIM_C_START, sim_key(0x02000005u, !(fn && panel)));
@@ -1933,6 +2112,7 @@ static void sim_start_failures(void)
 
 	SIM_TIMER = 0x32345678u;
 	sim_delete("FILMFX  LKS");
+	sim_row(1);
 	sim_start_with(SIM_H_N, 0, SIM_H_ALL, 2);	/* nothing fails: the name's task and the panel's */
 	/* one of the two builders: the other is taken out again and nothing else starts */
 	sim_start_with(SIM_H_BUILD, 0, 0, 0);
@@ -1944,6 +2124,7 @@ static void sim_start_failures(void)
 	/* the grain texture has both its hooks or neither */
 	sim_start_with(SIM_H_BLOCK, 0, SIM_H_ALL & ~(1u << SIM_H_BLOCK | 1u << SIM_H_EXEC), 2);
 	sim_start_with(SIM_H_EXEC, 0, SIM_H_ALL & ~(1u << SIM_H_BLOCK | 1u << SIM_H_EXEC), 2);
+	sim_start_with(SIM_H_SET, 0, SIM_H_ALL & ~(1u << SIM_H_SET), 2);
 	sim_start_with(SIM_H_QUEUE, 0, SIM_H_ALL & ~(1u << SIM_H_QUEUE), 1);
 	sim_start_with(SIM_H_N, flpanel_task, SIM_H_ALL & ~(1u << SIM_H_QUEUE), 1);
 	/* the log without its task: reported, and a flush by hand still writes */
@@ -2277,6 +2458,7 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 	sim_screenprobe();
 	sim_rawprobe();
 	sim_panel();
+	sim_pictures();
 	sim_osdtask_checks();
 	sim_start_failures();
 	SIM_CHECK(SIM_C_DONE, mock_psw == SIM_PSW_IE);

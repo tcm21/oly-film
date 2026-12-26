@@ -1,2 +1,2 @@
 # The runtime simulator test, linked like a plugin (tests/conftest.py): the hooks of plugin/filmlook and plugin/keyprobe.
-hooks = ["img_curve_build", "img_curve_build89", "fn_release", "queue_send", "fn_press", "nr_build", "exif_serialize", "img_curve_upload", "img_exec", "img_block_convert"]
+hooks = ["camera_info_set", "img_curve_build", "img_curve_build89", "fn_release", "queue_send", "fn_press", "nr_build", "exif_serialize", "img_curve_upload", "img_exec", "img_block_convert"]

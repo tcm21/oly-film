@@ -9,7 +9,7 @@ Grading) and turns them into these. A look's other fields (grain, halation, Colo
 are not edited, but a saved look keeps them. Saved looks go to out/edits/; a look can also be
 downloaded as a .cube or a Lightroom .xmp profile.
 
-A preview of a photo is the look at FILM STRENGTH 100% on that stock JPEG, with the camera matrix,
+A preview of a photo is the look on that stock JPEG, with the camera matrix,
 contrast and saturation the camera recorded in it. Needs numpy, Pillow and scipy.
 """
 

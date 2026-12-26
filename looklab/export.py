@@ -1,5 +1,5 @@
 """A look as a .cube: from the E-P2's stock JPEG (sRGB, P / Natural, contrast 0) to its JPEG with
-the look at FILM STRENGTH 100%.
+the look.
 
 The cube is what the camera does with the look, by the model in camera.py, not the recipe the look
 came from: the plugin applies only the matrix, the warmth (the white balance gains), the picture
@@ -32,7 +32,7 @@ def render(camera: Camera, look: Look, rgb) -> np.ndarray:
 
 def notes(look: Look) -> list[str]:
     """What a user of the cube should know: comment lines for the file."""
-    out = ["E-P2 film look, from the stock JPEG (P / Natural, sRGB) to the look's, FILM STRENGTH 100%",
+    out = ["E-P2 film look, from the stock JPEG (P / Natural, sRGB) to the look's",
            "a model of the camera: its white balance and matrix are those of the test shots"]
     if look.picture.get("saturation", 0) not in SATURATION:
         out.append(f"saturation {look.picture['saturation']:+d} is not modelled")

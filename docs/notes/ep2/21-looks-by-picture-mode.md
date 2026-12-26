@@ -1,8 +1,8 @@
 # Looks in the Picture Mode menu: plan
 
 Dec 26, 2026. Asked by the author: the looks in the Picture Mode menu as on the XZ-1, the Fn panel changing only the current
-picture mode's look, and no strength setting. **A plan: nothing is built.** The firmware facts below are read from the 1.3 image,
-not tried on the camera, unless a test is named.
+picture mode's look, and no strength setting. **Steps 1 to 3 are built (Dec 26) and pass in the simulator; the rest is a plan, and
+nothing of it has run on the camera.** The firmware facts below are read from the 1.3 image, unless a test is named.
 
 **In short:** feasible, by the XZ-1's way ([its menu](../xz1/11-menu-map.md)). The E-P2 has a page for each picture mode too, made of
 the same tables as Shooting Menu 1, which the project already edits. One function runs such a page from opening to closing, and the
@@ -104,30 +104,30 @@ The same block as on the XZ-1, with the same rules.
 - In RAM at 0x603D5FF8, 0x10000 bytes, its copy in flash at 0xAFFDA000, its defaults at 0x6F2E1910: 560 tags, **used up to +0x6A26**. Picture Mode (tag 0x9481) and 266, 281 and 89 are in it.
 - `FUN_6f1bfb36` saves: it compares the whole block with the copy and, if anything differs, sums and writes all of it. So a record at +0xFF00 (0x603E5EF8) is saved with it.
 - Three words in the image have values inside the tail (0x603DDD0E, 0x603E085C, 0x603E1CBC). They may be chance bytes, which was not
-  traced; none is near +0xFF00. To check in step 1.
-- The loading side was not read. On the XZ-1 it takes the whole block back, and camera test 13 there passed.
+  traced. None is in the last 256 bytes before the record or behind it (a test looks).
+- Loading takes the whole block back (`FUN_6f1bfa9c`). Saving, losing the RAM and loading again pass in the simulator with the camera's own code (`tests/test_kept.py`).
 - **If it fails:** 281 is free now, and 266, 281 and 89 together have exactly the 24 bits that four modes need (4 for the look, 2 for the grain). That keeps slots, not ids, and the
   registers need another place, so this is the second choice.
 
 ## Steps
 
-1. **The record**, after `plugin/xzlook/saved.c`: a mark, for each mode a number made from the look's id and the grain, and a sum. The XZ-1's keeps look numbers and the file's own choices, so the E-P2
-   gets its own layout; the check of the block can be shared, with the addresses in each camera's `oly_target.h`. Simulator: the camera's own code that
-   loads and saves the block, as `tests/test_xzsaved.py` does.
-2. **Look and grain by mode** in `plugin/filmlook/main.c`.
+1. **Done. The record** (`plugin/filmlook/kept.c`), after `plugin/xzlook/saved.c`: a mark, for each mode a number made from the look's id and the grain, and a sum. The XZ-1's keeps look numbers and the file's own choices, so the E-P2
+   gets its own file and layout.
+2. **Done. Look and grain by mode** in `plugin/filmlook/main.c`. The hook on `camera_info_set` came with it, so today's two rows in Shooting Menu 1 show and set the current mode's look and grain. Their list has
+   eight places: a later look shows as OFF there until step 4.
    - A table of four modes in place of `fl_menu` and `fl_grain`, filled from the record, or from the first values if there is none. The list comes from `filmlook.slot1` to `.slot8`, or is all looks; the slots' defaults become "none".
    - **The mode of a pass:** the builds and `fl_nr` have the work block. `fl_toning` has only ctrl, so the build leaves its look for the upload of the same pass, as `xl_built` does.
      `fl_grain_level` runs before the still is built: it takes setting 175. It must not follow ctrl+0x3C as the XZ-1 does: seven callers leave rubbish there, and that froze the camera in test 79.
    - No look while setting 175 is Monotone, Custom or i-Enhance, since those may look like Natural in the work block.
    - With a look the builder sees Natural and gradation Normal, and the bytes go back after it, as `xl_build` does. The 6-colour stage reads the same byte, inside the still builder we hook
-     (`FUN_6f1ff91f`, `FUN_6f1ff97f`), so it should follow. The live view builder was not read for this: check it.
-3. **Strength out**, in the same change: `fl_strength`, `fl_blend`, the scaling of tone, warmth, curve and toning, the tag's condition, the panel line, the RAW dialog and the EXIF text (`Portra 400 Grain Low`).
+     (`FUN_6f1ff91f`, `FUN_6f1ff97f`), so it follows. The live view builder (`FUN_6f1fe82f`) calls the same functions. What the camera compares with to skip a table is written inside the builder too
+     (`FUN_6f1feed5`), from the bytes it was given, so nothing of a look stays when it goes OFF.
+3. **Done. Strength out**, in the same change: `fl_strength`, `fl_blend`, the scaling of tone, warmth, curve and toning, the tag's condition, the panel line (so the panel has its two lines and follows the mode), the RAW dialog and the EXIF text (`Portra 400 Grain Low`).
    Setting 281 is left alone, so the fallback image still finds it.
 4. **The page rows**, a new file in the plugin: the four pages' states, maps, items and lists in the plugin's memory, then the screen descriptors pointed at them. The list of looks of any length, with its pop-up, elements and names. Every stock word is compared
-   first, and nothing is changed if one differs. The hooks on `FUN_6f40b95e` and `camera_info_set` go in before the rows.
-5. **The panel** (`panel.c`): two lines; Fn does nothing in a mode without looks. If the picture mode changes while it is open, it shows the new mode's values.
-   With it goes the fix for the invisible panel ([next steps](05-next-steps.md), section 7).
-6. **RAW Data Edit** (`preview.c`, `fl_raw_text`): CURRENT is the look and grain of the picture mode set now. A picked look takes that mode's grain, and none in a mode without looks.
+   first, and nothing is changed if one differs. The hook on `FUN_6f40b95e` goes in before the rows.
+5. **The panel** (`panel.c`): what is left is the fix for the invisible panel ([next steps](05-next-steps.md), section 7).
+6. **Done with step 2. RAW Data Edit** (`fl_raw_text`; `preview.c` needed no change): CURRENT is the look and grain of the picture mode set now. A picked look takes that mode's grain, and none in a mode without looks.
 7. **The image** (`olyfw/menurow.py`, `olyfw/check.py`): the lists, pop-ups, names and labels of 266 and 89 stay; the rows on screens 1 to 4 and all of the strength row go. `fl_has_row` knows the
    rows by screen 1's 50 states, and so does the last loop of `plugin_main`, which would end and stop reading the settings: both change: the start looks at the value counts of 266 and 89 before the plugin puts its own list in, the loop at the pages. That accepts today's image as well, which the card run needs.
 8. **Docs**, in the same commit: `README.md` (features, pictures, the attribute table if it names strength), [15](15-in-camera-editor.md), [17](17-look-tag.md), [18](18-look-in-exif.md), and `git grep -i strength`.
@@ -143,13 +143,14 @@ by OK, by MENU or by a half-press changes no other mode**; a new picture mode br
 
 **Camera, first from the card** (`FILMDEV.BIN` on today's image; its three rows in Shooting Menu 1 are still there then, Strength does nothing, and the other two show the current mode):
 
-1. The log's work block number for all seven picture modes, live view and still. It settles the "not known" entries above.
+1. The log's work block number for all seven picture modes, live view and still, and in iAUTO, a movie and a RAW develop: does the tag name the look the picture has? It settles the "not known" entries above.
 2. The rows on the four pages; five rows on the screen; names whole.
 3. One look in all four modes, same scene: Vivid, Muted and Portrait match Natural. Natural with the look matches the plugin of test 93.
 4. A different look and grain in each mode, a photo of each, then the same after power off and on. One run where only our choice changed before power-off.
-5. Without `FILMFX.CFG`: all 25 looks on six pages, each name right and whole, the cursor and the arrows on the last page, and the last look in a photo. Then another file: its looks in the menu, the panel and RAW Data Edit; a mode whose look is gone shows OFF, and has it again with the first file.
-6. Fn in each mode: only the current one changes; nothing opens in i-Enhance, Monotone and Custom.
-7. RAW Data Edit with CURRENT and with a pick; EXIF text; tag; a half-press right after a change (test 25's freeze).
+5. A look on, then OFF, in Vivid: as a photo without the plugin. RESET, and a Myset recall: which looks are left, and do the rows say so?
+6. Without `FILMFX.CFG`: all 25 looks on six pages, each name right and whole, the cursor and the arrows on the last page, and the last look in a photo. Then another file: its looks in the menu, the panel and RAW Data Edit; a mode whose look is gone shows OFF, and has it again with the first file.
+7. Fn in each mode: only the current one changes; nothing opens in i-Enhance, Monotone and Custom.
+8. RAW Data Edit with CURRENT and with a pick; EXIF text; tag; a half-press right after a change (test 25's freeze).
 
 **Then the flash**, with the author's go-ahead, and the test 93 image as the fallback.
 
@@ -157,5 +158,7 @@ by OK, by MENU or by a half-press changes no other mode**; a new picture mode br
 
 - **The menu's copy of the settings** has more readers than were traced. The simulator test of leaving a page by OK and MENU is there for this.
 - **Going back to an older image** is safe: it reads 266, 281 and 89 as before (266 and 89 hold the current mode's last values, and a 266 above 8 counts as OFF there) and ignores the record.
-- **RESET** clears 266 and 89 but probably not the record; the same question is open on the XZ-1. To see in the card run.
-- RAW Data Edit should take the picture mode set now, not the shot's: `docs/ep2-port.md` has its record filled from the camera's settings. Read from the code only; camera check 7 above shows it.
+- **RESET** (`FUN_6f3c3e7e`) writes every setting's default straight into RAM, past `camera_info_set`. The plugin puts the current mode's choice back into 266 and 89 within 0.1 s, so the looks outlive a RESET.
+  A Myset recall was not traced; the same check covers it, unless it goes through `camera_info_set`: then an old 266 or 89 in it counts as a choice.
+- **Two sources for the mode:** the builds go by the work block, the tag, the panel, the RAW dialog and the grain texture by setting 175. In iAUTO, a movie or a develop they could differ.
+- RAW Data Edit should take the picture mode set now, not the shot's: `docs/ep2-port.md` has its record filled from the camera's settings. Read from the code only; camera check 8 above shows it.

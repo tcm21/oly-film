@@ -1,6 +1,7 @@
 # The look in the photo's EXIF
 
 Dec 18, 2026. Wanted by the author. Built and flashed Dec 19 (camera test 50). The sections up to Steps are the plan as written.
+Since Dec 26 the code writes no strength (`Portra 400 Grain Low`), as there is none any more ([21](21-looks-by-picture-mode.md)); the flashed plugin still does.
 
 ## What a photo records today
 
@@ -61,7 +62,7 @@ Dec 18, 2026. Wanted by the author. Built and flashed Dec 19 (camera test 50). T
 - The writer is not given a name on every call. Each still build's last pass (mode 4) counts one photo to name and each
   call takes one; with none left (a JPEG Edit, if it builds nothing) the record is left alone. Test 48 showed a build
   before every photo and develop, with REC VIEW off only.
-- Grain STANDARD reads `Med`, for length. Strength OFF reads `0%`, with the grain, which still applies.
+- Grain STANDARD reads `Med`, for length.
 - `filmlook.exif=off` leaves the field to the camera.
 
 Test 49: CameraID does not follow the field, and each ORF decodes (libraw). A JPEG Edit after a shot keeps its source's

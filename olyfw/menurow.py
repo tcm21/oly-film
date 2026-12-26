@@ -3,7 +3,7 @@ slot names), FILM STRENGTH (100% to 10% and Off) and FILM GRAIN (Off, Low, Stand
 
 Each row is a camera setting that no code is known to use, with the row, pop-up and current-value
 elements the firmware already has for it: 266 the look, 281 the strength, 89 the grain. filmlook
-reads 266 only; the other two rows are not connected yet. The E-P2 form of pen-ep-mods' E-P1
+shows the current picture mode's look and grain in 266 and 89; the strength row does nothing any more. The E-P2 form of pen-ep-mods' E-P1
 PEAKING row (research_notes/E-P1 focus peaking/stubs/stageB_menu_row.py, MIT; see NOTICE.md). The
 map of the sites is in docs/menurow.md. Every stock byte is asserted before anything is written.
 """
