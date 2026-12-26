@@ -1,6 +1,6 @@
 # GF1: a minimum shutter speed for ISO AUTO
 
-Dec 26, 2026. The author's question: can the GF1 have a minimum shutter speed in auto ISO? Read from the 1.22 firmware and run in the simulator. **Since Dec 26 in `gf1fw` and `looks/gf1.toml`, off; not in an image, and nothing was tried on the camera.** *Read*: in the code. *Simulator*: Panasonic's own metering functions ran. *Seen*: in photos taken earlier.
+Dec 26, 2026. The author's question: can the GF1 have a minimum shutter speed in auto ISO? Read from the 1.22 firmware and run in the simulator. **Since Dec 26 in `gf1fw` and `looks/gf1.toml`, on, and in image 0x40, which is built but not flashed: nothing was tried on the camera.** *Read*: in the code. *Simulator*: Panasonic's own metering functions ran. *Seen*: in photos taken earlier.
 
 ## Answer
 
@@ -97,7 +97,9 @@ Tested in the simulator:
 
 ## In the code
 
-`min_shutter = true` under `[iso_auto]` in `looks/gf1.toml` puts the menu row and its metering in the next `gf1build`; `gf1fw patch --min-shutter` does it alone. **Off until the author asks for the image**, so that `gf1build --check` still gives image 0x3F.
+`min_shutter = true` under `[iso_auto]` in `looks/gf1.toml` puts the menu row and its metering in the next `gf1build`; `gf1fw patch --min-shutter` does it alone. On since image 0x40 (Dec 26, the author said to), so until that image has passed, `gf1build --check` says "different from image 0x3F"; with `false` it gives 0x3F.
+
+**Image 0x40**, sha256 `b7a70fc5...919a30`, `out/gf1/slots-0x40/`: 0x3F and this change, nothing else but the build number. The camera test: `flashtest/gf1/23-min-shutter-0x40/`.
 
 - `lumixfw/shutter/` (`shutter.S`, `link.ld`): 670 bytes, in nine places of Panasonic's and in blank flash at file 0x50F000, past the looks. Its bytes are in `shutter/code.txt`; `uv run python -m lumixfw.minshutter` makes them again (toolchain), a test compares.
 - `lumixfw/minshutter.py`: goes with the looks on the dial, or without. `gf1fw` takes the change whole, with its exact bytes, and the kind for the looks only with them.
