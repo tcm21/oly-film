@@ -177,7 +177,7 @@ Of items 10 to 12 this is the done part; what is left of them is in [05-next-ste
     | A | 1/125 | 1/125, ISO 1250 |
     | P | 1/500 | 1/160, ISO 1600: the limit, then a slower shutter |
 
-    P at a set ISO 400, S and M (both at ISO 400), P with flash and iA keep their own speeds, and a movie from iA records. The speed at half press looked like the file's (the author). Not told or not tried: the choice after switching off and on, live view, S with ISO AUTO, RESET, the menu in Japanese.
+    P at a set ISO 400, S and M (both at ISO 400), P with flash and iA keep their own speeds, and a movie from iA records. The speed at half press looked like the file's (the author). The choice is kept after switching off and on (the author). Not told or not tried: live view, S with ISO AUTO, RESET, the menu in Japanese.
 
 ## Checked facts about the camera
 

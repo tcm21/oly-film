@@ -1,0 +1,6 @@
+# The GF1's code for ISO LIMIT SET at OFF, from isomax.S and link.ld: `uv run python -m lumixfw.isomax`. Image offset, bytes.
+0x50ff00 fca8416e2774a015c935fca9c86b2774a50bc80aa510c806a511c923fca98a6e2774a500c919fca9d05a2774a505c80ffcad885e2774f8ed08c90480
+0x50ff3c 14f0fc
+0x568f5d fcffa36f8bc4
+0x568f89 fcff776f8bc4
+0x56900f fcfff16e8bc4

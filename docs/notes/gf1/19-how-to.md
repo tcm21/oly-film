@@ -60,6 +60,7 @@ uv run gf1fw check out/gf1/GF1__122.bin --camera ../firmware/gf1-1.22/GF1__122.b
   0x4A3C1D; it missed the fifth level of mode 4 (`FUN_7bc871d6`).
 - Also the black and white tint and, since Dec 24, Nostalgic's two white balance bytes at 0x7F96F8 and one change of code, with its exact bytes only: a red and a blue gain for each film mode ([12-warmth.md](12-warmth.md)). Since Dec 25 also three 2-byte edits that take out a film mode's own exposure shift ([14-cross-check.md](14-cross-check.md)).
 - Since Dec 26 `--min-shutter`, whole and with its exact bytes only: the menu row MIN. SHTR SPEED, for ISO AUTO ([20-min-shutter.md](20-min-shutter.md)). On the camera since image 0x40.
+- Also `--iso-max`, whole and with its exact bytes only: ISO LIMIT SET at OFF up to ISO 3200 ([20-min-shutter.md](20-min-shutter.md#iso-limit-set-at-off-up-to-iso-3200)). Not on a camera yet.
 - Since Dec 25 two changes for movies, each whole and with its exact bytes only: `--manual-movies` and `--open-gate 960x720|1216x912|1344x1008` ([15-video.md](15-video.md)). Open gate is experimental: black rows at the bottom, off in `looks/gf1.toml` since image 0x3C.
 - Not included: tables shared with other features or not read (block +0x0C, +0x10, +0x1C, +0x20, +0x2C, +0x30). The My Color tints at 0x7F94A0 and 0x7F94A8 stay shut too.
 - A second patch for a camera that already has one needs another `--build` (0x32 and up).

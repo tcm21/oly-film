@@ -24,7 +24,7 @@ from threading import Lock
 import numpy as np
 from PIL import Image
 
-from lumixfw import cardlooks, minshutter
+from lumixfw import cardlooks, isomax, minshutter
 from lumixfw import patch as gf1fw
 
 from . import gf1, gf1colour, looks
@@ -60,6 +60,7 @@ class Slots:
     standard_bw: str = ""  # a black and white look for Standard B&W, only with `card`
     menu: tuple[str, ...] = ()  # the looks the dial offers, for FILMFX.CFG; none: all of them
     min_shutter: bool = False  # MIN. SHTR SPEED in the camera's menu (minshutter.py)
+    off_is_max: bool = False  # ISO LIMIT SET at OFF: up to ISO 3200 (isomax.py)
 
 
 def parse(text: str) -> Slots:
@@ -96,11 +97,11 @@ def parse(text: str) -> Slots:
             or card.get("looks", "") not in ("", "trial", "on")):
         raise SlotError('[card] holds only looks = "on", "trial" or "", and menu = ["Portra400", ...]')
     iso = data.get("iso_auto", {})
-    if not isinstance(iso, dict) or set(iso) - {"min_shutter"} or not isinstance(iso.get("min_shutter", False), bool):
-        raise SlotError("[iso_auto] holds only min_shutter = true or false")
+    if not isinstance(iso, dict) or set(iso) - {"min_shutter", "off_is_max"} or not all(isinstance(v, bool) for v in iso.values()):
+        raise SlotError("[iso_auto] holds only min_shutter and off_is_max, each true or false")
     return Slots({m: picks[m] for m in NAMES}, last, toning.get("shadows", False), tint.get("bw", ""),
                  movie.get("manual", ""), movie.get("open_gate", ""), card.get("looks", ""), standard_bw, tuple(menu),
-                 iso.get("min_shutter", False))
+                 iso.get("min_shutter", False), iso.get("off_is_max", False))
 
 
 def movie_edits(slots: Slots) -> dict[str, list[tuple[int, bytes]]]:
@@ -114,6 +115,7 @@ def movie_edits(slots: Slots) -> dict[str, list[tuple[int, bytes]]]:
 
 
 SHUTTER = "MIN. SHTR SPEED in the REC menu, for ISO AUTO in P and A"
+ISO_MAX = "ISO LIMIT SET at OFF: ISO AUTO up to 3200 in P, A and S"
 
 
 def tint_edit(tint: str) -> tuple[int, bytes] | None:
@@ -316,7 +318,7 @@ class Maker:
         movies = movie_edits(slots)
         if slots.standard_bw and not slots.card:
             raise SlotError("Standard B&W has a slot of its own only with [card] looks")
-        if not any(slots.picks.values()) and not slots.bw_tint and not movies and not slots.card and not slots.min_shutter:
+        if not any(slots.picks.values()) and not slots.bw_tint and not movies and not slots.card and not slots.min_shutter and not slots.off_is_max:
             raise SlotError("every slot is original: to go back, use Panasonic's own GF1__122.bin")
         parts, changes = [], dict(movies)
         if slots.card:
@@ -329,6 +331,8 @@ class Maker:
         if slots.min_shutter:  # the looks' code and this one share a place: gf1fw takes them together
             ours = minshutter.edits([e for edits in changes.values() for e in edits])
             changes = {what: [e for e in edits if e[0] != minshutter.TEXT_AT] for what, edits in changes.items()} | {SHUTTER: ours}
+        if slots.off_is_max:
+            changes[ISO_MAX] = isomax.edits()
         parts += [f"# {what}\n" + "".join(f"{at:#08x}={new.hex()}\n" for at, new in edits) for what, edits in changes.items()]
         return "\n".join(parts)
 
@@ -356,7 +360,7 @@ class Maker:
         image = out / "GF1__122.bin"
         image.write_bytes(data)
         path.write_text(rewrite(text, now), encoding="utf-8", newline="\n")
-        more = [f"Black and white tint: {now.bw_tint}"] * bool(now.bw_tint) + list(movies) + [SHUTTER] * now.min_shutter
+        more = [f"Black and white tint: {now.bw_tint}"] * bool(now.bw_tint) + list(movies) + [SHUTTER] * now.min_shutter + [ISO_MAX] * now.off_is_max
         held = [f"{NAMES[m]}: {n or 'original'}" for m, n in now.picks.items()]
         if now.standard_bw:
             held.append(f"Standard B&W: {now.standard_bw}")

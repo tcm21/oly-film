@@ -2,7 +2,7 @@
 
     uv run gf1fw patch --stock GF1__122.bin --edit 0x7FA00E=1234 [--edit OFFSET=@file] [--build 0x31] [--out FILE]
     uv run gf1fw patch --stock GF1__122.bin --bw-tint sepia|monochrome|RED,BLUE [--out FILE]
-    uv run gf1fw patch --stock GF1__122.bin --manual-movies --min-shutter --open-gate 960x720 [--out FILE]
+    uv run gf1fw patch --stock GF1__122.bin --manual-movies --min-shutter --iso-max --open-gate 960x720 [--out FILE]
     uv run gf1fw tables
     uv run gf1fw check FILE [--camera STOCK_OR_PATCHED_FILE]
     uv run gf1fw deframe FILE OUT
@@ -27,7 +27,7 @@ from array import array
 from functools import lru_cache
 from pathlib import Path
 
-from . import cardlooks, minshutter
+from . import cardlooks, isomax, minshutter
 
 STOCK_SHA256 = "c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3"
 DATA, FRAME = 32, 34
@@ -321,6 +321,8 @@ def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATC
     done: list[tuple[int, int]] = []
     shutter, others = minshutter.split(edits)
     code = _is_levels(edits) + exposure(EXPOSURE_AT) + _is_movie(edits) + shutter
+    if set(isomax.edits()) <= set(edits):  # whole or not at all
+        code += isomax.edits()
     if card := cardlooks.known(others):  # takes the place of the three changes of code above, and leaves the tables stock
         if any(at in (GAINS_AT, LEVELS_AT, *EXPOSURE_AT.values()) or at != BW_TINT and _outside_tables(at, at + len(new)) is None
                for at, new in edits if new):
@@ -406,6 +408,8 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
             at == cardlooks.LOAD_AT for at, _ in edits) else "picked with the dial; the card is not read)"))
     if any(at == minshutter.OURS_AT for at, _ in edits):
         out.append("this file changes code (MIN. SHTR SPEED in the REC menu: the slowest shutter speed ISO AUTO takes before it raises the ISO)")
+    if any(at == isomax.OURS_AT for at, _ in edits):
+        out.append("this file changes code (ISO LIMIT SET at OFF: ISO AUTO goes up to 3200 in P, A and S, not 400)")
     if any(at == GATE_DRIVE for at, _ in edits):
         out.append("this file changes code (Motion JPEG VGA records the 4:3 frame, larger); the last rows of these clips are black "
                    "(docs/notes/gf1/15-video.md), and the camera will not play them")
@@ -453,6 +457,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--manual-movies", action="store_true", help="movies keep the set exposure with the mode dial on C1: aperture "
                    "and shutter if M is saved there, one of them with A or S (a change of code)")
     p.add_argument("--min-shutter", action="store_true", help="MIN. SHTR SPEED in the REC menu, for ISO AUTO in P and A (a change of code)")
+    p.add_argument("--iso-max", action="store_true", help="ISO LIMIT SET at OFF lets ISO AUTO go up to 3200 in P, A and S (a change of code)")
     p.add_argument("--open-gate", choices=OPEN_GATE, metavar="SIZE", help="experimental: Motion JPEG VGA records the 4:3 frame at this size: "
                    f"{', '.join(OPEN_GATE)} (a change of code)")
     g = p.add_mutually_exclusive_group()
@@ -500,6 +505,8 @@ def main(argv: list[str] | None = None) -> None:
             a.edit += open_gate(a.open_gate)
         if a.min_shutter:
             a.edit = minshutter.merge(a.edit)
+        if a.iso_max:
+            a.edit += isomax.edits()
         out = patch(raw, a.edit, None if a.stock_header else a.build)
         old, new = deframe(raw), deframe(out)
         for at, b in sorted(a.edit):

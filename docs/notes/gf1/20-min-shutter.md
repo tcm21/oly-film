@@ -42,7 +42,7 @@ P mode, 24 mm (35 mm terms), f/3.5, ISO LIMIT 1600 (*simulator*; the light falls
 
 **What to know when using it**
 
-- **With ISO LIMIT SET on OFF it does little:** at ISO 400 the shutter falls below the minimum soon. Set the limit to 800 or 1600.
+- **With ISO LIMIT SET on OFF it does little** (without the change [below](#iso-limit-set-at-off-up-to-iso-3200)): at ISO 400 the shutter falls below the minimum soon. Set the limit to 800 or 1600.
 - **P chooses the aperture first,** and does not know about the minimum. With a slow zoom and 1/250 the ISO goes up while the lens is still a stop or so from wide open (f/5.0 at ISO 113, up to f/3.6 at ISO 226). With 1/125 it starts at f/4.0, with 1/60 only wide open, and a f/1.7 lens is wide open in all three.
   Writing the same shift to 0x742839D4 cures it but opens the aperture in bright light too (1/902 at f/3.6 in place of 1/285 at f/6.3). Better left alone.
 
@@ -93,7 +93,7 @@ Tested in the simulator:
 - Each speed holds in P with ISO AUTO; OFF meters as image 0x3F does. S, M, iA, a set ISO, the flash, movies, sport and My Color meter as before with 1/125 picked.
 - 13 other views of the menu, in English and Japanese, are the same to the pixel.
 
-*Seen* (test 23): the row sets the speed, 1/60, 1/125 and 1/500 tried. *Still open:* that the choice is there after switching off and on (the picked looks are, in the same place), and everything about real buttons and timing: the steps were called one by one. Whether RESET in the SETUP menu clears the choice was not traced. The page's title came out as SETUP in the simulator, for other rows and image 0x3F too: a part of the state that the test does not set.
+*Seen* (test 23): the row sets the speed, 1/60, 1/125 and 1/500 tried. The choice is there after switching off and on (the author). *Still open:* everything about real buttons and timing: the steps were called one by one. Whether RESET in the SETUP menu clears the choice was not traced. The page's title came out as SETUP in the simulator, for other rows and image 0x3F too: a part of the state that the test does not set.
 
 ## In the code
 
@@ -110,16 +110,16 @@ The changed code runs whenever the camera meters, live view included, as the exp
 
 **Not tried on the camera:** a long lens, S with ISO AUTO, MY MENU, the other speeds, Japanese.
 
-## ISO LIMIT SET up to 3200: possible, not built
+## ISO LIMIT SET at OFF: up to ISO 3200
 
-The author's question after test 23: with the limit OFF, ISO AUTO stops at 400; can it go to 3200? **Yes, as a sixth choice, 3200, in ISO LIMIT SET** (*simulator*, in memory on image 0x40).
+The author, after test 23: OFF should mean no limit, so the highest ISO the camera has, 3200. Panasonic stops at 400 there (800 with INTELLIGENT ISO). **Since Dec 26 in `gf1fw` (`--iso-max`) and `looks/gf1.toml` (`off_is_max` under `[iso_auto]`), off: right in the simulator, not in an image yet.**
 
-- The limit is kept as an ISO number (0x74001D0F; 8, 11, 14, 17 are 200 to 1600, 21 OFF). 3200 is 20, as for a set ISO, and the metering takes it without new code: P, A and S with ISO AUTO go on to ISO 3200 at the same exposure, then the shutter gets slower. With a minimum of 1/125 that is one more stop of darkness. A set ISO, M and the flash stay as they are.
-- `0x400185D5` hands the limit on, and gives OFF for shooting modes 39, 52 (iA) and 68 (My Color), so iA stays at its own limit (*read*).
-- **The menu:** the values that can be reached are at file 0x4D27F0, 8 bytes each, with four never shown (2 to 5): without the 5 there is room for 20 at the end, and nothing else points into that list. The names are at 0x3748DC, with no room, so the longer list goes to blank flash and the pointer at 0x3758E0 to it. Up, down, set and open again are right with 20.
-- **The name:** no picture of "3200" was found for this list, so it must be a text of ours, as the speeds have.
-- OFF itself stays 400, as Panasonic has it (`0x7BC59021`, and the entries' 400, which other modes share).
-- Trials: `research/gf1/minshutter/run8.py` (metering), `run9.py` and `run10.py` (menu).
+- **How:** the limit is an ISO number (kept in 0x74001D0F, metered from 0x74276E41): 8, 11, 14, 17 are 200 to 1600, 21 is OFF, and 20 would be 3200, which the menu leaves out but the metering takes. `FUN_7bc56c78` reads it at 0x7BC58F5D, 0x7BC58F89 and 0x7BC5900F. Each read, 6 bytes, becomes a `calls` to 63 bytes at file 0x50FF00, which give 20 for OFF. The setting itself stays OFF, so the menu is as before.
+- **Where:** P, A and S, with ISO AUTO and INTELLIGENT ISO, where the menu offers the limit. Not with the flash, in movies or in any other mode: `0x400185D5` tells iA and others OFF whatever is set (*read*), and they keep Panasonic's 400.
+- *Simulator:* OFF meters exactly as a limit of 3200 does, with a minimum shutter speed and without. In less light the ISO goes on to 3200 at the same exposure, and only then does the shutter get slower. Limits of 200 to 1600, a set ISO, the flash, movies and all other modes are the same to the bit.
+- **To know:** where OFF gave a slow shutter at ISO 400, it now gives 1/30 and up to ISO 3200. For the old way, on a tripod say, set the limit to 400.
+- `lumixfw/isomax.py`, `lumixfw/isomax/` (`isomax.S`, `link.ld`; `uv run python -m lumixfw.isomax` makes `code.txt`); tests in `tests/gf1/test_gf1_shutter.py`.
+- Not done: "3200" as a further choice in the list. It works in the simulator (`research/gf1/minshutter/run9.py`), but needs a text of ours, and OFF does the same.
 
 ## Tools
 

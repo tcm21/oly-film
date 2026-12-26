@@ -11,7 +11,7 @@ from fwsim import Firmware
 from test_gf1 import STOCK, camera_accepts_checksums, changed_frames, needs_stock, stock
 from test_gf1_card import LINE, LINES, LOOKS, OWN, PIXELS, firmware, image, plain
 
-from lumixfw import cardlooks, minshutter
+from lumixfw import cardlooks, isomax, minshutter
 from lumixfw import patch as gf1
 
 P, A, S, M, IA, SPORT, MY_COLOR = 0x0B, 0x10, 0x11, 0x12, 0x34, 4, 0x44
@@ -178,6 +178,71 @@ def test_a_long_lens_keeps_its_faster_rule(tmp_path):
     old = metered(tmp_path, before, {"": {"kept": 0, "f35": 400}})[""]
     new = metered(tmp_path, after, {v: {"kept": v, "f35": 400} for v in (3, 9)})  # 1/60 and 1/250: stock takes 1/284
     assert new[3] == new[9] == old
+
+
+# --- ISO LIMIT SET at OFF (lumixfw/isomax.py) ------------------------------------------------------
+
+NO_LIMIT, ISO_3200 = 21, 20
+
+
+def with_iso_max() -> tuple[bytes, bytes]:
+    """The image with looks and the menu row, without the change and with it."""
+    edits = minshutter.merge(list(looks()))
+    return image(edits), image(edits + isomax.edits())
+
+
+@needs_toolchain
+def test_the_iso_max_bytes_are_the_compiled_source(tmp_path):
+    assert isomax.compile_code(TOOLCHAIN.tool, tmp_path) == isomax.edits()
+
+
+@needs_stock
+def test_iso_max_is_let_in_whole_or_not_at_all(tmp_path, capsys):
+    edits, blank = isomax.edits(), 0
+    for at, new in edits:
+        old = plain()[at:at + len(new)]
+        blank += old == b"\xff" * len(new)
+        assert old in (bytes.fromhex("fca8416e2774"), b"\xff" * len(new))
+    assert len(edits) == 4 and blank == 1
+    assert isomax.OURS_AT >= max(at + len(new) for at, new in minshutter.edits() if at < 0x510000)
+    for i, (at, new) in enumerate(edits):
+        for wrong in [], [(at, new[:-1] + bytes([new[-1] ^ 1]))]:
+            with pytest.raises(gf1.Gf1Error):
+                gf1.patch(stock(), edits[:i] + wrong + edits[i + 1:], None)
+    out = tmp_path / "GF1__122.bin"
+    gf1.main(["patch", "--stock", str(STOCK), "--min-shutter", "--iso-max", "--out", str(out)])
+    assert out.read_bytes() == gf1.patch(stock(), minshutter.edits() + edits)
+    assert "ISO LIMIT SET at OFF" in capsys.readouterr().out
+
+
+@needs_stock
+@needs_toolchain
+def test_off_meters_as_a_limit_of_3200(tmp_path):
+    before, after = with_iso_max()
+    cases = {(mode, iso, kept): {"mode": mode, "iso": iso, "kept": kept} for mode in (P, A, S) for iso in (0, 1) for kept in (0, 6)}
+    want = metered(tmp_path, before, {n: {**kw, "limit": ISO_3200} for n, kw in cases.items()})
+    old = metered(tmp_path, before, {n: {**kw, "limit": NO_LIMIT} for n, kw in cases.items()})
+    got = metered(tmp_path, after, {n: {**kw, "limit": NO_LIMIT} for n, kw in cases.items()})
+    assert got == want
+    for name, shots in got.items():
+        if name[:2] == (S, 1):  # INTELLIGENT ISO does nothing in S: ISO 100 whatever the limit
+            continue
+        assert max(gain for *_, gain in shots) == pytest.approx(BASE_GAIN + 5 * 168, abs=4)  # ISO 3200
+        assert max(gain for *_, gain in old[name]) <= BASE_GAIN + 3 * 168  # Panasonic's 400, 800 with INTELLIGENT ISO
+
+
+@needs_stock
+@needs_toolchain
+def test_iso_max_changes_nothing_else(tmp_path):
+    before, after = with_iso_max()
+    modes = [m for m in range(0x49) if m not in (P, A, S)]
+    cases = {f"mode {m:#x}, iso {iso}": {"mode": m, "iso": iso, "limit": NO_LIMIT} for m in modes for iso in (0, 1)}
+    cases |= {f"limit {n} in {m:#x}": {"mode": m, "limit": n} for n in (8, 11, 14, 17) for m in (P, A, S)}
+    for m in (P, A, S):
+        cases |= {f"ISO 400 in {m:#x}": {"mode": m, "iso": 11, "limit": NO_LIMIT}, f"flash in {m:#x}": {"mode": m, "flash": 1, "limit": NO_LIMIT},
+                  f"movie in {m:#x}": {"mode": m, "movie": 1, "limit": NO_LIMIT}}
+    cases = {n: {"kept": 0, **kw} for n, kw in cases.items()}
+    assert metered(tmp_path, after, cases) == metered(tmp_path, before, cases)
 
 
 # --- the menu ----------------------------------------------------------------------------------

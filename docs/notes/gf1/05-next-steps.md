@@ -13,8 +13,8 @@ are in [README.md](README.md), the tools in [19-how-to.md](19-how-to.md).
 
 The numbers are those of the old list; the missing ones are done.
 
-13. **ISO LIMIT SET up to 3200** ([20-min-shutter.md](20-min-shutter.md#iso-limit-set-up-to-3200-possible-not-built)): right in the simulator, not in the code yet. Next: the author's go-ahead, then `lumixfw/minshutter.py` with a text "3200", and an image.
-    Left of the minimum shutter speed, which is on the camera (GF1 test 23): whether the choice is there after switching off and on, S with ISO AUTO, and RESET.
+13. **ISO LIMIT SET at OFF up to ISO 3200** ([20-min-shutter.md](20-min-shutter.md#iso-limit-set-at-off-up-to-iso-3200)): in the code, off, right in the simulator. Next: the author's go-ahead, `off_is_max = true`, an image and a camera test.
+    Left of the minimum shutter speed, which is on the camera (GF1 test 23): S with ISO AUTO, and RESET.
 
 12. **Menu languages on a Japanese camera** ([17-language.md](17-language.md)): read and right in the simulator, not built. Next: `gf1fw`
     and `looks/gf1.toml`, then the next image.
