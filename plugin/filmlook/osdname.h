@@ -2,7 +2,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-void osdname_start(void);
+/* The task's id, or below 0: then nothing is ever drawn. */
+int osdname_start(void);
 /* The tag that stays at the bottom left of the shooting screens: the task asks `text` for it, which
    returns NULL for none; the string must stay valid. Call before osdname_start. */
 void osdname_tag(const char *(*text)(void));

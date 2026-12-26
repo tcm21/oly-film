@@ -682,9 +682,10 @@ void osdname(void)
 	}
 }
 
-void osdname_start(void)
+int osdname_start(void)
 {
 	int id = oly_task_start("OSDNAM", osdname_task, OLY_LIB_TASK_PRIO, OSD_STACK, osd_stack);
 
 	oly_log("osdname: task %d", id);
+	return id;
 }

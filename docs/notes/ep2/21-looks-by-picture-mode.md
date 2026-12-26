@@ -1,7 +1,7 @@
 # Looks in the Picture Mode menu
 
 Dec 26, 2026. Asked by the author: the looks in the Picture Mode menu as on the XZ-1, the Fn panel changing only the current
-picture mode's look, and no strength setting. **Built (Dec 26) but for step 5, the invisible panel; it passes in the simulator and
+picture mode's look, and no strength setting. **Built (Dec 26); it passes in the simulator and
 nothing of it has run on the camera.** The firmware facts below are read from the 1.3 image, unless a test is named.
 
 **In short:** feasible, by the XZ-1's way ([its menu](../xz1/11-menu-map.md)). The E-P2 has a page for each picture mode too, made of
@@ -129,7 +129,8 @@ The same block as on the XZ-1, with the same rules.
 4. **Done. The page rows** (`plugin/filmlook/pages.c`): longer copies of the four pages in the plugin's memory, the list of looks of any length with its pop-up, elements and names, and the hook on `FUN_6f40b95e`. These pages draw their rows in a style of their own (another value field, other places and
    colours than Shooting Menu 1), so both rows are made after GRADATION on Custom's page (elements 1903, 1908, 1909) and their pop-ups after PICTURE MODE's there (1890). Every stock
    word that matters is compared first, and nothing is changed if one differs; then the image's list of eight stays.
-5. **The panel** (`panel.c`): what is left is the fix for the invisible panel ([next steps](05-next-steps.md), section 7).
+5. **Done. The panel** (`panel.c`), and the fix for an invisible one: if the task that draws it does not start (never seen on the camera), the panel is left out. Fn then steps the current mode's look, and the camera keeps OK
+   and the arrows, so RAW Data Edit has no pick then either. A start with that task refused is in the simulator test.
 6. **Done with step 2. RAW Data Edit** (`fl_raw_text`; `preview.c` needed no change): CURRENT is the look and grain of the picture mode set now. A picked look takes that mode's grain, and none in a mode without looks.
 7. **Done. The image** (`olyfw/menurow.py`, `olyfw/check.py`): only the labels, lists, pop-ups and names of 266 and 89 stay. The menu's screens are stock in it, so Shooting Menu 1 is the camera's own again and the rows are there only while the
    plugin runs. The plugin knows the image by the value counts of 266 and 89. Today's flashed image (test 93) has the same, so the plugin runs from the card on it too: its three rows are then still in Shooting Menu 1. The
@@ -143,7 +144,7 @@ The same block as on the XZ-1, with the same rules.
 **Simulator** (`tests/test_pages.py`, passes), with the camera's own menu and settings code around the rows: every page fills with five rows; a choice lands in its own mode; **opening another mode's page and leaving it
 by OK, by MENU or by a half-press changes no other mode**; a new picture mode brings its own look; a picked value goes back on MENU; lists of 1, 8 and 25 looks, walked to the end and round; for eight, the pop-up is the image's in every place and number; the same on the image on the camera now (test 93); with another list or order each mode keeps its look, a look not in the list is OFF, survives OK on its page and comes back with the old list; a table that differs is left alone. Not covered: the drawing, the grey rows (their rules are stand-ins), and what else the camera does around a page.
 
-**Camera, first from the card** (`FILMDEV.BIN` on today's image; its three rows in Shooting Menu 1 are still there then, Strength does nothing, and the other two show the current mode):
+**Camera, first from the card** (test 94, `flashtest/ep2/94-looks-by-mode`, laid out, not run; `FILMDEV.BIN` on today's image; its three rows in Shooting Menu 1 are still there then, Strength does nothing, and the other two show the current mode):
 
 1. The log's work block number for all seven picture modes, live view and still, and in iAUTO, a movie and a RAW develop: does the tag name the look the picture has? It checks the table above.
 2. The rows on the four pages; five rows on the screen, alike in style; names whole. On today's image FILM STRENGTH's row is still there and, with nine looks or more, shows look names, since the list takes over its texts;

@@ -2127,6 +2127,8 @@ static void sim_start_failures(void)
 	sim_start_with(SIM_H_SET, 0, SIM_H_ALL & ~(1u << SIM_H_SET), 2);
 	sim_start_with(SIM_H_QUEUE, 0, SIM_H_ALL & ~(1u << SIM_H_QUEUE), 1);
 	sim_start_with(SIM_H_N, flpanel_task, SIM_H_ALL & ~(1u << SIM_H_QUEUE), 1);
+	/* nothing would draw the panel: it is left out too, and the camera keeps its keys */
+	sim_start_with(SIM_H_N, osdname_task, SIM_H_ALL & ~(1u << SIM_H_QUEUE), 0);
 	/* the log without its task: reported, and a flush by hand still writes */
 	sim_boot();
 	sim_delete("FILMFX  LOG");

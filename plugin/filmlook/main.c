@@ -1411,11 +1411,13 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 		passes = !g;
 		oly_log("grain texture hooks install %d", g);
 	}
+	bool drawn = false;	/* the task that draws the panel runs */
+
 	if (fl_has_row) {	/* also with filmlook.name=off: it watches for menus */
 		if (fl_tag)
 			osdname_tag(fl_tag_text);
 		osdname_dialog(fl_raw_allowed, fl_raw_text);
-		osdname_start();
+		drawn = osdname_start() >= 0;
 	}
 	if (fl_has_row)		/* without the hook the panel works, only the menu's two rows do not */
 		oly_log("hook camera_info_set install %d", oly_hook_install(&oly_hook_camera_info_set));
@@ -1425,7 +1427,10 @@ void plugin_main(uint32_t load_base, uint32_t image_size)
 		oly_log("hook fn_release install %d", fn);
 		/* also with filmlook.panel=off: it has the dialog's keys. Without the panel Fn steps
 		   the row */
-		oly_log("keys start %d", panel_start());
+		if (drawn)	/* else it would keep the keys and show nothing */
+			oly_log("keys start %d", panel_start());
+		else
+			oly_log("no panel: nothing would draw it");
 		if (fl_rawpreview && passes && panel_ready())
 			oly_log("raw preview start %d", preview_start());
 	}

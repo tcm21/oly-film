@@ -5,9 +5,9 @@ How each feature works: [15](15-in-camera-editor.md), [16](16-card-looks.md), [1
 Done, decided and shelved items: [20-done.md](20-done.md). Missing section numbers have nothing open.
 
 **Next (asked Dec 26): looks in the Picture Mode menu, one for each mode, and no strength.**
-[21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). Built and passing in the simulator: the kept choices, the look and grain by mode, the rows on
-the four pages with a list of any length, and the image without the old rows. Nothing of it has run on the camera. Next: the invisible Fn panel
-(section 7) goes in with it, then the card test (the note has the list), on today's image, and only then the flash.
+[21-looks-by-picture-mode.md](21-looks-by-picture-mode.md). Built and passing in the simulator: all of it, with the fix for an invisible Fn panel.
+Nothing of it has run on the camera. Next: camera test 94, `flashtest/ep2/94-looks-by-mode`, from the card on today's image (plugin `27cc8006`; laid out, not run).
+Only if it passes, the flash, with the author's go-ahead.
 
 ## 1. Looks on RAW files already taken
 
@@ -80,14 +80,6 @@ Most useful first. Explained in the test files under `tests/`.
 
 [17-look-tag](17-look-tag.md) (Risks) has the details.
 
-- **To do with the next plugin change (the author, Dec 22): an invisible Fn panel.** If the name's task does not start
-  (`osdname_start` only logs that), Fn still opens the look panel, but nothing draws it, and it keeps OK and the arrows
-  from the camera until it closes (Fn, another button or 10 s). Seen in the simulator only, never on the camera.
-  - Fix: `osdname_start` returns the task's result, and `plugin_main` leaves `panel_start` out when it failed. Fn then
-    steps the current mode's look, as it does without the panel, and the camera keeps its keys, also on the RAW dialog.
-  - Test: in `sim_start_failures` (`test_ep2.c`), a boot with `osdname_task` refused: every hook but `queue_send` in, no
-    task running.
-  - Then a card run and a flash, together with the other change: too rare to flash for alone.
 - A very rare flicker of the name flash, up to 1.5 s on the playback screen.
 - **To do later (the author, test 69):** with the Fn panel open, moving the camera quickly tears the live view; not with
   the panel closed. Not looked into. Not known whether test 65's plugin did the same. One thing to check first: while

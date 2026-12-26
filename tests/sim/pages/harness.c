@@ -24,7 +24,7 @@ bool preview_own(const void *c) { (void)c; return false; }
 bool preview_convert(const void *c) { (void)c; return false; }
 bool preview_busy(void) { return false; }
 const char *preview_status(void) { return 0; }
-void osdname_start(void) { }
+int osdname_start(void) { return 0; }
 void osdname_tag(const char *(*text)(void)) { (void)text; }
 unsigned int osdname_dialog_seen(void) { return 0; }
 void osdname_dialog(bool (*up)(void), void (*text)(const char *line[2])) { (void)up, (void)text; }
