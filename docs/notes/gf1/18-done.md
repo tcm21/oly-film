@@ -193,6 +193,8 @@ Of items 10 to 12 this is the done part; what is left of them is in [05-next-ste
 
     The limits and speeds in the table are the ones the test asked for; the file names only the result. ISO LIMIT SET still says OFF after switching off and on (the author). Not tried: INTELLIGENT ISO, a movie, iA in less light.
 
+15. **Reading an RW2 back: read, nothing built (Dec 27)** ([21-raw-read-back.md](21-raw-read-back.md)). The firmware reads whole RW2 files only for USB; playback reads the JPEG inside, and no code that develops a file was found.
+
 ## Checked facts about the camera
 
 - Colour: both sets of tables are decoded (tests 2 and 4).
