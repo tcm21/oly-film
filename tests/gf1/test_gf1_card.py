@@ -312,30 +312,33 @@ def test_every_other_text_is_panasonics(tmp_path, work):
 # --- the screen of the FILM MODE button --------------------------------------------------------
 
 PIXELS, LINE, LINES = 0xB464D000, 384, 240
+TITLE = 0xB47C8B00  # a second layer of the same size, with the title line
 YELLOW, WHITE, PANEL = 6, 2, 0x81
 
 
-def drawn(tmp_path, data: bytes, cases) -> list[bytes]:
-    """The screen as the camera's own code draws it, a byte a pixel: (screen, film mode, row, shooting mode, language). Only the menu's
+def drawn(tmp_path, data: bytes, cases, values: bytes = bytes(4), layers=(PIXELS,)) -> list[bytes]:
+    """The screen as the camera's own code draws it, a byte a pixel: (screen, film mode, row, shooting mode, language). `values`:
+    contrast, sharpness, saturation and noise reduction, 0 to 4 for -2 to +2. More than one of `layers` come one after another. Only the menu's
     own variables are set here. The copies that the drawing works from are the camera's, or a wrong address in our code would be
     tested with the same wrong address (image 0x3E, GF1 test 21)."""
     fw, got = firmware(data), []
     fw.kernel()
     fw.call(0x400A195B)  # where the drawing task has its copy of the menu's state
     for screen, film, row, shooting, language in cases:
-        for at, value, size in ((0x7412E7F4, shooting, 1), (0x7412E820, film, 1), (0x741211AC, screen, 2), (0x7412F88A, row, 2), (0x7412F890, 0x74122750, 4),
+        for at, value, size in ((0x7412E7F4, shooting, 1), (0x7412E820, film, 1), (0x7412E821, values, 0), (0x741211AC, screen, 2), (0x7412F88A, row, 2), (0x7412F890, 0x74122750, 4),
                                 (0x741310D0, 1, 1), (0x74121150, 0, 1), (0x7412114C, 0, 4), (0x74121148, 0, 4), (0x741310DC, 0, 1),
                                 (0x74133778, language, 4), (0x7412AE44, 0, 4), (0x7412AE54, 0, 1)):
             fw.poke(at, value, size)
         fw.call(0x40019331)  # the menu's task: copies its state and sends the copy
         fw.call(0x7BC4579C, a0=0x74134544, a1=0x7412FB6C, d0=0x1564)  # the drawing task takes it (FUN_400a1720)
-        fw.poke(PIXELS, bytes(LINE * LINES))
+        for layer in layers:
+            fw.poke(layer, bytes(LINE * LINES))
         fw.call(0x4007CEAD, d0=1)  # the sizes of the camera's own screen
         fw.call(0x40062862 if screen == 0x1005 else 0x40063470)
         fw.calls()
-        got.append(fw.peek(PIXELS, LINE * LINES))
+        got.append([fw.peek(layer, LINE * LINES) for layer in layers])
     fw.run(tmp_path, 100)
-    return [g.raw for g in got]
+    return [b"".join(g.raw for g in one) for one in got]
 
 
 def panel(old: bytes, new: bytes) -> tuple[int, int, int, int, set] | None:

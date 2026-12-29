@@ -83,10 +83,10 @@ def test_every_page_is_in_an_index():
     assert not missing, "link it from docs/notes/README.md"
 
 
-def test_the_readme_lists_every_plugin_and_test_file():
-    readme = TEXT[ROOT / "README.md"]
+def test_the_development_page_lists_every_plugin_and_test_file():
+    page = TEXT[ROOT / "docs" / "development.md"]
     wanted = [f"plugin/{p.parent.name}/" for p in ROOT.glob("plugin/*/plugin.toml")] + [p.name for p in ROOT.glob("tests/test_*.py")]
-    assert not [w for w in sorted(wanted) if f"`{w}`" not in readme]
+    assert not [w for w in sorted(wanted) if f"`{w}`" not in page]
 
 
 def status_row(camera: str) -> str:

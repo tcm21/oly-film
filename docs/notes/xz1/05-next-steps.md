@@ -45,7 +45,7 @@ In the order suggested; each is its own piece of work. The numbers are those of 
 
 2. [ ] **The look's name in EXIF.** `exif_serialize` has a strong lead.
 
-3. [ ] **The look's name on the screen.** Needs the display layers and their pixel format.
+3. [ ] **The look's name on the screen.** The menu's layer, its palette and the picture formats are known ([11](11-menu-map.md), "How a screen is drawn"). Not known: what the shooting screen uses, and when it is drawn again.
 
 4. [ ] **Choosing a look on RAW Data Edit.** It takes the look of the picture mode set at the time (test 5).
 

@@ -28,7 +28,7 @@ Flashed, camera test 50 passed (Dec 19): [18](18-look-in-exif.md).
 
 ## 3. Strength and warmth
 
-Explained in [oly-film/README.md](../../../README.md) (Warmth) and [12-phase2](12-phase2-film-simulation.md). Checked on the
+Explained in [docs/e-p2.md](../../e-p2.md) (Warmth) and [12-phase2](12-phase2-film-simulation.md). Checked on the
 camera and by static trace on Dec 21 ([04](04-camera-tests.md): strength and warmth session, saturation steps). Done:
 
 - **Strength steps** are steady and near linear; the 20% and 10% steps are within 0.6% of OFF.
@@ -44,7 +44,7 @@ camera and by static trace on Dec 21 ([04](04-camera-tests.md): strength and war
 
 ## 4. Grain
 
-Explained in [oly-film/README.md](../../../README.md) and the grain tests in [04](04-camera-tests.md). The CPU grain
+Explained in [docs/e-p2.md](../../e-p2.md) and the grain tests in [04](04-camera-tests.md). The CPU grain
 route is too slow (6 to 10 s a shot against a 3 s target) and stays a diagnostic. Shipped since test 88: the camera's grain
 texture, with the noise filter stage where that cannot be used.
 

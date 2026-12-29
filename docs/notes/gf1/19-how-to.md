@@ -1,7 +1,48 @@
 # GF1: how to use the tools
 
-The usual way, from the backup to the update on the camera, is in [oly-film/README.md](../../../README.md#panasonic-lumix-gf1). This page has the details of each tool.
-What the numbers mean: [README.md](README.md). Commands run from the repository's root. Building an image meant for a camera, and flashing it, need the author's go-ahead.
+What the looks do on the GF1, the usual way from the backup to the update on the camera, and the details of each tool.
+What the numbers mean: [README.md](README.md). Commands run from the repository's root. Coding agents need the author's go-ahead to build an image meant for a camera or to flash one. The risks are those in [the README](../../../README.md#warning-use-at-your-own-risk); read [10-recovery.md](10-recovery.md) first.
+
+## What works
+
+On one camera ([status](../README.md#status)):
+
+- **A look in each film mode.** Six colour film modes, and three black and white ones for the tone of a black and white look. All 25 looks are in the image, as film mode curves and colour tables; on the FILM MODE button's screen the rear dial picks the look, without a flash, and the camera keeps it. `looks/gf1.toml` gives the first choice. No loader and no plugin as on the Olympus cameras.
+  With `looks = ""` under `[card]` there, only the slots' looks are built in (Standard B&W then goes with Standard), and a change of look is a flash.
+  Portra 400 on a colour chart is about 3 of 255 from the look on average, in daylight and in lamp light; strong reds, blues and cyans miss most.
+- **A look's warmth and toning,** by small changes of code (`gains.S`, `levels.S`). See [What each camera applies](../../looks.md#what-each-camera-applies).
+- **Grain without a flash:** NOISE REDUCTION -2 at ISO 1600 to 3200 leaves most of the sensor's own noise, nearly all in brightness (GF1 test 13, [docs/notes/gf1/11-grain.md](11-grain.md)). Its size cannot be chosen. There is no grain at low ISO.
+- **Backup and recovery:** the whole flash read over USB, and written back from the card with keys held at power-on. This does not help after a flash that stopped halfway.
+- **The looks in movies too:** Portra 400 in Motion JPEG HD is 2 of 255 from the model (GF1 test 9). Live view gets the same curves and colour tables, and clips and photos agree within 1 to 3 of 255 (GF1 test 19); it has more noise, and the photo is slightly warmer. Not tried: AVCHD movies.
+- **Manual exposure in movies,** with the dial on C1: aperture, shutter (1/30 to 1/4000) and ISO as set, and changed with the rear dial while recording. C1 is then a movie position: the shutter button starts a movie there.
+- **Open gate, tried and dropped (Dec 25), left as an experimental option, off:** Motion JPEG VGA can record the 4:3 frame at 1216 x 912. The last rows are black and need a crop, and the camera cannot play these clips, so it gains little over HD. Both are set under `[movie]` in `looks/gf1.toml` (`manual`, `open_gate`; [docs/notes/gf1/15-video.md](15-video.md)).
+
+![The FILM MODE screen over live view, four times: Portra 400 in Nature, Velvia 50 in Vibrant, Tri-X 400 in Dynamic B&W, and Nature one row down](../../images/gf1-film-mode-screen.png)
+
+*The FILM MODE button's screen: left and right pick the film mode, the rear dial (yellow sign) the look in it. Bottom right: one row down the dial changes the contrast, so the sign is gone.
+Drawn in the simulator by the camera's own code, in English (`tests/gf1/gf1_screens.py`). Live view is a drawing with the looks worked out from their files; all colours are approximate. A Japanese camera shows its menus in Japanese.*
+
+## The usual way
+
+From the repository's root:
+
+1. Back up the camera first: `uv run --group usb gf1usb read --stock <GF1__122.bin>`, and make a recovery file from the backup with `uv run gf1ahx make` ([docs/notes/gf1/10-recovery.md](10-recovery.md)).
+2. Pick the looks in `looks/gf1.toml`, by hand or with `uv run looklab gf1pick [GF1 JPEG ...]`: a page on this computer that shows them on photos taken in Standard, contrast 0. Looks saved in the look editor can be used too.
+3. `uv run looklab gf1build` (or the page's button) makes `out/gf1/slots/GF1__122.bin`. It counts the build number up each time, since the camera takes only an image with another number than its own.
+   `uv run looklab gf1build --check` writes nothing: it says whether the slots file still gives the last image that passed on the camera (`lumixfw/known.toml`).
+4. Copy the file to the card, put the card back in and check the copy with `uv run gf1fw check`. Then install it from the camera's update question in playback, with a full battery.
+   Panasonic's own file goes back on the same way.
+
+## The tools
+
+- `looklab/gf1slots.py`, `gf1.py`, `gf1colour.py`: the slots, a look's tone as curves, its colour as colour tables. They stay in `looklab/` because they use the looks and the E-P2 camera model. `uv run looklab gf1` converts a single look to a text file.
+  Do not commit such files: they are computed from the cameras' own curves.
+- `lumixfw/patch.py` (`uv run gf1fw`): patches and checks the update file, a separate format. It changes the film modes' tables and a few known pieces of code, nothing else.
+- `lumixfw/cardlooks.py` and `lumixfw/card/`: every look in the image, picked with the rear dial on the FILM MODE button's screen, and the film modes show the looks' names; `FILMFX.CFG` on the card says which looks the dial offers. **The dial, the names and the look beside the film mode work on the camera (GF1 tests 20 to 22, Dec 25); reading the card is tested in the simulator only** ([docs/notes/gf1/16-card-looks.md](16-card-looks.md)). `uv run looklab gf1card` writes the file.
+- `lumixfw/minshutter.py` and `lumixfw/shutter/`: a minimum shutter speed for ISO AUTO, in Panasonic's own menu row MIN. SHTR SPEED (`min_shutter` in `looks/gf1.toml`). Works on the camera (GF1 test 23, Dec 26) ([docs/notes/gf1/20-min-shutter.md](20-min-shutter.md)).
+- `lumixfw/isomax.py` and `lumixfw/isomax/`: ISO LIMIT SET at OFF lets ISO AUTO go up to 3200, not 400 (`off_is_max` in `looks/gf1.toml`). Works on the camera (GF1 test 24, Dec 26) (same page).
+- `lumixfw/usbread.py` (`uv run --group usb gf1usb`): read-only backup of the flash over USB.
+- `lumixfw/ahx.py` (`uv run gf1ahx`): recovery file from a backup or the stock file.
 
 ## Looks in slots
 

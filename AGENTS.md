@@ -1,6 +1,6 @@
 # Rules for coding agents
 
-Film looks for Olympus cameras, plus a separate Panasonic Lumix GF1 experiment. Read `docs/notes/README.md` first: it is the index, with the status of each camera, camera test results and open work. `README.md` has the full build, test and flash notes.
+Film looks for Olympus cameras, plus a separate Panasonic Lumix GF1 experiment. Read `docs/notes/README.md` first: it is the index, with the status of each camera, camera test results and open work. `README.md` is for first-time users (install, flash, use); `docs/development.md` has the toolchain, layout, tests and plugins.
 
 All paths here are from the root of this repository, and commands run there. `../` is what sits beside it and is not in git (stock images, research folders).
 
@@ -44,7 +44,11 @@ Each fact has one home. Everywhere else, link to it instead of repeating it:
 | Test results | `docs/notes/ep2/04-camera-tests.md`, the test notes in `docs/notes/xz1/`, `docs/notes/gf1/18-done.md` |
 | Open work | `docs/notes/<camera>/05-next-steps.md` |
 | How a feature works | its own note in `docs/notes/` |
-| Commands and how to use them | `README.md` |
+| Install, flash and daily use, for first-time users | `README.md`: keep it short, without test numbers or internals |
+| E-P2 features and `FILMFX.CFG` options | `docs/e-p2.md` |
+| Look files, look tools, what each camera applies | `docs/looks.md` |
+| Toolchain, layout, tests, plugins | `docs/development.md` |
+| GF1 use and tools | `docs/notes/gf1/19-how-to.md` |
 | Rules for agents | this file |
 
 - **In every commit:** `git grep` the `.md` pages for the names, commands, options and numbers the change touched, and correct the live pages in the same commit. `tests/test_docs.py` finds broken links, missing paths and a stale status table, but not a wrong sentence.
@@ -69,11 +73,11 @@ A Panasonic experiment, kept apart from the Olympus work.
 
 ## Look attribute table
 
-If the run changed which look attributes a camera applies (plugin, `lumixfw/`, `looklab/gf1*.py`, `looklab/card.py` or the fields in `looklab/looks.py`), update the table "What each camera applies" in `README.md`, its counts included, in the same commit. "Yes" means the code applies it; check the code, not the notes.
+If the run changed which look attributes a camera applies (plugin, `lumixfw/`, `looklab/gf1*.py`, `looklab/card.py` or the fields in `looklab/looks.py`), update the table "What each camera applies" in `docs/looks.md`, its counts included, in the same commit. "Yes" means the code applies it; check the code, not the notes.
 
 ## Limits
 
 - Never push, and never post anything outward without asking.
 - Never commit Olympus or Panasonic images or built `.BIN` / `.elf` files.
 - Nothing specific to one computer in this repository: no user names, home folders, absolute project paths or drive letters of a card reader.
-- Keep the credits in `NOTICE.md` (fovea, MIT, Josef Gajdusek).
+- Keep the credits in `NOTICE.md` (fovea, MIT, Josef Gajdusek; pen-ep-mods, MIT, Ilia Mogilevsky) and the two licence files beside it.

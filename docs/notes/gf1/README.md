@@ -3,7 +3,7 @@
 What the firmware does with colour and tone, how it takes an update file, and what the camera tests measured. Traced from Dec 19, 2026, without a camera; checked on the author's GF1 since Dec 23.
 How to use the tools: [19-how-to.md](19-how-to.md). What is on the camera: [the status table](../README.md#status). Open work: [05-next-steps.md](05-next-steps.md). Done work and the tests by date: [18-done.md](18-done.md).
 
-Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930 bytes, sha256 `c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3`). Its licence agreement forbids modifying and reverse engineering; the author was shown this before the download.
+Image: `firmware/gf1-1.22/GF1__122.bin` from Panasonic's support site (8,912,930 bytes, sha256 `c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3`). Its licence terms (section 3, in Japanese) ask users not to analyse, change or modify the software, and say that Panasonic gives no warranty and takes no responsibility for defects or damage that come from doing so.
 
 ## In short
 

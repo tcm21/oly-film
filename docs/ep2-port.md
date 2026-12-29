@@ -994,6 +994,20 @@ The six buffers are contiguous from 0xAEEBE800, which fits the sizes. 960 x 720 
 routines compare against (0x6F558017-0x6F558052); three times the LCD's 320 x 240. The display controller's registers
 are at 0x9BE00000 as on the E-P1.
 
+### How a menu screen is drawn (Dec 29, checked in the simulator)
+
+`tests/ep2_screens.py` draws the menu screens on a computer with this. Custom Menu's first page drawn that way is the one camera test 44 read from the camera, every pixel, the background too.
+
+- **Screens:** `FUN_6f3c6b2b` (app in a0 and a1, screen in d0) draws one: 16 bytes each from the pointer at 0x6F416C6C, with lists of elements. An element (table 0x6F487FF0) is records of 24 bytes, read by
+  `FUN_6f3c6eb9`: 3 a picture, 7 a filled box, 8 a call of a drawing function (table at the pointer 0x6F416C7C). Pages: 110 Custom Menu, 111 Vivid, 112 Natural, 114 Muted, 118 Portrait.
+- **One routine does all pixels:** `FUN_6f553baf`, request in a0 (0x78 bytes): +0 what (0 fill, 1 picture, 2 copy, 3 palette), +4 target, +0xE and +0x10 x and y, +0x14 picture or colour, +0x22 and +0x24 width and
+  height, +0x2C the layer colours of a picture's four (0xFF: clear).
+- **Pictures and letters** have 4 colours and are packed: 12 bits height - 1, 12 bits width - 1, a byte 1, then 4 bits for each run of pixels in a row, low half of a byte first: the colour in the upper 2 bits, the length - 1 in
+  the lower. A menu's background has a byte 7 there and is plain, a byte a pixel, through the codes at 0x60470220.
+- **Colours:** the 16-colour layer's palette at 0x60470368 and the 256-colour one's at 0x604703A8 (R, G, B, opacity). The rows' text colours are at 0x60452E5C, set by `FUN_6f38dfd4` from a record of the menu before.
+- **Where the pictures are:** block 1 from 0x7E0 (common, at 0xAFC84B00), 0x29B7E0 (English) or 0x1EDFE0 (Japanese), at 0xAFE8FE40.
+- Playback's dialogs, RAW Data Edit's too, are not on this system's stack (camera test 52).
+
 ### The face-frame plane
 
 The second route. 320 x 240, 8-bit palette indices, two buffers at 0xAEDF0400 and 0xAEE03000 (address table

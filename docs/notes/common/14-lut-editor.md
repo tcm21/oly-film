@@ -1,7 +1,7 @@
 # Look editor and .cube / XMP conversion
 
 Added Dec 13, 2026. A computer tool to make and change looks, and to move them to and from `.cube` and Lightroom
-`.xmp`. Built: look files (Dec 14), `.cube` and Lightroom profile export, fitting, and the editor. How to use them: [oly-film/README.md](../../../README.md).
+`.xmp`. Built: look files (Dec 14), `.cube` and Lightroom profile export, fitting, and the editor. How to use them: [docs/looks.md](../../looks.md).
 
 ## The limit that shapes it
 
@@ -228,7 +228,7 @@ not edit (grain, halation, Color Chrome, white balance shift, colour maps), and 
 as not in the cube. Preview, cube and card agree in the tests (host, 504 passed in WSL).
 
 **Dec 23 (`oly-film`):** the editor's sliders have Lightroom names and signs (Temp and Tint, Shadows + brightens, Color
-Grading, B&W Mix; the table is in the README). Only the page converts: the look files and the card format are as
+Grading, B&W Mix; the table is in [docs/looks.md](../../looks.md#the-look-editor)). Only the page converts: the look files and the card format are as
 before. New: Sharpness (not in the preview), Camera Saturation -2 to +2, warmth to the look file's +-300. The channel
 mixer is under Advanced. Not remade as Lightroom's Calibration, which would need a conversion of the matrix.
 Passed card test 89 the same day ([04](../ep2/04-camera-tests.md)): eight editor looks within 0.11 to 0.37 of the preview.

@@ -31,7 +31,7 @@ def build_plugin(out: Path, name: str | None = None, cam: cameras.Camera | None 
     if tc:
         return plugin.build(ROOT / "plugin" / name, out, tc, plugin.arch_dir(cam.id))
     if os.name != "nt" or not shutil.which("wsl"):
-        raise SystemExit("no mn10300-elf toolchain: set EP2_TOOLCHAIN to its prefix (see README.md)")
+        raise SystemExit("no mn10300-elf toolchain: set EP2_TOOLCHAIN to its prefix (see docs/development.md)")
     distro = os.environ.get("EP2_WSL_DISTRO")
     print("no Windows toolchain: building the plugin in WSL" + (f" ({distro})" if distro else ""))
     cmd = ["wsl", *(["-d", distro] if distro else []), "--cd", wsl_path(ROOT), "--",

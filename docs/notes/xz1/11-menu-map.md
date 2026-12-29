@@ -43,6 +43,21 @@ stores it. The table is data in RAM, so a plugin can add a row while the camera 
 8 lines on the screen, more by eights. **At most 15 values:** `FUN_6f12f823` copies the ids to 0x6062B17A and flags to 0x6062B198 without a check (an earlier version of this note said 39). The longest list seen in a kind 5
 item has 9 values (Slide Interval). The value is set at each step of the cursor (`FUN_6f130015`); `FUN_6f12c783` keeps the value id from before and `FUN_6f12c7bf` sets it again when MENU leaves the list (if +0xC is 0).
 
+## How a screen is drawn (static, and in the simulator, Dec 29)
+
+`tests/xz1_screens.py` starts the camera's GUI code in the simulator, as `FUN_6f0a640e` does, and lets it make and paint a menu page: it makes the README's pictures. How to start it is in `tests/sim/xzscreens/screens.c`.
+The same screens in Japanese agree with photos of the camera (the same texts and states, the rows in place to within a few pixels, which is how exact the photos are; they are over-exposed, so they do not confirm how bright the greys are); there is no screen read from the camera's memory to compare with.
+
+- **The page** is dialog 0x19. The window manager (pointer at 0x606274E0) makes it with `FUN_6f0b96f6`; the dialog in use is at the manager's +0x19C. It takes what it shows from the message store: 0x22 is the page's item id and the
+  cursor (u8 at +4), 0x24 the page that `FUN_6f13058b` filled.
+- **An open list:** the OK key's code (0x6F113853) sets +0xB1 of message 0x24, and `FUN_6f12f823` fills the list from the item id at 0x6062B164. The dot marks the value the list was opened with, not the cursor's: the menu's table +8 (`FUN_6f12fec1`, D0 0 up, 1 down) moves the cursor and sets the value at each step.
+- **Every drawing ends in 0x6F055E01**, with a request of 0x80 bytes: +0 what (0 fill, 1 picture, 3 copy), +4 the frame buffer, +0xE and +0x10 x and y, +0x14 the picture, the buffer to copy from, or the colour,
+  +0x1E and +0x20 x and y there, +0x22 and +0x24 width and height (0: the whole picture), +0x28 flags (4: the picture's 4 colours are the four u16 at +0x2C).
+- **The menu's layer** has a byte a pixel, 640 x 480; the screen shows that a little flatter (3:2). Its palette is at 0x60994A19: 256 times red, green, blue, opacity (0 to 15).
+- **Pictures** start with 4 bytes: 10 bits height - 1, 2 not used, 10 bits width - 1, 2 not used, the format. 7: a byte a pixel. 1: runs of 4 bits, low half of a byte first (2 bits colour, 2 bits length - 1).
+  9, the letters: runs of 8 bits (2 bits colour, 6 bits length - 1). Colour 0 is not drawn.
+- **Fonts, texts and pictures** are in block 1 of the image, which is the flash from 0x410E0020. The language is setting 0x3F4: 0 Japanese, 1 English.
+
 ## The buttons
 
 - The queue is the E-P2's, id 6 (s16 at **0x6ECF7C64**), with the same 12-byte message `{u16 0, u32 event, u32 parameter}` through `queue_send`. Seen in the code that posts "animation finished"; **that the button events

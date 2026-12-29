@@ -46,7 +46,8 @@ On Dec 20, 2026 the `fovea_` / `FOVEA_` identifiers in these files were renamed 
 
 ## pen-ep-mods
 
-<https://github.com/Ilia/pen-ep-mods>, MIT License. `olyfw/menurow.py` is the E-P2 form of their E-P1
+<https://github.com/Ilia/pen-ep-mods>, MIT License, Copyright (c) 2026 Ilia Mogilevsky. The full licence text is in
+`NOTICE-pen-ep-mods-LICENSE.txt`. `olyfw/menurow.py` is the E-P2 form of their E-P1
 PEAKING menu row (`research_notes/E-P1 focus peaking/stubs/stageB_menu_row.py`).
 
 ## Olympus firmware

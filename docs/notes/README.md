@@ -2,7 +2,7 @@
 
 Started Dec 12, 2026 · TCM
 
-Film looks for Olympus cameras. Code and build, test and flash commands are in [oly-film/README.md](../../README.md). This folder holds the status of each camera, the camera test results and the open work.
+Film looks for Olympus cameras. How to install and use them: [oly-film/README.md](../../README.md). In detail: [the E-P2's features](../e-p2.md), [looks and the look tools](../looks.md), [toolchain, layout, tests and plugins](../development.md). Addresses and evidence: [E-P2 port notes](../ep2-port.md), [menu row map](../menurow.md). This folder holds the status of each camera, the camera test results and the open work.
 
 ## Status
 

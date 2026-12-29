@@ -1,14 +1,14 @@
 # Next steps (open items only)
 
 Status of each camera: [the notes index](../README.md). Results of each camera test: [04-camera-tests.md](04-camera-tests.md).
-How each feature works: [15](15-in-camera-editor.md), [16](16-card-looks.md), [17](17-look-tag.md) and [oly-film/README.md](../../../README.md).
+How each feature works: [15](15-in-camera-editor.md), [16](16-card-looks.md), [17](17-look-tag.md) and [docs/e-p2.md](../../e-p2.md).
 Done, decided and shelved items: [20-done.md](20-done.md). Missing section numbers have nothing open.
 
 **Looks in the Picture Mode menu, one for each mode** ([21](21-looks-by-picture-mode.md)): flashed (test 96, Dec 26). Left:
 
 - RESET and a Myset recall were not tried on the camera: do the looks stay, and do the pages say so?
-- `README.md` still shows photos of the three old rows in Shooting Menu 1, the rows greyed in SCN and the Fn panel with a strength line. New ones are needed:
-  a Picture Mode page with the two rows, the look list, and the panel with its two lines (the author has to take them).
+- Pictures: the page with the two rows, the list, the tag and the panel are made in the simulator (`tests/ep2_screens.py`, Dec 29). The two photos of RAW Data Edit in
+  [docs/e-p2.md](../../e-p2.md#photos-of-the-camera) still have the strength in their second line. Which of the GUI's screens that dialog is has not been found, so for now new ones have to be photographed (the author).
 
 ## 1. Looks on RAW files already taken
 
