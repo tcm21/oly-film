@@ -21,7 +21,7 @@ JUMP = b"\xdc"  # and the distance, 32 bits
 OTHER = 11  # bytes at the end of our code: every other text
 
 
-def _jump(at: int, to: int) -> bytes:
+def jump(at: int, to: int) -> bytes:
     return JUMP + struct.pack("<i", to - at)
 
 
@@ -41,7 +41,7 @@ def edits(others: list[tuple[int, bytes]] = ()) -> list[tuple[int, bytes]]:
     for at, new in code():
         if at == OURS_AT:
             here = at + len(new) - OTHER
-            new = new[:-OTHER] + _jump(here, target).ljust(OTHER, b"\xcb")
+            new = new[:-OTHER] + jump(here, target).ljust(OTHER, b"\xcb")
         out.append((at, new))
     return out
 
@@ -61,7 +61,7 @@ def split(given: list[tuple[int, bytes]]) -> tuple[list[tuple[int, bytes]], list
         target = OURS_AT + len(block) - OTHER + struct.unpack_from("<i", block, len(block) - OTHER + 1)[0]
         if not 0 <= target < OURS_AT:
             return [], given
-        others.append((TEXT_AT, _jump(TEXT_AT, target)))
+        others.append((TEXT_AT, jump(TEXT_AT, target)))
         if others[-1] not in known(others):
             return [], given
     return (ours, others) if sorted(ours) == sorted(edits(others)) else ([], given)

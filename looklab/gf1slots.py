@@ -24,7 +24,7 @@ from threading import Lock
 import numpy as np
 from PIL import Image
 
-from lumixfw import cardlooks, isomax, minshutter
+from lumixfw import cardlooks, flashpower, isomax, minshutter
 from lumixfw import patch as gf1fw
 
 from . import gf1, gf1colour, looks
@@ -61,6 +61,7 @@ class Slots:
     menu: tuple[str, ...] = ()  # the looks the dial offers, for FILMFX.CFG; none: all of them
     min_shutter: bool = False  # MIN. SHTR SPEED in the camera's menu (minshutter.py)
     off_is_max: bool = False  # ISO LIMIT SET at OFF: up to ISO 3200 (isomax.py)
+    flash_power: bool = False  # the flash's power by the dial on FORCED FLASH ON (flashpower.py)
 
 
 def parse(text: str) -> Slots:
@@ -99,9 +100,12 @@ def parse(text: str) -> Slots:
     iso = data.get("iso_auto", {})
     if not isinstance(iso, dict) or set(iso) - {"min_shutter", "off_is_max"} or not all(isinstance(v, bool) for v in iso.values()):
         raise SlotError("[iso_auto] holds only min_shutter and off_is_max, each true or false")
+    flash = data.get("flash", {})
+    if not isinstance(flash, dict) or set(flash) - {"set_power"} or not isinstance(flash.get("set_power", False), bool):
+        raise SlotError("[flash] holds only set_power = true or false")
     return Slots({m: picks[m] for m in NAMES}, last, toning.get("shadows", False), tint.get("bw", ""),
                  movie.get("manual", ""), movie.get("open_gate", ""), card.get("looks", ""), standard_bw, tuple(menu),
-                 iso.get("min_shutter", False), iso.get("off_is_max", False))
+                 iso.get("min_shutter", False), iso.get("off_is_max", False), flash.get("set_power", False))
 
 
 def movie_edits(slots: Slots) -> dict[str, list[tuple[int, bytes]]]:
@@ -116,6 +120,7 @@ def movie_edits(slots: Slots) -> dict[str, list[tuple[int, bytes]]]:
 
 SHUTTER = "MIN. SHTR SPEED in the REC menu, for ISO AUTO in P and A"
 ISO_MAX = "ISO LIMIT SET at OFF: ISO AUTO up to 3200 in P, A and S"
+FLASH = "FORCED FLASH ON in the quick menu: the rear dial sets the power, full to 1/32"
 
 
 def tint_edit(tint: str) -> tuple[int, bytes] | None:
@@ -318,7 +323,7 @@ class Maker:
         movies = movie_edits(slots)
         if slots.standard_bw and not slots.card:
             raise SlotError("Standard B&W has a slot of its own only with [card] looks")
-        if not any(slots.picks.values()) and not slots.bw_tint and not movies and not slots.card and not slots.min_shutter and not slots.off_is_max:
+        if not any(slots.picks.values()) and not slots.bw_tint and not movies and not (slots.card or slots.min_shutter or slots.off_is_max or slots.flash_power):
             raise SlotError("every slot is original: to go back, use Panasonic's own GF1__122.bin")
         parts, changes = [], dict(movies)
         if slots.card:
@@ -333,6 +338,10 @@ class Maker:
             changes = {what: [e for e in edits if e[0] != minshutter.TEXT_AT] for what, edits in changes.items()} | {SHUTTER: ours}
         if slots.off_is_max:
             changes[ISO_MAX] = isomax.edits()
+        if slots.flash_power:  # the same place again
+            others = [e for edits in changes.values() for e in edits]
+            changes = {what: [e for e in edits if e[0] != minshutter.TEXT_AT] for what, edits in changes.items()}
+            changes[FLASH] = [e for e in flashpower.merge(others) if e[0] == minshutter.TEXT_AT or e not in others]
         parts += [f"# {what}\n" + "".join(f"{at:#08x}={new.hex()}\n" for at, new in edits) for what, edits in changes.items()]
         return "\n".join(parts)
 
@@ -360,7 +369,7 @@ class Maker:
         image = out / "GF1__122.bin"
         image.write_bytes(data)
         path.write_text(rewrite(text, now), encoding="utf-8", newline="\n")
-        more = [f"Black and white tint: {now.bw_tint}"] * bool(now.bw_tint) + list(movies) + [SHUTTER] * now.min_shutter + [ISO_MAX] * now.off_is_max
+        more = [f"Black and white tint: {now.bw_tint}"] * bool(now.bw_tint) + list(movies) + [SHUTTER] * now.min_shutter + [ISO_MAX] * now.off_is_max + [FLASH] * now.flash_power
         held = [f"{NAMES[m]}: {n or 'original'}" for m, n in now.picks.items()]
         if now.standard_bw:
             held.append(f"Standard B&W: {now.standard_bw}")

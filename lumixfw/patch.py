@@ -2,14 +2,14 @@
 
     uv run gf1fw patch --stock GF1__122.bin --edit 0x7FA00E=1234 [--edit OFFSET=@file] [--build 0x31] [--out FILE]
     uv run gf1fw patch --stock GF1__122.bin --bw-tint sepia|monochrome|RED,BLUE [--out FILE]
-    uv run gf1fw patch --stock GF1__122.bin --manual-movies --min-shutter --iso-max --open-gate 960x720 [--out FILE]
+    uv run gf1fw patch --stock GF1__122.bin --manual-movies --min-shutter --iso-max --flash-power --open-gate 960x720 [--out FILE]
     uv run gf1fw tables
     uv run gf1fw check FILE [--camera STOCK_OR_PATCHED_FILE]
     uv run gf1fw deframe FILE OUT
 
-`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and seven things that
+`patch` changes the film mode tables, the black and white tint and Nostalgic's white balance, and nine things that
 need a change of code, with their exact bytes only (`gains`, `levels`, `exposure`, `manual_movies`, `open_gate`,
-`cardlooks.edits` and `minshutter.edits`).
+`cardlooks.edits`, `minshutter.edits`, `isomax.edits` and `flashpower.merge`).
 Offsets are in the deframed image (as in docs/notes/gf1 and Ghidra: file 0 runs at 0x40000000). The format is
 unrelated to the Olympus one, so this shares nothing with the rest of olyfw.
 
@@ -27,7 +27,7 @@ from array import array
 from functools import lru_cache
 from pathlib import Path
 
-from . import cardlooks, isomax, minshutter
+from . import cardlooks, flashpower, isomax, minshutter
 
 STOCK_SHA256 = "c100997454c731a79c22995376ef893af01c5fd562bfc15527b4bda02681b9b3"
 DATA, FRAME = 32, 34
@@ -319,8 +319,9 @@ def patch(stock: bytes, edits: list[tuple[int, bytes]], build: int | None = PATC
     original = _stock_body(stock)
     body = bytearray(original)
     done: list[tuple[int, int]] = []
-    shutter, others = minshutter.split(edits)
-    code = _is_levels(edits) + exposure(EXPOSURE_AT) + _is_movie(edits) + shutter
+    flash, others = flashpower.split(edits)
+    shutter, others = minshutter.split(others)
+    code = _is_levels(edits) + exposure(EXPOSURE_AT) + _is_movie(edits) + flash + shutter
     if set(isomax.edits()) <= set(edits):  # whole or not at all
         code += isomax.edits()
     if card := cardlooks.known(others):  # takes the place of the three changes of code above, and leaves the tables stock
@@ -410,6 +411,8 @@ def warnings(edits: list[tuple[int, bytes]]) -> list[str]:
         out.append("this file changes code (MIN. SHTR SPEED in the REC menu: the slowest shutter speed ISO AUTO takes before it raises the ISO)")
     if any(at == isomax.OURS_AT for at, _ in edits):
         out.append("this file changes code (ISO LIMIT SET at OFF: ISO AUTO goes up to 3200 in P, A and S, not 400)")
+    if any(at == flashpower.OURS_AT for at, _ in edits):
+        out.append("this file changes code (FORCED FLASH ON in the quick menu: the rear dial sets the flash's power, full to 1/32)")
     if any(at == GATE_DRIVE for at, _ in edits):
         out.append("this file changes code (Motion JPEG VGA records the 4:3 frame, larger); the last rows of these clips are black "
                    "(docs/notes/gf1/15-video.md), and the camera will not play them")
@@ -458,6 +461,7 @@ def main(argv: list[str] | None = None) -> None:
                    "and shutter if M is saved there, one of them with A or S (a change of code)")
     p.add_argument("--min-shutter", action="store_true", help="MIN. SHTR SPEED in the REC menu, for ISO AUTO in P and A (a change of code)")
     p.add_argument("--iso-max", action="store_true", help="ISO LIMIT SET at OFF lets ISO AUTO go up to 3200 in P, A and S (a change of code)")
+    p.add_argument("--flash-power", action="store_true", help="on FORCED FLASH ON in the quick menu the rear dial sets the flash's power (a change of code)")
     p.add_argument("--open-gate", choices=OPEN_GATE, metavar="SIZE", help="experimental: Motion JPEG VGA records the 4:3 frame at this size: "
                    f"{', '.join(OPEN_GATE)} (a change of code)")
     g = p.add_mutually_exclusive_group()
@@ -507,6 +511,8 @@ def main(argv: list[str] | None = None) -> None:
             a.edit = minshutter.merge(a.edit)
         if a.iso_max:
             a.edit += isomax.edits()
+        if a.flash_power:
+            a.edit = flashpower.merge(a.edit)
         out = patch(raw, a.edit, None if a.stock_header else a.build)
         old, new = deframe(raw), deframe(out)
         for at, b in sorted(a.edit):

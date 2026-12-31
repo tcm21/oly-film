@@ -155,7 +155,7 @@ The E-P2 takes your looks from the card, without another flash. The looks can al
 
 ## Panasonic Lumix GF1
 
-An experiment with separate tools; the steps above do not apply. Each film mode gets a look, picked with the rear dial on the FILM MODE screen, also in movies. It adds manual exposure in movies and a minimum shutter speed for ISO AUTO.
+An experiment with separate tools; the steps above do not apply. Each film mode gets a look, picked with the rear dial on the FILM MODE screen, also in movies. It adds manual exposure in movies, a minimum shutter speed for ISO AUTO, ISO AUTO up to 3200, and manual power for the built-in flash (full to 1/32, with the rear dial in the quick menu).
 
 ![The FILM MODE screen over live view, four times: Portra 400 in Nature, Velvia 50 in Vibrant, Tri-X 400 in Dynamic B&W, and Nature one row down](docs/images/gf1-film-mode-screen.png)
 

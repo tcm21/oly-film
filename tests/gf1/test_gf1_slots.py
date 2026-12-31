@@ -18,12 +18,12 @@ pytest.importorskip("scipy")
 pytest.importorskip("PIL")
 
 from looklab import camera, gf1, gf1colour, gf1slots, looks  # noqa: E402
-from lumixfw import cardlooks, isomax, minshutter  # noqa: E402
+from lumixfw import cardlooks, flashpower, isomax, minshutter  # noqa: E402
 from lumixfw import patch as patcher  # noqa: E402
 
 KEPT = gf1slots.SLOTS.read_text(encoding="utf-8")
 # The tests set everything under the slots themselves, whatever the kept file has.
-TEXT = re.sub(r'(?m)^(bw|manual|open_gate|looks) = "[^"]*"', r'\1 = ""', re.sub(r"(?m)^menu = \[.*\]", "menu = []", KEPT)).replace("shadows = true", "shadows = false").replace("min_shutter = true", "min_shutter = false").replace("off_is_max = true", "off_is_max = false")
+TEXT = re.sub(r'(?m)^(bw|manual|open_gate|looks) = "[^"]*"', r'\1 = ""', re.sub(r"(?m)^menu = \[.*\]", "menu = []", KEPT)).replace("shadows = true", "shadows = false").replace("min_shutter = true", "min_shutter = false").replace("off_is_max = true", "off_is_max = false").replace("set_power = true", "set_power = false")
 EMPTY = dict.fromkeys(gf1slots.NAMES, "")
 
 pytestmark = pytest.mark.xdist_group("gf1slots")  # one process: `maker` keeps what it has worked out
@@ -421,6 +421,30 @@ def test_off_is_max_is_built_beside_the_others(maker, tmp_path, how, shutter):
     session = gf1slots.Session(maker, path, tmp_path / "out")
     session.save({**EMPTY, "vibrant": "Velvia"}, session.state()["version"])  # as the page does
     assert gf1slots.parse(path.read_text(encoding="utf-8")).off_is_max
+
+
+@needs_stock
+@pytest.mark.parametrize("how", ["", "trial"])
+@pytest.mark.parametrize("shutter", ["false", "true"])
+def test_the_flash_power_is_built_beside_the_others(maker, tmp_path, how, shutter):
+    path = with_card(file(tmp_path), how)
+    text = path.read_text(encoding="utf-8").replace("min_shutter = false", f"min_shutter = {shutter}").replace("off_is_max = false", "off_is_max = true")
+    path.write_text(text.replace("set_power = false", "set_power = true"), encoding="utf-8", newline="\n")
+    got = maker.build(path, tmp_path / "out")
+    data = patcher.deframe((tmp_path / "out" / "GF1__122.bin").read_bytes())
+    others = maker.card_edits(gf1slots.parse(path.read_text(encoding="utf-8"))) if how else []
+    want = flashpower.merge((minshutter.merge(others) if shutter == "true" else others) + isomax.edits())
+    assert all(data[at:at + len(new)] == new for at, new in want)
+    assert got["more"] == [gf1slots.SHUTTER] * (shutter == "true") + [gf1slots.ISO_MAX, gf1slots.FLASH]
+    session = gf1slots.Session(maker, path, tmp_path / "out")
+    session.save({**EMPTY, "vibrant": "Velvia"}, session.state()["version"])  # as the page does
+    assert gf1slots.parse(path.read_text(encoding="utf-8")).flash_power
+
+
+@pytest.mark.parametrize("bad", ['set_power = "1/4"', "power = true"])
+def test_a_bad_flash_section_is_refused(bad):
+    with pytest.raises(gf1slots.SlotError, match="flash"):
+        gf1slots.parse(TEXT.replace("set_power = false", bad))
 
 
 @pytest.mark.parametrize("bad", ['min_shutter = "1/125"', "min_shutter = false\noff_is_maximum = true", "max_shutter = true"])

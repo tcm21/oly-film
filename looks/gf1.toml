@@ -42,6 +42,11 @@ min_shutter = true
 # On the camera (GF1 test 24). true: ISO LIMIT SET at OFF is no limit in P, A and S: ISO AUTO goes up to 3200, the camera's highest, not 400.
 off_is_max = true
 
+[flash]
+# On the camera (GF1 test 25). true: with the cursor on FORCED FLASH ON in the quick menu, the rear dial sets the power of the built-in flash: as
+# metered (TTL), full, 1/2, 1/4, 1/8, 1/16, 1/32. The camera keeps the choice (docs/notes/gf1/22-flash-power.md).
+set_power = true
+
 [card]
 # Looks picked in the camera instead of by a new image (docs/notes/gf1/16-card-looks.md). "trial" is on the camera (GF1 tests 20 to 22).
 # "": the slots above are built into the image, as up to now.
@@ -56,4 +61,4 @@ menu = []
 
 [image]
 # The number of the last image built. The camera only takes one with another number than its own, so each build adds one.
-last_build = 0x41
+last_build = 0x43

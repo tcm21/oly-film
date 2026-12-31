@@ -195,6 +195,28 @@ Of items 10 to 12 this is the done part; what is left of them is in [05-next-ste
 
 15. **Reading an RW2 back: read, nothing built (Dec 27)** ([21-raw-read-back.md](21-raw-read-back.md)). The firmware reads whole RW2 files only for USB; playback reads the JPEG inside, and no code that develops a file was found.
 
+16. **The flash's power by hand: on the camera** ([22-flash-power.md](22-flash-power.md)). **GF1 test 25 passed (Dec 31): image 0x42 is on the camera**, `out/gf1/slots-0x42/`, sha256 `15258cf3...77b2c7`, `flashtest/gf1/25-flash-power-0x42/`. M, 1/125, f/4, ISO 100, from the RAW files (`measure.py`):
+
+    | Power | Against full | Step |
+    |---|---|---|
+    | 1/2 | -0.85 EV | -0.85 |
+    | 1/4 | -1.86 EV | -1.01 |
+    | 1/8 | -2.93 EV | -1.07 |
+    | 1/16 | -3.76 EV | -0.83 |
+    | 1/32 | -4.36 EV | -0.60: 0.4 EV too bright |
+
+    Metered: 0.93 EV below full. 1/8 with FLASH ADJUST at -2: as 1/8 (+0.09 EV), so FLASH ADJUST does not change a set power. The choice is kept after switching off and on (the author). Not told: live view, the other flash settings.
+
+17. **The flash's power, second round: on the camera** ([22-flash-power.md](22-flash-power.md#the-second-round)). **GF1 test 26 passed (Dec 31): image 0x43 is on the camera**, `out/gf1/slots-0x43/`, sha256 `43886e30...34c88c`, `flashtest/gf1/26-flash-power-0x43/`. The powers, from the RAW files, M, 1/125, f/4, ISO 100:
+
+    | From | To | Step | In 0x42 |
+    |---|---|---|---|
+    | 1/8 | 1/16 | -1.08 EV | -0.83 |
+    | 1/16 | 1/32 | -0.84 EV | -0.60 |
+    | 1/8 | 1/32 | -1.94 EV | -1.43 |
+
+    The power of 1/8 and 1/16 is the same in both images, so the first row also shows how much two shots differ: 0.25 EV. The dial wraps at both ends and its yellow sign is there (the author).
+
 ## Checked facts about the camera
 
 - Colour: both sets of tables are decoded (tests 2 and 4).

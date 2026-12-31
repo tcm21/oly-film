@@ -15,6 +15,8 @@ On one camera ([status](../README.md#status)):
 - **Backup and recovery:** the whole flash read over USB, and written back from the card with keys held at power-on. This does not help after a flash that stopped halfway.
 - **The looks in movies too:** Portra 400 in Motion JPEG HD is 2 of 255 from the model (GF1 test 9). Live view gets the same curves and colour tables, and clips and photos agree within 1 to 3 of 255 (GF1 test 19); it has more noise, and the photo is slightly warmer. Not tried: AVCHD movies.
 - **Manual exposure in movies,** with the dial on C1: aperture, shutter (1/30 to 1/4000) and ISO as set, and changed with the rear dial while recording. C1 is then a movie position: the shutter button starts a movie there.
+- **ISO AUTO with a minimum shutter speed, and up to ISO 3200:** MIN. SHTR SPEED in the REC menu, and ISO LIMIT SET at OFF for the higher limit ([20-min-shutter.md](20-min-shutter.md)).
+- **The built-in flash's power by hand:** in the quick menu, on FORCED FLASH ON, the rear dial (yellow sign) goes through metered, full, 1/2, 1/4, 1/8, 1/16 and 1/32, and the camera keeps the choice. Aperture, ISO and distance then decide the brightness; FLASH ADJUST does nothing ([22-flash-power.md](22-flash-power.md)).
 - **Open gate, tried and dropped (Dec 25), left as an experimental option, off:** Motion JPEG VGA can record the 4:3 frame at 1216 x 912. The last rows are black and need a crop, and the camera cannot play these clips, so it gains little over HD. Both are set under `[movie]` in `looks/gf1.toml` (`manual`, `open_gate`; [docs/notes/gf1/15-video.md](15-video.md)).
 
 ![The FILM MODE screen over live view, four times: Portra 400 in Nature, Velvia 50 in Vibrant, Tri-X 400 in Dynamic B&W, and Nature one row down](../../images/gf1-film-mode-screen.png)
@@ -41,6 +43,7 @@ From the repository's root:
 - `lumixfw/cardlooks.py` and `lumixfw/card/`: every look in the image, picked with the rear dial on the FILM MODE button's screen, and the film modes show the looks' names; `FILMFX.CFG` on the card says which looks the dial offers. **The dial, the names and the look beside the film mode work on the camera (GF1 tests 20 to 22, Dec 25); reading the card is tested in the simulator only** ([docs/notes/gf1/16-card-looks.md](16-card-looks.md)). `uv run looklab gf1card` writes the file.
 - `lumixfw/minshutter.py` and `lumixfw/shutter/`: a minimum shutter speed for ISO AUTO, in Panasonic's own menu row MIN. SHTR SPEED (`min_shutter` in `looks/gf1.toml`). Works on the camera (GF1 test 23, Dec 26) ([docs/notes/gf1/20-min-shutter.md](20-min-shutter.md)).
 - `lumixfw/isomax.py` and `lumixfw/isomax/`: ISO LIMIT SET at OFF lets ISO AUTO go up to 3200, not 400 (`off_is_max` in `looks/gf1.toml`). Works on the camera (GF1 test 24, Dec 26) (same page).
+- `lumixfw/flashpower.py` and `lumixfw/flashpower/`: the built-in flash's power set with the rear dial on FORCED FLASH ON in the quick menu (`set_power` in `looks/gf1.toml`). Works on the camera (GF1 tests 25 and 26, Dec 31) ([22-flash-power.md](22-flash-power.md)).
 - `lumixfw/usbread.py` (`uv run --group usb gf1usb`): read-only backup of the flash over USB.
 - `lumixfw/ahx.py` (`uv run gf1ahx`): recovery file from a backup or the stock file.
 
@@ -102,6 +105,7 @@ uv run gf1fw check out/gf1/GF1__122.bin --camera ../firmware/gf1-1.22/GF1__122.b
 - Also the black and white tint and, since Dec 24, Nostalgic's two white balance bytes at 0x7F96F8 and one change of code, with its exact bytes only: a red and a blue gain for each film mode ([12-warmth.md](12-warmth.md)). Since Dec 25 also three 2-byte edits that take out a film mode's own exposure shift ([14-cross-check.md](14-cross-check.md)).
 - Since Dec 26 `--min-shutter`, whole and with its exact bytes only: the menu row MIN. SHTR SPEED, for ISO AUTO ([20-min-shutter.md](20-min-shutter.md)). On the camera since image 0x40.
 - Also `--iso-max`, whole and with its exact bytes only: ISO LIMIT SET at OFF up to ISO 3200 ([20-min-shutter.md](20-min-shutter.md#iso-limit-set-at-off-up-to-iso-3200)). On the camera since image 0x41.
+- Also `--flash-power`, whole and with its exact bytes only: the flash's power in the quick menu ([22-flash-power.md](22-flash-power.md)).
 - Since Dec 25 two changes for movies, each whole and with its exact bytes only: `--manual-movies` and `--open-gate 960x720|1216x912|1344x1008` ([15-video.md](15-video.md)). Open gate is experimental: black rows at the bottom, off in `looks/gf1.toml` since image 0x3C.
 - Not included: tables shared with other features or not read (block +0x0C, +0x10, +0x1C, +0x20, +0x2C, +0x30). The My Color tints at 0x7F94A0 and 0x7F94A8 stay shut too.
 - A second patch for a camera that already has one needs another `--build` (0x32 and up).
